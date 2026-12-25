@@ -96,12 +96,13 @@ export async function createFlag(
   projectId: number,
   key: string,
   name: string,
+  flagValueType: 'Boolean' | 'Object' = 'Boolean',
 ): Promise<number> {
   const res = await request.post(
     `${API_BASE}/orgs/${orgId}/projects/${projectId}/flags`,
     {
       headers: { Authorization: `Bearer ${token}` },
-      data: { key, name, flagValueType: 'Boolean' },
+      data: { key, name, flagValueType },
     },
   );
   if (!res.ok()) {

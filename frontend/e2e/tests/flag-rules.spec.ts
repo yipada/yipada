@@ -104,4 +104,52 @@ test.describe('Flag Rules', () => {
     await rulesPage.backButton.waitFor({ state: 'visible' });
     await rulesPage.expectRolloutVisible();
   });
+
+  test('edit a JSON value without internet access', async ({
+    page,
+    request,
+  }) => {
+    const flagId = await createFlag(
+      request,
+      token,
+      orgId,
+      projectId,
+      'json-test',
+      'JSON Test',
+      'Object',
+    );
+
+    // The editor has to come from the dashboard itself, not from a CDN
+    const external: string[] = [];
+    await page.route(
+      (url) => url.protocol.startsWith('http') && url.hostname !== 'localhost',
+      (route) => {
+        external.push(route.request().url());
+        return route.abort();
+      },
+    );
+
+    await loginAsAdmin(page);
+    const rulesPage = new FlagRulesPage(page);
+    await rulesPage.goto(orgId, projectId, flagId);
+    await rulesPage.enableFlag();
+
+    const editor = page.locator('.monaco-editor').last();
+    await editor.click();
+    // The test browser reports Windows on every system, so the editor expects Control
+    await page.keyboard.press('Control+A');
+    // The editor adds the closing quote and bracket itself
+    await page.keyboard.type('{"size');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.type(':42');
+
+    // Leaving the field formats the value, which needs the JSON worker
+    await page.getByRole('heading', { name: 'JSON Test' }).click();
+    await expect(editor.locator('.view-line')).toHaveCount(3);
+
+    await rulesPage.clickSave();
+    await page.reload();
+    await expect(page.locator('.monaco-editor').last()).toContainText('42');
+    expect(external).toEqual([]);
+  });
 });
