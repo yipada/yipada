@@ -57,11 +57,10 @@ object Dependencies {
     )
 
     lazy val http4s = Seq(
-      "org.http4s"         %% "http4s-ember-server" % Versions.http4s,
-      "org.http4s"         %% "http4s-ember-client" % Versions.http4s,
-      "org.http4s"         %% "http4s-circe"        % Versions.http4s,
-      "org.http4s"         %% "http4s-dsl"          % Versions.http4s,
-      "io.github.jmcardon" %% "tsec-http4s"         % Versions.tsec
+      "org.http4s" %% "http4s-ember-server" % Versions.http4s,
+      "org.http4s" %% "http4s-ember-client" % Versions.http4s,
+      "org.http4s" %% "http4s-circe"        % Versions.http4s,
+      "org.http4s" %% "http4s-dsl"          % Versions.http4s
     )
 
     lazy val httpClient = Seq(
@@ -148,7 +147,7 @@ object Dependencies {
     )
 
     val smtp = Seq(
-      "org.eclipse.angus" % "angus-mail" % "2.0.3"
+      "org.eclipse.angus" % "angus-mail" % "2.0.5"
     )
 
     val sentry = Seq(

@@ -10,7 +10,7 @@ import yipada.admin.http.endpoints.BaseEndpoints.*
 /** Build information endpoints (version and build time) for system admins. */
 object BuildInfoEndpoints {
 
-  /** Backend version (git commit) and build time. */
+  /** Release version, "dev" if it isn't a release, and build time. */
   case class VersionResponse(version: String, buildTime: Option[String])
 
   object VersionResponse {
@@ -24,7 +24,9 @@ object BuildInfoEndpoints {
       .out(jsonBody[VersionResponse])
       .tag("System Administration")
       .summary("Get backend version and build time")
-      .description("Returns the deployed backend's git commit and build time. Requires system admin role.")
+      .description(
+        "Returns the release version (`dev` if it isn't a release) and build time. Requires system admin role."
+      )
 
   val all = List(getVersion)
 }

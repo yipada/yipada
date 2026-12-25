@@ -38,12 +38,6 @@ jobs:
           tar -xf server-build.tar
           docker compose -f docker-compose.yml -f docker/compose.ci.yml build
       - run: docker compose up -d --wait --wait-timeout 120
-      - name: Check the dashboard and that both servers answer through it
-        run: |
-          status() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
-          expect() { echo "$1: got $3, expected $2"; [ "$2" = "$3" ]; }
-          expect "Dashboard" 200 "$(status http://localhost:3000/)"
-          expect "Admin server" 200 "$(status http://localhost:3000/api/v1/setup/status)"
-          expect "Flag server" 401 "$(status -X POST -H 'X-API-Key: wrong' -H 'Content-Type: application/json' -d '{"context":{}}' http://localhost:3000/ofrep/v1/evaluate/flags)"
+      - run: docker/smoke-test.sh
       - if: failure()
         run: docker compose logs --tail 200

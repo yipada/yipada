@@ -14,28 +14,21 @@ RUN BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ) sbt "admin-server/stage; api-serve
     && cp -r target/out/jvm/scala-*/api-server/universal/stage stage/api-server
 
 # Stage 2: Runtime
-FROM eclipse-temurin:25.0.2_10-jre-alpine
-
-ARG GIT_SHA=unknown
-ENV SENTRY_RELEASE=${GIT_SHA}
+FROM eclipse-temurin:25.0.5.1_2-jre-alpine
 
 WORKDIR /app
 
-# sbt-native-packager generates bash scripts
-RUN apk add --no-cache bash
+# Security fixes that are newer than the base image, and bash for the scripts from sbt-native-packager
+RUN apk upgrade --no-cache && apk add --no-cache bash
 
-RUN addgroup -S yipada && adduser -S yipada -G yipada
+RUN addgroup -S yipada && adduser -S yipada -G yipada && chown yipada:yipada /app
+USER yipada
 
-COPY --from=builder /app/stage/admin-server/ .
+COPY --from=builder --chown=yipada:yipada /app/stage/admin-server/ .
 
 # Extract logback.xml to a writable path so it can be edited at runtime.
 # Logback's scan="true" will pick up changes within 30 seconds.
-RUN mkdir -p conf && cp lib/*.admin-server*.jar /tmp/app.jar \
-    && unzip -o /tmp/app.jar logback.xml -d conf/ \
-    && rm /tmp/app.jar
-
-RUN chown -R yipada:yipada /app
-USER yipada
+RUN mkdir -p conf && unzip -o lib/*.admin-server*.jar logback.xml -d conf/
 
 EXPOSE 8080
 
@@ -43,4 +36,9 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
   CMD wget --no-verbose --tries=1 --spider http://localhost:8080/live || exit 1
 
 ENV JAVA_OPTS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -Dlogback.configurationFile=/app/conf/logback.xml"
+
+# The release version. Last, because it changes for every release
+ARG VERSION=dev
+ENV YIPADA_VERSION=${VERSION} SENTRY_RELEASE=${VERSION}
+
 ENTRYPOINT ["bin/admin-server"]

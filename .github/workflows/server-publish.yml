@@ -1,45 +1,180 @@
 name: Publish server images
 
 # Publish a GitHub release tagged server/v1.2.3
+# Started by hand, or by a pull request that changes how the images are built, it's a trial run that publishes nothing
 on:
   release:
     types: [published]
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/server-publish.yml'
+      - '.github/actions/release-version/**'
+      - 'docker/**'
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
-  publish:
-    name: Publish ${{ matrix.image }}
-    if: startsWith(github.event.release.tag_name, 'server/v')
+  build:
+    name: Build
+    if: github.event_name != 'release' || startsWith(github.event.release.tag_name, 'server/v')
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    strategy:
-      matrix:
-        image: [admin-server, api-server, frontend]
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      tags: ${{ steps.tags.outputs.tags }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/release-version
+        id: release
+        with:
+          prefix: server/v
+      # 1.2.3 also moves 1.2 and latest, unless there is a newer release. A pre-release only gets its own tag
+      - name: Choose the image tags
+        id: tags
+        if: steps.release.outputs.version != ''
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          tags=$VERSION
+          if [[ "$VERSION" != *-* ]]; then
+            minor=${VERSION%.*}
+            released=$(git tag --list 'server/v*' | sed 's|server/v||' | grep -v -e - | sort -V)
+            [ "$(grep "^${minor//./\\.}\." <<< "$released" | tail -1)" != "$VERSION" ] || tags="$tags $minor"
+            [ "$(tail -1 <<< "$released")" != "$VERSION" ] || tags="$tags latest"
+          fi
+          echo "tags=$tags" | tee -a "$GITHUB_OUTPUT"
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          platforms: arm64
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+      - name: Build the images for both platforms
+        env:
+          VERSION: ${{ steps.release.outputs.version || 'trial' }}
+          GIT_SHA: ${{ github.sha }}
+          BUILDX_NO_DEFAULT_ATTESTATIONS: 1
+        run: |
+          mkdir dist
+          docker buildx bake -f docker/bake.hcl --allow=fs.write=dist
+      - uses: actions/upload-artifact@v7
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
-        id: meta
+          name: server-images
+          path: dist
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+
+  test:
+    name: Start on ${{ matrix.platform }}
+    needs: build
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        include:
+          - platform: amd64
+            runner: ubuntu-latest
+          - platform: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
-          images: ghcr.io/${{ github.repository_owner }}/yipada-${{ matrix.image }}
-          # Also updates "latest", unless it's a pre-release
-          tags: type=match,pattern=server/v(.*),group=1
-          flavor: latest=${{ !github.event.release.prerelease }}
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+          name: server-images
+          path: dist
+      - name: Load the images under the names that Docker Compose uses
+        run: |
+          for image in admin-server api-server frontend; do
+            skopeo copy "oci-archive:dist/$image.tar" "docker-daemon:yipada-$image:latest"
+            [ "$(docker image inspect -f '{{.Architecture}}' "yipada-$image:latest")" = "${{ matrix.platform }}" ]
+          done
+      - name: Create secrets
+        run: |
+          {
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
+            echo "JWT_SECRET=$(openssl rand -hex 32)"
+            echo "ENCRYPTION_KEY=$(openssl rand -base64 32)"
+          } > .env
+      - run: docker compose up -d --no-build --wait --wait-timeout 120
+      - run: docker/smoke-test.sh
+      - name: Check the version
+        env:
+          VERSION: ${{ needs.build.outputs.version || 'trial' }}
+        run: |
+          for server in admin-server api-server; do
+            [ "$(docker compose exec -T "$server" printenv YIPADA_VERSION)" = "$VERSION" ]
+          done
+      - if: failure()
+        run: docker compose logs --tail 200
+
+  scan:
+    name: Scan for known vulnerabilities
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v8
         with:
-          context: .
-          file: docker/${{ matrix.image }}.Dockerfile
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          build-args: GIT_SHA=${{ github.sha }}
+          name: server-images
+          path: dist
+      # Lists everything, and fails on serious ones that have a fix
+      - name: Scan
+        run: |
+          failed=0
+          for image in admin-server api-server frontend; do
+            echo "::group::$image"
+            docker run --rm -v "$PWD/dist:/dist:ro" "$GRYPE" "oci-archive:/dist/$image.tar" --platform linux/amd64
+            echo "::endgroup::"
+            docker run --rm -v "$PWD/dist:/dist:ro" "$GRYPE" "oci-archive:/dist/$image.tar" --platform linux/amd64 \
+              --only-fixed --fail-on high || { echo "::error::$image has serious vulnerabilities that have a fix"; failed=1; }
+          done
+          exit $failed
+        env:
+          GRYPE: anchore/grype:v0.124.0@sha256:4a04a5aa499cf7b31034a7a64adc098d642ab35b76535db878503dfacf8e9a77
+
+  publish:
+    name: Upload to ghcr.io
+    needs: [build, test, scan]
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ghcr
+    permissions:
+      packages: write
+    env:
+      REGISTRY: ghcr.io/${{ github.repository_owner }}
+      TAGS: ${{ needs.build.outputs.tags }}
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: server-images
+          path: dist
+      - name: Log in
+        env:
+          TOKEN: ${{ github.token }}
+        run: skopeo login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+      # Uploads the images that were tested. A version never changes once it's there
+      - name: Upload the version
+        run: |
+          for image in admin-server api-server frontend; do
+            built=$(skopeo inspect --raw "oci-archive:dist/$image.tar")
+            if existing=$(skopeo inspect --raw "docker://$REGISTRY/yipada-$image:$VERSION" 2> /dev/null) && [ "$existing" != "$built" ]; then
+              echo "::error::yipada-$image:$VERSION is already published with other content. Release a new version"
+              exit 1
+            fi
+          done
+          for image in admin-server api-server frontend; do
+            skopeo copy --all --preserve-digests "oci-archive:dist/$image.tar" "docker://$REGISTRY/yipada-$image:$VERSION"
+          done
+      # Only when all three are there, so that "latest" is always a complete set
+      - name: Move the other tags
+        run: |
+          for tag in ${TAGS#"$VERSION"}; do
+            for image in admin-server api-server frontend; do
+              skopeo copy --all --preserve-digests "docker://$REGISTRY/yipada-$image:$VERSION" "docker://$REGISTRY/yipada-$image:$tag"
+            done
+          done

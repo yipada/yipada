@@ -3,7 +3,7 @@ import { getVersion } from '@/api/version';
 import { formatDateTime } from '@/lib/date';
 
 /**
- * Shows the running backend's version (git commit) and build time in the admin sidebar.
+ * Shows the running backend's version and build time in the admin sidebar.
  * The endpoint is system-admin only; rendered nothing while loading or on error.
  */
 export function AdminVersionInfo() {
@@ -16,13 +16,11 @@ export function AdminVersionInfo() {
 
   if (!data) return null;
 
-  const shortVersion = data.version.slice(0, 7);
-
   return (
     <div className="px-5 py-3 border-b border-border space-y-0.5">
       <p className="font-mono text-xs text-muted-foreground">
         <span className="font-medium text-foreground">Version</span>{' '}
-        <span className="font-mono">{shortVersion}</span>
+        <span className="font-mono">{data.version}</span>
       </p>
       {data.buildTime && (
         <p className="font-mono text-xs text-muted-foreground">Built {formatDateTime(data.buildTime)}</p>

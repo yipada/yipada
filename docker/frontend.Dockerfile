@@ -10,7 +10,9 @@ COPY frontend/ frontend/
 RUN cd frontend && npm run build
 
 # Stage 2: serve it with nginx, proxying API calls to the backend containers
-FROM nginx:1.29-alpine
+FROM nginx:1.30-alpine-slim
+# Security fixes that are newer than the base image
+RUN apk upgrade --no-cache
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder /app/frontend/dist /usr/share/nginx/html
 EXPOSE 80
