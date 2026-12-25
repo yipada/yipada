@@ -91,6 +91,19 @@ Each part has its own version. Maintainers release one by publishing a GitHub re
 
 The version comes from the tag, so there is no version to change in the code first. Use `1.2.3`, or `1.2.3-rc.1` (also `alpha` and `beta`) for a pre-release. The commit has to be on `main`.
 
+### Releasing the server
+
+1. Check that CI is green on `main`, and start the "Publish server images" workflow by hand from the Actions tab. That is a trial run, which builds, starts and scans the images without publishing them.
+2. Create a GitHub release on `main` with the tag `server/v1.2.3` and the title "Server 1.2.3". Describe what changed, and say so if people have to change a setting or download a new `docker-compose.yml`. Tick "Set as a pre-release" for a pre-release.
+3. The workflow builds the images, starts them on amd64 and arm64, scans them for vulnerabilities, then waits. A maintainer approves the upload under "Review deployments" on the workflow run.
+4. Follow the [self-hosting guide](https://docs.yipada.dev/docs/self-hosting) in an empty folder, and check that you can sign in and read a flag. For a pre-release, set `YIPADA_VERSION`.
+
+A release also moves the `1.2` and `latest` tags, unless there is a newer one. A pre-release only gets its own tag.
+
+People download `docker-compose.yml` and `.env.example` from `main`, so both have to work with the newest release. When a change to them needs a new version of the server, merge it right after that release.
+
+After a release, its database migrations can't be changed, and CI checks that.
+
 ### Releasing an SDK
 
 1. Check that CI is green on `main`. For JavaScript, Python and Java you can also start the SDK's publish workflow by hand from the Actions tab. That is a trial run, which builds and checks the packages without publishing them.

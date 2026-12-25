@@ -1,7 +1,9 @@
 # Self-hosted Yipada: PostgreSQL, admin server, flag server and dashboard.
 #
 #   cp .env.example .env     # then fill in the secrets (see the file)
-#   docker compose up -d --build
+#   docker compose up -d
+#
+# To build from source instead of using the published images, see docker/compose.build.yml.
 #
 # The dashboard, admin API and flag API are all served from http://localhost:${YIPADA_PORT:-3000}.
 name: yipada
@@ -23,9 +25,7 @@ services:
       retries: 10
 
   admin-server:
-    build:
-      context: .
-      dockerfile: docker/admin-server.Dockerfile
+    image: ghcr.io/yipada/yipada-admin-server:${YIPADA_VERSION:-latest}
     restart: unless-stopped
     depends_on:
       postgres:
@@ -45,14 +45,34 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-}
       SENTRY_DSN: ${SENTRY_DSN:-}
+      AUTH_MODE: ${AUTH_MODE:-simple}
+      OIDC_REDIRECT_URL: ${OIDC_REDIRECT_URL:-${YIPADA_URL:-http://localhost:3000}/api/v1/auth/oidc/callback}
+      SLACK_CALLBACK_URL: ${SLACK_CALLBACK_URL:-${YIPADA_URL:-http://localhost:3000}/api/v1/slack/oauth/callback}
+      # Without a value here, these are only passed on when they are set in .env
+      OIDC_ISSUER_URL:
+      OIDC_CLIENT_ID:
+      OIDC_CLIENT_SECRET:
+      OIDC_SCOPES:
+      OIDC_ADMIN_EMAILS:
+      OIDC_DEFAULT_ORG:
+      OIDC_DEFAULT_GROUP:
+      SLACK_CLIENT_ID:
+      SLACK_CLIENT_SECRET:
+      SMTP_STARTTLS:
+      SMTP_SSL:
+      SESSION_TTL:
+      REFRESH_TOKEN_TTL:
+    healthcheck:
+      interval: 5s
+      # Leaves time for database migrations after an upgrade
+      start_period: 5m
 
   api-server:
-    build:
-      context: .
-      dockerfile: docker/api-server.Dockerfile
+    image: ghcr.io/yipada/yipada-api-server:${YIPADA_VERSION:-latest}
     restart: unless-stopped
     depends_on:
-      postgres:
+      # Healthy once it has migrated the database
+      admin-server:
         condition: service_healthy
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/yipada
@@ -60,15 +80,21 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       BIND_PORT: 8081
       SENTRY_DSN: ${SENTRY_DSN:-}
+    healthcheck:
+      interval: 5s
+      start_period: 1m
 
   frontend:
-    build:
-      context: .
-      dockerfile: docker/frontend.Dockerfile
+    image: ghcr.io/yipada/yipada-frontend:${YIPADA_VERSION:-latest}
     restart: unless-stopped
+    # nginx looks up the servers' addresses when it starts, so it restarts when they are replaced
     depends_on:
-      - admin-server
-      - api-server
+      admin-server:
+        condition: service_healthy
+        restart: true
+      api-server:
+        condition: service_healthy
+        restart: true
     ports:
       - "${YIPADA_PORT:-3000}:80"
 

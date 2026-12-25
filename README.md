@@ -13,7 +13,7 @@ No limits, no paid tier. Single sign-on, roles, audit log, unlimited projects an
 
 ## Status
 
-The [JavaScript, Python, Java and Go SDKs](https://docs.yipada.dev/docs/sdks) are released. The server has no release yet, so you build it from source with the quick start below. The APIs can change before version 1.0.
+The [JavaScript, Python, Java and Go SDKs](https://docs.yipada.dev/docs/sdks) and the server are released. The APIs can change before version 1.0.
 
 ## Features
 
@@ -28,17 +28,17 @@ The [JavaScript, Python, Java and Go SDKs](https://docs.yipada.dev/docs/sdks) ar
 
 ## Quick start (Docker)
 
-You need Docker with Compose.
+You need Docker with Compose. The images run on amd64 and arm64.
 
 ```bash
-git clone https://github.com/yipada/yipada.git
-cd yipada
-cp .env.example .env
+mkdir yipada && cd yipada
+curl -fO https://raw.githubusercontent.com/yipada/yipada/main/docker-compose.yml
+curl -fo .env https://raw.githubusercontent.com/yipada/yipada/main/.env.example
 # Edit .env: set POSTGRES_PASSWORD, JWT_SECRET and ENCRYPTION_KEY (the file explains how)
-docker compose up -d --build
+docker compose up -d
 ```
 
-Open <http://localhost:3000> and follow the first-run setup to create the initial administrator, organization and project. The first build compiles the backend and takes several minutes.
+Open <http://localhost:3000> and follow the first-run setup to create the initial administrator, organization and project.
 
 The dashboard, admin API (`/api/v1/...`) and flag evaluation API (`/ofrep/v1/...`) are all served from that one address. Point your OpenFeature OFREP provider at it, with the environment API key in the `X-API-Key` header:
 
@@ -49,7 +49,7 @@ curl -X POST http://localhost:3000/ofrep/v1/evaluate/flags/my-flag \
   -d '{"context": {"targetingKey": "user-123"}}'
 ```
 
-For production, put Yipada behind a TLS-terminating proxy, set `YIPADA_URL` to the public URL and `SECURE_COOKIES=true`, configure SMTP, and back up both the database and `ENCRYPTION_KEY`. See the [self-hosting guide](docs/content/docs/self-hosting/index.mdx) for details.
+For production, put Yipada behind a TLS-terminating proxy, set `YIPADA_URL` to the public URL and `SECURE_COOKIES=true`, configure SMTP, choose a version with `YIPADA_VERSION`, and back up both the database and `ENCRYPTION_KEY`. See the [self-hosting guide](https://docs.yipada.dev/docs/self-hosting) for details and for how to upgrade.
 
 ## SDKs
 
@@ -65,7 +65,7 @@ The SDKs for [JavaScript](sdks/javascript), [Python](sdks/python), [Java](sdks/j
 | `website/` | Front page of yipada.dev |
 | `sdks/` | OpenFeature SDKs for applications that use Yipada |
 | `api-spec/` | Generated OpenAPI specs for both APIs |
-| `docker/` | Dockerfiles and nginx config used by `docker-compose.yml` |
+| `docker/` | Dockerfiles, nginx config, and Compose files for building from source |
 | `local_dev/` | Docker services for development (PostgreSQL) |
 
 ## Development
@@ -82,6 +82,12 @@ cd frontend && npm install && npm run dev # Dashboard on :5173
 sbt test             # unit tests
 sbt ItTest/test      # integration tests (need PostgreSQL, see backend/README.md)
 sbt scalafmtCheck    # formatting
+```
+
+To build and start everything in Docker, the way it is released:
+
+```bash
+docker compose -f docker-compose.yml -f docker/compose.build.yml up -d --build
 ```
 
 Run sbt from the repo root or from `backend/`. More detail is in [backend/README.md](backend/README.md) and [frontend/README.md](frontend/README.md). When you change an API endpoint, regenerate the OpenAPI specs and frontend types as described in [CONTRIBUTING.md](CONTRIBUTING.md).

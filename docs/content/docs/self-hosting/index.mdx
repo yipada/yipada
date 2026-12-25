@@ -16,27 +16,27 @@ Yipada is three services and a PostgreSQL database:
 
 ## Run it
 
+You need Docker with Compose. The images run on amd64 and arm64. Download the Compose file and the example settings:
+
 ```bash
-git clone https://github.com/yipada/yipada.git
-cd yipada
-cp .env.example .env
+mkdir yipada && cd yipada
+curl -fO https://raw.githubusercontent.com/yipada/yipada/main/docker-compose.yml
+curl -fo .env https://raw.githubusercontent.com/yipada/yipada/main/.env.example
 ```
 
-Edit `.env` and set at least these three values:
+Edit `.env` and set `POSTGRES_PASSWORD`, `JWT_SECRET` and `ENCRYPTION_KEY`. Run this once for each of them, and paste the result:
 
 ```bash
-POSTGRES_PASSWORD=<a strong password>
-JWT_SECRET=$(openssl rand -base64 48)
-ENCRYPTION_KEY=$(openssl rand -base64 32)
+openssl rand -base64 32
 ```
 
 Then start everything:
 
 ```bash
-docker compose up -d --build
+docker compose up -d
 ```
 
-The first build compiles the backend and takes several minutes. Open `http://localhost:3000` and follow the setup screen to create the first administrator.
+The command returns when Yipada is ready. Open `http://localhost:3000` and follow the setup screen to create the first administrator.
 
 <Callout type="warn">
 Back up `ENCRYPTION_KEY`. It encrypts stored webhook and Slack credentials, and they cannot be recovered without it.
@@ -58,14 +58,42 @@ curl -X POST http://localhost:3000/ofrep/v1/evaluate/flags/dark-mode \
 1. Put a TLS-terminating reverse proxy (Caddy, Traefik, a cloud load balancer) in front of the `frontend` service. Make sure it does not buffer `/api/v1/flags/events`, which is a long-lived SSE stream.
 2. Set `YIPADA_URL` to the public URL and `SECURE_COOKIES=true`.
 3. Configure [SMTP](/docs/self-hosting/configuration#email) so password resets, invitations and email confirmations are delivered. Without SMTP, those emails are written to the `admin-server` log (`docker compose logs admin-server`), including the link a user would have received. Invitation links are also shown in the dashboard, so you can share them yourself. If someone forgets their password, a system admin can create a reset link for them under **Users** in the system admin pages.
-4. Back up the `postgres_data` volume (for example with `pg_dump`) and `ENCRYPTION_KEY`.
-5. Scale `api-server` horizontally if evaluation traffic needs it. Each instance caches flags in memory, and PostgreSQL notifies all of them when a flag changes.
+4. Set `YIPADA_VERSION` in `.env` to the [release](https://github.com/yipada/yipada/releases?q=server) you want to run. Otherwise you get the newest one whenever the images are pulled.
+5. [Back up](#back-up) the database regularly, and keep a copy of `.env`, which contains `ENCRYPTION_KEY`.
+6. Scale `api-server` horizontally if evaluation traffic needs it. Each instance caches flags in memory, and PostgreSQL notifies all of them when a flag changes.
+
+## Back up
+
+This writes the whole database to `yipada.dump`, while Yipada is running:
+
+```bash
+docker compose exec -T postgres pg_dump -U yipada -Fc yipada > yipada.dump
+```
+
+To restore it, stop the servers, replace the database and start again. This deletes everything that changed after the backup:
+
+```bash
+docker compose stop admin-server api-server
+docker compose exec -T postgres psql -U yipada -d postgres \
+  -c 'drop database yipada with (force)' -c 'create database yipada'
+docker compose exec -T postgres pg_restore -U yipada -d yipada --exit-on-error < yipada.dump
+docker compose up -d
+```
 
 ## Upgrading
 
+1. Read the notes for the [releases](https://github.com/yipada/yipada/releases?q=server) after yours. They say if you need to change a setting or download a new `docker-compose.yml`.
+2. [Back up](#back-up) the database.
+3. If `YIPADA_VERSION` is set in `.env`, change it to the new version.
+4. Download the new images and restart:
+
 ```bash
-git pull
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 ```
 
-Database migrations run automatically when `admin-server` starts.
+The database is migrated when `admin-server` starts. The dashboard and flag evaluation are unavailable for a short time while the servers restart. The version you run is shown in the dashboard's system admin pages.
+
+### Going back
+
+An older version may not work with a migrated database, so going back means restoring the backup from before the upgrade. Set `YIPADA_VERSION` to the old version, then follow the restore steps under [Back up](#back-up).

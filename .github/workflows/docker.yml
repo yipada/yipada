@@ -16,6 +16,8 @@ jobs:
     name: Build and start with Docker Compose
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      COMPOSE_FILE: docker-compose.yml:docker/compose.build.yml
     steps:
       - uses: actions/checkout@v7
       - name: Create secrets
@@ -36,8 +38,8 @@ jobs:
         if: ${{ !inputs.from-source }}
         run: |
           tar -xf server-build.tar
-          docker compose -f docker-compose.yml -f docker/compose.ci.yml build
-      - run: docker compose up -d --wait --wait-timeout 120
+          COMPOSE_FILE="$COMPOSE_FILE:docker/compose.ci.yml" docker compose build
+      - run: docker compose up -d --no-build --wait --wait-timeout 120
       - run: docker/smoke-test.sh
       - if: failure()
         run: docker compose logs --tail 200
