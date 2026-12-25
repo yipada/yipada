@@ -7965,8 +7965,8 @@ paths:
       tags:
       - System Administration
       summary: Get backend version and build time
-      description: Returns the deployed backend's git commit and build time. Requires
-        system admin role.
+      description: Returns the release version (`dev` if it isn't a release) and build
+        time. Requires system admin role.
       operationId: getApiV1Version
       responses:
         '200':

@@ -13,11 +13,10 @@ import yipada.admin.http.endpoints.BuildInfoEndpoints.VersionResponse
 import yipada.buildinfo.BuildInfo
 
 /**
- * Serves the backend version (git commit) and build time to system admins.
+ * Serves the release version and build time to system admins.
  *
- * The git commit is read at runtime from the deployment environment (the `GIT_SHA` build arg is
- * exposed as `SENTRY_RELEASE`); the build time is compiled in by the
- * Docker build (`BUILD_TIME`), and missing in a build made any other way.
+ * The version comes from `YIPADA_VERSION`, which the released Docker images set. It's "dev" in a build made any other
+ * way. The build time is compiled in by the Docker build (`BUILD_TIME`), and otherwise missing.
  */
 class BuildInfoServerEndpoints[F[_]: Async](
     systemAdminRepo: SystemAdminRepo[ConnectionIO],
@@ -26,8 +25,7 @@ class BuildInfoServerEndpoints[F[_]: Async](
     buildTime: Option[String] = BuildInfo.buildTime
 ) {
 
-  private val gitSha: String =
-    sys.env.get("GIT_SHA").orElse(sys.env.get("SENTRY_RELEASE")).filter(_.nonEmpty).getOrElse("dev")
+  private val version: String = sys.env.get("YIPADA_VERSION").filter(_.nonEmpty).getOrElse("dev")
 
   private def requireSystemAdmin[A](
       user: AuthenticatedUser
@@ -42,7 +40,7 @@ class BuildInfoServerEndpoints[F[_]: Async](
       .serverSecurityLogic(securityLogic)
       .serverLogic { user => _ =>
         requireSystemAdmin(user) {
-          Async[F].pure(Right(VersionResponse(version = gitSha, buildTime = buildTime)))
+          Async[F].pure(Right(VersionResponse(version = version, buildTime = buildTime)))
         }
       }
 
