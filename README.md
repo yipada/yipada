@@ -1,4 +1,9 @@
-# Yipada
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/logo-dark.svg">
+    <img src=".github/assets/logo-light.svg" alt="Yipada" height="56">
+  </picture>
+</h1>
 
 **Open-source, community-driven feature flags**
 
