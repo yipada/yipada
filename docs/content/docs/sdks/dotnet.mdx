@@ -1,0 +1,109 @@
+---
+title: .NET SDK
+description: Use Yipada with .NET via OpenFeature OFREP
+---
+
+import { Callout } from 'fumadocs-ui/components/callout';
+
+Yipada works with .NET applications through the [OpenFeature](https://openfeature.dev) SDK and its native OFREP provider — no custom Yipada package needed.
+
+**GitHub:** [open-feature/dotnet-sdk](https://github.com/open-feature/dotnet-sdk) · [open-feature/dotnet-sdk-contrib](https://github.com/open-feature/dotnet-sdk-contrib)
+
+<Callout type="info">
+This integration uses the OpenFeature Remote Evaluation Protocol (OFREP), which evaluates flags via polling. Real-time SSE streaming is available in [official Yipada SDKs](/docs/sdks).
+</Callout>
+
+## Requirements
+
+- .NET 8.0+
+- OpenFeature SDK
+
+## Installation
+
+```bash
+dotnet add package OpenFeature.Providers.Ofrep
+```
+
+## Quick Start
+
+```csharp
+using OpenFeature;
+using OpenFeature.Contrib.Providers.Ofrep;
+
+var provider = new OFREPProvider(new OFREPProviderOptions
+{
+    BaseUrl = "https://yipada.example.com",
+    Headers = new Dictionary<string, string>
+    {
+        ["X-API-Key"] = "YOUR_API_KEY"
+    }
+});
+
+await Api.Instance.SetProviderAsync(provider);
+var client = Api.Instance.GetClient();
+
+var darkMode = await client.GetBooleanValueAsync("dark-mode", false);
+```
+
+## Evaluation Context
+
+Pass user attributes for targeting:
+
+```csharp
+var context = EvaluationContext.Builder()
+    .SetTargetingKey("user-123")
+    .Set("email", "user@example.com")
+    .Set("plan", "premium")
+    .Set("country", "SE")
+    .Build();
+
+var showFeature = await client.GetBooleanValueAsync("new-feature", false, context);
+```
+
+## Detailed Evaluation
+
+Get full evaluation details including variant and reason:
+
+```csharp
+var details = await client.GetBooleanDetailsAsync("feature-flag", false, context);
+
+Console.WriteLine($"Value: {details.Value}");
+Console.WriteLine($"Variant: {details.Variant}");
+Console.WriteLine($"Reason: {details.Reason}");
+```
+
+## ASP.NET Core Integration
+
+```csharp
+var builder = WebApplication.CreateBuilder(args);
+
+var provider = new OFREPProvider(new OFREPProviderOptions
+{
+    BaseUrl = "https://yipada.example.com",
+    Headers = new Dictionary<string, string>
+    {
+        ["X-API-Key"] = builder.Configuration["Yipada:ApiKey"]!
+    }
+});
+
+await Api.Instance.SetProviderAsync(provider);
+
+var app = builder.Build();
+
+app.MapGet("/feature", async (HttpContext http) =>
+{
+    var client = Api.Instance.GetClient();
+    var context = EvaluationContext.Builder()
+        .SetTargetingKey(http.User.FindFirst("sub")?.Value ?? "anonymous")
+        .Build();
+
+    var enabled = await client.GetBooleanValueAsync("new-feature", false, context);
+    return Results.Ok(new { feature_enabled = enabled });
+});
+
+app.Run();
+```
+
+## Direct OFREP API
+
+You can also call the OFREP endpoints directly via HTTP — see the [OFREP protocol reference](/docs/sdks/ofrep) for details.

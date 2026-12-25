@@ -1,0 +1,1 @@
+export { FlagRulesPage } from './FlagRulesPage';

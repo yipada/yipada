@@ -1,0 +1,113 @@
+---
+title: Segments
+description: Reusable user groups for targeting
+---
+
+Segments are named groups of users defined by targeting rules. Instead of repeating complex conditions across multiple flags, define them once as a segment.
+
+## Why Segments?
+
+Without segments, you repeat rules everywhere:
+
+```
+Flag: new-checkout
+  Rule 1: IF email ends with "@company.com" THEN enabled
+  Rule 2: IF plan equals "premium" THEN enabled
+
+Flag: new-dashboard
+  Rule 1: IF email ends with "@company.com" THEN enabled
+  Rule 2: IF plan equals "premium" THEN enabled
+
+Flag: new-api
+  Rule 1: IF email ends with "@company.com" THEN enabled
+  Rule 2: IF plan equals "premium" THEN enabled
+```
+
+With segments:
+
+```
+Segment: "power-users"
+  Rule 1: email ends with "@company.com"
+  Rule 2: plan equals "premium"
+
+Flag: new-checkout
+  Rule 1: IF user in segment "power-users" THEN enabled
+
+Flag: new-dashboard
+  Rule 1: IF user in segment "power-users" THEN enabled
+
+Flag: new-api
+  Rule 1: IF user in segment "power-users" THEN enabled
+```
+
+Update the segment once, all flags update.
+
+## How Segments Match
+
+A segment has one or more rules, and each rule has one or more conditions:
+
+- **All conditions** in a rule must match (AND)
+- **Any rule** in the segment can match (OR)
+
+Conditions use the same [operators](/docs/concepts/targeting-rules#operators) as targeting rules.
+
+## Common Segments
+
+**Internal Users**
+```
+Rule 1: email ends with "@yourcompany.com"
+```
+
+**Beta Testers**
+```
+Rule 1: email matches regex "beta1@example\.com|beta2@example\.com"
+Rule 2: tag equals "beta-tester"
+```
+
+**Premium Customers**
+```
+Rule 1: plan matches regex "premium|premium-plus"
+```
+
+**Nordic Region**
+```
+Rule 1: country matches regex "SE|NO|DK|FI|IS"
+```
+
+## Creating Segments
+
+1. Navigate to **Segments** in your project
+2. Click **New Segment**, enter a name (e.g., "Beta Users") and click **Create**
+3. Open the segment and click **Add Rule**
+4. Define the conditions
+5. Click **Save Changes**
+
+## Using Segments in Rules
+
+On the flag, click **Add Rule**, choose **Use Segment** and pick the segment:
+
+```
+IF user in segment "beta-users" THEN new-checkout
+```
+
+A flag rule uses either a segment or conditions, not both. To target only part of a segment, create a narrower one. For example, beta users in Sweden:
+
+```
+Segment: "beta-users-sweden"
+  Rule 1: tag equals "beta-tester"
+          AND country equals "SE"
+```
+
+## Segment Scope
+
+Segments are scoped to a project. If you need the same segment in multiple projects, create it in each project.
+
+## Evaluation
+
+When a flag rule references a segment, Yipada:
+
+1. Loads the segment's rules
+2. Evaluates them against the user's context
+3. Returns true if the user matches, false otherwise
+
+This happens server-side during flag evaluation. No extra API calls needed.

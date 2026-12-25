@@ -1,0 +1,131 @@
+---
+title: Ruby SDK
+description: Use Yipada with Ruby via OpenFeature OFREP
+---
+
+import { Callout } from 'fumadocs-ui/components/callout';
+
+Yipada works with Ruby applications through the [OpenFeature](https://openfeature.dev) SDK and its native OFREP provider — no custom Yipada package needed.
+
+**GitHub:** [open-feature/ruby-sdk](https://github.com/open-feature/ruby-sdk) · [open-feature/ruby-sdk-contrib](https://github.com/open-feature/ruby-sdk-contrib)
+
+<Callout type="info">
+This integration uses the OpenFeature Remote Evaluation Protocol (OFREP), which evaluates flags via polling. Real-time SSE streaming is available in [official Yipada SDKs](/docs/sdks).
+</Callout>
+
+## Requirements
+
+- Ruby 3.1+
+- Bundler
+
+## Installation
+
+```bash
+gem install openfeature-sdk openfeature-ofrep-provider
+```
+
+Or add to your `Gemfile`:
+
+```ruby
+gem 'openfeature-sdk'
+gem 'openfeature-ofrep-provider'
+```
+
+## Quick Start
+
+```ruby
+require 'openfeature/sdk'
+require 'openfeature/contrib/providers/ofrep'
+
+provider = OpenFeature::Contrib::Providers::OFREP.new(
+  base_url: 'https://yipada.example.com',
+  headers: { 'X-API-Key' => 'YOUR_API_KEY' }
+)
+
+OpenFeature::SDK.configure do |config|
+  config.set_provider(provider)
+end
+
+client = OpenFeature::SDK.build_client
+dark_mode = client.fetch_boolean_value(flag_key: 'dark-mode', default_value: false)
+```
+
+## Evaluation Context
+
+Pass user attributes for targeting:
+
+```ruby
+context = OpenFeature::SDK::EvaluationContext.new(
+  targeting_key: 'user-123',
+  email: 'user@example.com',
+  plan: 'premium',
+  country: 'SE'
+)
+
+show_feature = client.fetch_boolean_value(
+  flag_key: 'new-feature',
+  default_value: false,
+  evaluation_context: context
+)
+```
+
+## Detailed Evaluation
+
+Get full evaluation details including variant and reason:
+
+```ruby
+details = client.fetch_boolean_details(
+  flag_key: 'feature-flag',
+  default_value: false,
+  evaluation_context: context
+)
+
+puts "Value: #{details.value}"
+puts "Variant: #{details.variant}"
+puts "Reason: #{details.reason}"
+```
+
+## Rails Integration
+
+```ruby
+# config/initializers/yipada.rb
+require 'openfeature/sdk'
+require 'openfeature/contrib/providers/ofrep'
+
+provider = OpenFeature::Contrib::Providers::OFREP.new(
+  base_url: ENV.fetch('YIPADA_URL', 'https://yipada.example.com'),
+  headers: { 'X-API-Key' => ENV.fetch('YIPADA_API_KEY') }
+)
+
+OpenFeature::SDK.configure do |config|
+  config.set_provider(provider)
+end
+```
+
+Use it in a controller:
+
+```ruby
+# app/controllers/features_controller.rb
+class FeaturesController < ApplicationController
+  def show
+    client = OpenFeature::SDK.build_client
+
+    context = OpenFeature::SDK::EvaluationContext.new(
+      targeting_key: current_user.id.to_s,
+      plan: current_user.plan
+    )
+
+    enabled = client.fetch_boolean_value(
+      flag_key: 'new-feature',
+      default_value: false,
+      evaluation_context: context
+    )
+
+    render json: { feature_enabled: enabled }
+  end
+end
+```
+
+## Direct OFREP API
+
+You can also call the OFREP endpoints directly via HTTP — see the [OFREP protocol reference](/docs/sdks/ofrep) for details.

@@ -1,0 +1,71 @@
+---
+title: Self-Hosting
+description: Run Yipada on your own infrastructure with Docker Compose
+---
+
+import { Callout } from 'fumadocs-ui/components/callout';
+
+Yipada is three services and a PostgreSQL database:
+
+| Service | Purpose |
+|---------|---------|
+| `admin-server` | Dashboard API: projects, flags, rules, users, audit log |
+| `api-server` | Flag evaluation (OFREP) and the real-time SSE stream |
+| `frontend` | The dashboard, served by nginx, which also routes API traffic to the two servers |
+| `postgres` | All persistent state |
+
+## Run it
+
+```bash
+git clone https://github.com/yipada/yipada.git
+cd yipada
+cp .env.example .env
+```
+
+Edit `.env` and set at least these three values:
+
+```bash
+POSTGRES_PASSWORD=<a strong password>
+JWT_SECRET=$(openssl rand -base64 48)
+ENCRYPTION_KEY=$(openssl rand -base64 32)
+```
+
+Then start everything:
+
+```bash
+docker compose up -d --build
+```
+
+The first build compiles the backend and takes several minutes. Open `http://localhost:3000` and follow the setup screen to create the first administrator.
+
+<Callout type="warn">
+Back up `ENCRYPTION_KEY`. It encrypts stored webhook and Slack credentials, and they cannot be recovered without it.
+</Callout>
+
+## Connect your applications
+
+The dashboard and both APIs share one address. Use it as the base URL for your OpenFeature OFREP provider and send the environment API key in the `X-API-Key` header:
+
+```bash
+curl -X POST http://localhost:3000/ofrep/v1/evaluate/flags/dark-mode \
+  -H "X-API-Key: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"context": {"targetingKey": "user-123"}}'
+```
+
+## Going to production
+
+1. Put a TLS-terminating reverse proxy (Caddy, Traefik, a cloud load balancer) in front of the `frontend` service. Make sure it does not buffer `/api/v1/flags/events`, which is a long-lived SSE stream.
+2. Set `YIPADA_URL` to the public URL and `SECURE_COOKIES=true`.
+3. Configure [SMTP](/docs/self-hosting/configuration#email) so password resets, invitations and email confirmations are delivered. Without SMTP, those emails are written to the `admin-server` log (`docker compose logs admin-server`), including the link a user would have received. Invitation links are also shown in the dashboard, so you can share them yourself. If someone forgets their password, a system admin can create a reset link for them under **Users** in the system admin pages.
+4. Back up the `postgres_data` volume (for example with `pg_dump`) and `ENCRYPTION_KEY`.
+5. Scale `api-server` horizontally if evaluation traffic needs it. Each instance caches flags in memory, and PostgreSQL notifies all of them when a flag changes.
+
+## Upgrading
+
+```bash
+git pull
+docker compose up -d --build
+```
+
+Database migrations run automatically when `admin-server` starts.

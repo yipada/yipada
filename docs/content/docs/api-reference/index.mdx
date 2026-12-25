@@ -1,0 +1,19 @@
+---
+title: API Reference
+description: Yipada REST APIs
+---
+
+# Flag Evaluation API
+
+The Flag Evaluation API follows the [OpenFeature Remote Evaluation Protocol (OFREP)](https://openfeature.dev/docs/reference/technologies/remote-evaluation). Use it directly or through any OpenFeature SDK.
+
+## Authentication
+
+All requests require an API key via the `X-API-Key` header:
+
+```bash
+curl -H "X-API-Key: YOUR_API_KEY" https://yipada.example.com/ofrep/v1/...
+```
+
+API keys are scoped to a specific environment. Each environment automatically gets a key when created.
+Find your key in the dashboard under **Project** > **Environments** > select your environment.

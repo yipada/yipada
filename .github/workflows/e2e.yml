@@ -1,0 +1,133 @@
+name: E2E
+
+on:
+  workflow_call: # from ci.yml, when a change touches this part
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: Playwright
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: yipada
+          POSTGRES_PASSWORD: yipada
+          POSTGRES_DB: yipada
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/download-artifact@v8
+        with:
+          name: server-build
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Install frontend dependencies
+        run: npm ci
+        working-directory: frontend
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+        working-directory: frontend
+
+      - name: Start admin server
+        env:
+          DB_USERNAME: yipada
+          DB_PASSWORD: yipada
+          DB_URL: jdbc:postgresql://localhost:5432/yipada
+          JWT_SECRET: ci-e2e-jwt-secret
+          ENCRYPTION_KEY: ZGV2LWVuY3J5cHRpb24ta2V5LWV4YWN0bHktMzJieSE=
+          SECURE_COOKIES: 'false'
+          CORS_ORIGINS: http://localhost:5173
+        run: |
+          tar -xf server-build.tar
+          nohup server-build/app/stage/admin-server/bin/admin-server > /tmp/yipada-admin.log 2>&1 &
+          echo $! > /tmp/yipada-admin.pid
+
+      - name: Wait for admin server
+        run: |
+          for _ in {1..60}; do
+            if curl -fsS http://localhost:8080/ready >/dev/null; then
+              exit 0
+            fi
+            if [ -f /tmp/yipada-admin.pid ]; then
+              admin_pid="$(cat /tmp/yipada-admin.pid)"
+              if ! kill -0 "$admin_pid" 2>/dev/null; then
+                echo "Admin server exited before becoming ready"
+                tail -n 200 /tmp/yipada-admin.log || true
+                exit 1
+              fi
+            fi
+            sleep 2
+          done
+          echo "Admin server did not become ready"
+          tail -n 200 /tmp/yipada-admin.log || true
+          exit 1
+
+      - name: Start frontend dev server
+        working-directory: frontend
+        run: |
+          nohup npm run dev -- --host 0.0.0.0 --port 5173 > /tmp/yipada-frontend.log 2>&1 &
+
+      - name: Wait for frontend dev server
+        run: |
+          for _ in {1..60}; do
+            if curl -fsS http://localhost:5173 >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Frontend dev server did not become ready"
+          tail -n 200 /tmp/yipada-frontend.log || true
+          exit 1
+
+      - name: Run Playwright E2E tests
+        run: npm run test:e2e
+        working-directory: frontend
+
+      - name: Print logs on failure
+        if: failure()
+        run: |
+          echo "=== Admin server log ==="
+          if [ -f /tmp/yipada-admin.log ]; then
+            tail -n 200 /tmp/yipada-admin.log
+          else
+            echo "Admin server log file not found."
+          fi
+          echo "=== Frontend dev log ==="
+          if [ -f /tmp/yipada-frontend.log ]; then
+            tail -n 200 /tmp/yipada-frontend.log
+          else
+            echo "Frontend dev log file not found (frontend may not have been started)."
+          fi
+
+      - name: Upload Playwright artifacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            frontend/playwright-report/
+            frontend/test-results/
+          retention-days: 7

@@ -1,0 +1,32 @@
+# MacOS
+.DS_Store
+
+# IntelliJ
+.idea
+
+# Scala
+.bsp
+target
+
+# Claude
+.claude/*.local.json
+
+# Metals / Bloop
+.bloop/
+.metals/
+metals.sbt
+**/project/project/
+.mcp.json
+
+# Database dumps contain production data
+*.dump
+restore.list
+
+
+# Local environment for docker compose, and copies that editors make of it
+.env
+.env~
+.env.*
+!.env.example
+*.swp
+.wrangler/

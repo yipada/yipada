@@ -1,0 +1,429 @@
+openapi: 3.1.0
+info:
+  title: Yipada Flag Evaluation API
+  version: 1.0.0
+  description: API for evaluating feature flags and setting up real-time flag updates.
+    Fully OFREP Compliant
+paths:
+  /ofrep/v1/evaluate/flags/{key}:
+    post:
+      tags:
+      - OFREP
+      summary: Evaluate single flag
+      description: Evaluate a single feature flag for the given context
+      operationId: postOfrepV1EvaluateFlagsKey
+      parameters:
+      - name: key
+        in: path
+        description: Flag key to evaluate
+        required: true
+        schema:
+          type: string
+      - name: X-API-Key
+        in: header
+        description: API key for authentication
+        required: true
+        schema:
+          type: string
+      - name: X-Yipada-SDK
+        in: header
+        required: false
+        schema:
+          type: string
+      - name: X-Yipada-Runtime
+        in: header
+        required: false
+        schema:
+          type: string
+      - name: X-Yipada-OS
+        in: header
+        required: false
+        schema:
+          type: string
+      - name: X-Yipada-Features
+        in: header
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Evaluation request with context
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EvaluationRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful flag evaluation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvaluationSuccess'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvaluationFailure'
+        '401':
+          description: ''
+        '403':
+          description: ''
+        '404':
+          description: Flag not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvaluationFailure'
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkEvaluationFailure'
+  /ofrep/v1/evaluate/flags:
+    post:
+      tags:
+      - OFREP
+      summary: Evaluate all flags
+      description: |
+        Evaluate all feature flags for the given context.
+
+        ## ETag Caching
+
+        This endpoint supports ETag-based caching to reduce bandwidth and improve performance for polling clients.
+
+        ### How it works
+
+        1. **First request**: Call without `If-None-Match` header. Response includes an `ETag` header.
+        2. **Subsequent requests**: Include the `If-None-Match` header with the previous `ETag` value.
+        3. **If flags unchanged**: Server returns `304 Not Modified` with no body.
+        4. **If flags changed**: Server returns `200 OK` with new flag values and a new `ETag`.
+
+        ### Example flow
+
+        ```
+        # First request
+        POST /ofrep/v1/evaluate/flags
+        X-API-Key: your-api-key
+
+        Response: 200 OK
+        ETag: "abc123"
+        { "flags": [...] }
+
+        # Subsequent request with ETag
+        POST /ofrep/v1/evaluate/flags
+        X-API-Key: your-api-key
+        If-None-Match: "abc123"
+
+        Response: 304 Not Modified (no body)
+        ```
+
+        ### When to use
+
+        Use ETag caching when polling for flag updates. For real-time updates, consider using the SSE endpoint at `/api/v1/flags/events` instead.
+      operationId: postOfrepV1EvaluateFlags
+      parameters:
+      - name: X-API-Key
+        in: header
+        description: API key for authentication
+        required: true
+        schema:
+          type: string
+      - name: If-None-Match
+        in: header
+        description: ETag from a previous response. If the flag configuration hasn't
+          changed, the server returns 304 Not Modified.
+        required: false
+        schema:
+          type: string
+      - name: X-Yipada-SDK
+        in: header
+        required: false
+        schema:
+          type: string
+      - name: X-Yipada-Runtime
+        in: header
+        required: false
+        schema:
+          type: string
+      - name: X-Yipada-OS
+        in: header
+        required: false
+        schema:
+          type: string
+      - name: X-Yipada-Features
+        in: header
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Evaluation request with context
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EvaluationRequest'
+        required: true
+      responses:
+        '200':
+          description: ''
+          headers:
+            ETag:
+              required: true
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkEvaluationSuccess'
+        '304':
+          description: ''
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkEvaluationFailure'
+        '401':
+          description: ''
+        '403':
+          description: ''
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkEvaluationFailure'
+  /api/v1/flags/events:
+    get:
+      tags:
+      - Flag Events
+      summary: Subscribe to flag change events
+      description: |
+        Server-Sent Events (SSE) endpoint for real-time flag change notifications.
+
+        ## Overview
+
+        This endpoint establishes a long-lived SSE connection that streams flag change events
+        in real-time. Use this to keep your application's flag values synchronized without polling.
+
+        ## Connection Behavior
+
+        - **Long-lived connection**: The connection remains open indefinitely until closed by the client
+        - **Automatic filtering**: Events are filtered to only include changes for the environment associated with your API key
+        - **Heartbeat**: A heartbeat event is sent every 15 seconds to keep the connection alive and detect stale connections
+
+        ## Event Types
+
+        ### `flag-updated` Event
+
+        Sent when a single flag is created, updated, or deleted.
+
+        ```
+        event: flag-updated
+        data: {"flagKey":"my-feature","timestamp":"2024-01-21T10:30:45.123Z"}
+        id: 1705844445123
+        ```
+
+        | Field | Type | Description |
+        |-------|------|-------------|
+        | `flagKey` | string | The key of the flag that changed. |
+        | `timestamp` | string | ISO 8601 timestamp of when the change occurred. |
+        | `id` | string | Event ID in epoch milliseconds. Use for client-side ordering and deduplication. |
+
+        ### `config-updated` Event
+
+        Sent when configuration changed that may affect multiple flags. Clients should re-evaluate all flags.
+
+        ```
+        event: config-updated
+        data: {"reason":"segment-modified","timestamp":"2024-01-21T10:30:45.123Z"}
+        id: 1705844445123
+        ```
+
+        | Field | Type | Description |
+        |-------|------|-------------|
+        | `reason` | string | Why the configuration update occurred. |
+        | `timestamp` | string | ISO 8601 timestamp of when the change occurred. |
+        | `id` | string | Event ID in epoch milliseconds. Use for client-side ordering and deduplication. |
+
+        **Possible `reason` values:**
+        - `segment-modified` - A segment rule was created, updated, or deleted
+        - `api-key-rotated` - API key was regenerated
+
+        ### `heartbeat` Event
+
+        Sent every 15 seconds to keep the connection alive.
+
+        ```
+        event: heartbeat
+        data: {}
+        ```
+
+        No action required from clients. This event helps detect stale connections and prevents proxy timeouts.
+
+        ## curl (Testing)
+
+        ```bash
+        curl -N -H "X-API-Key: your-api-key" \
+          https://your-server/api/v1/flags/events
+        ```
+      operationId: getApiV1FlagsEvents
+      parameters:
+      - name: X-API-Key
+        in: header
+        description: Environment API key for authentication. Required for establishing
+          the SSE connection.
+        required: false
+        schema:
+          type: string
+      - name: X-Yipada-SDK
+        in: header
+        required: false
+        schema:
+          type: string
+      - name: X-Yipada-Runtime
+        in: header
+        required: false
+        schema:
+          type: string
+      - name: X-Yipada-OS
+        in: header
+        required: false
+        schema:
+          type: string
+      - name: X-Yipada-Features
+        in: header
+        required: false
+        schema:
+          type: string
+      - name: X-Forwarded-For
+        in: header
+        description: Client IP address (set by reverse proxy)
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+          headers:
+            X-Accel-Buffering:
+              required: true
+              schema:
+                type: string
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+            Connection:
+              required: true
+              schema:
+                type: string
+        '400':
+          description: Missing X-API-Key header. The API key must be provided to establish
+            an SSE connection.
+          content:
+            text/plain:
+              schema:
+                type: string
+        '403':
+          description: Invalid or revoked API key. Verify that the API key is correct
+            and has not been revoked.
+          content:
+            text/plain:
+              schema:
+                type: string
+components:
+  schemas:
+    BulkEvaluationFailure:
+      title: BulkEvaluationFailure
+      type: object
+      required:
+      - errorCode
+      properties:
+        errorCode:
+          type: string
+        errorDetails:
+          type: string
+    BulkEvaluationSuccess:
+      title: BulkEvaluationSuccess
+      type: object
+      properties:
+        flags:
+          type: array
+          items:
+            $ref: '#/components/schemas/EvaluationResult'
+        metadata:
+          $ref: '#/components/schemas/Map_Json'
+    EvaluationContext:
+      title: EvaluationContext
+      type: object
+      required:
+      - targetingKey
+      properties:
+        targetingKey:
+          type: string
+        properties:
+          $ref: '#/components/schemas/Map_Json'
+    EvaluationFailure:
+      title: EvaluationFailure
+      type: object
+      required:
+      - key
+      - errorCode
+      properties:
+        key:
+          type: string
+        errorCode:
+          type: string
+        errorDetails:
+          type: string
+    EvaluationRequest:
+      title: EvaluationRequest
+      type: object
+      required:
+      - context
+      properties:
+        context:
+          $ref: '#/components/schemas/EvaluationContext'
+    EvaluationResult:
+      title: EvaluationResult
+      oneOf:
+      - $ref: '#/components/schemas/Failure'
+      - $ref: '#/components/schemas/Success'
+    EvaluationSuccess:
+      title: EvaluationSuccess
+      type: object
+      required:
+      - key
+      - reason
+      properties:
+        key:
+          type: string
+        value: {}
+        reason:
+          type: string
+        variant:
+          type: string
+        metadata:
+          $ref: '#/components/schemas/Map_Json'
+    Failure:
+      title: Failure
+      type: object
+      required:
+      - result
+      properties:
+        result:
+          $ref: '#/components/schemas/EvaluationFailure'
+    Map_Json:
+      title: Map_Json
+      type: object
+      additionalProperties: {}
+    Success:
+      title: Success
+      type: object
+      required:
+      - result
+      properties:
+        result:
+          $ref: '#/components/schemas/EvaluationSuccess'

@@ -1,0 +1,93 @@
+---
+title: Feature Flags
+description: Flag types, values, and variants
+---
+
+import { Callout } from 'fumadocs-ui/components/callout';
+
+A feature flag controls runtime behavior. Each flag has a key, a type, and values you set per environment.
+
+## Flag Key
+
+A unique identifier using kebab-case:
+
+```
+dark-mode
+new-checkout-flow
+max-upload-size
+feature-config-v2
+```
+
+Keys must match the pattern `^[a-z0-9]+(?:-[a-z0-9]+)*$`.
+
+## Flag Types
+
+| Type | Example Values | Use Case |
+|------|---------------|----------|
+| Boolean | `true`, `false` | Feature on/off |
+| String | `"new-checkout"`, `"blue"` | A/B tests, themes |
+| Integer | `100` | Limits, timeouts |
+| Decimal | `3.14` | Ratios, thresholds |
+| Object | `{"theme": "dark", "maxItems": 10}` | Complex configuration |
+
+## Values and Variants
+
+You set a flag's values separately in each environment. A flag can return a value from three places, checked in this order:
+
+1. **Targeting rules**: the value of the first rule that matches the user
+2. **Percentage rollout**: the value of the variant the user falls into
+3. **Default value**: for everyone else
+
+Variants belong to the percentage rollout. A flag that is only on or off, or only uses targeting rules, doesn't need any.
+
+Each variant has a name, a value and a percentage. For example, an A/B test on a string flag:
+
+| Variant | Value | Percentage |
+|---------|-------|------------|
+| `control` | `"old-checkout"` | 50% |
+| `treatment` | `"new-checkout"` | 50% |
+
+Your code receives the value. The variant name is part of the evaluation details, which is useful for analytics:
+
+| Value came from | Variant name |
+|-----------------|--------------|
+| Percentage rollout | The name you gave the variant, like `treatment` |
+| Targeting rule | `rule-0` for the first rule, `rule-1` for the second, and so on |
+| Default value | `default` |
+
+If the percentages add up to less than 100%, the remaining users get the default value. See [Targeting Rules](/docs/concepts/targeting-rules) for how rules and rollouts work together.
+
+## Default Value
+
+There are two default values:
+
+- **In the dashboard** (shown as **Value** or **Fallback Value**): returned when the flag is enabled and no targeting rule or rollout matches
+- **In your code**: used when the flag is disabled, or when an error occurs during evaluation
+
+```typescript
+// If something goes wrong, this value is used
+const maxItems = await client.getNumberValue('max-items', 50);
+//                                           default ───────^
+```
+
+<Callout type="info">
+Choose defaults that are safe. If your flag controls a new feature, default to the old behavior.
+</Callout>
+
+## Enabled vs Disabled
+
+Each flag has an enabled/disabled state per environment:
+
+- **Disabled**: Returns no value, so your app uses the default from its own code
+- **Enabled**: Evaluates targeting rules and rollouts, returns the matching value
+
+This gives you a kill switch. Something wrong with the new checkout? Disable the flag. With `false` as the default in your code, all users get the old checkout instantly.
+
+## Creating a Flag
+
+1. Navigate to your project in the dashboard
+2. Go to **Feature Flags** and click **New Feature Flag**
+3. Enter a name, check the suggested key and select a type
+4. Click **Create**
+
+The flag is created disabled. Configure targeting rules, then enable it when ready.

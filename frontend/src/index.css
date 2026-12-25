@@ -1,0 +1,144 @@
+@import '@fontsource-variable/inter/wght.css';
+@import '@fontsource-variable/jetbrains-mono/wght.css';
+@import 'tailwindcss';
+@config '../tailwind.config.js';
+
+/*
+ * Yipada console theme. Colours come from the logo: ink #0B1220, signal green #12B76A,
+ * paper #FAFAF7 and stone #EDEFEA. Green means "on" or "go", everything else is neutral.
+ */
+
+/* Light mode */
+:root {
+  --background: 237 239 234;
+  --foreground: 11 18 32;
+  --surface: 244 245 241;
+  --surface-elevated: 250 250 247;
+  --muted: 227 230 222;
+  --muted-foreground: 82 91 104;
+  --card: 250 250 247;
+  --card-foreground: 11 18 32;
+  --popover: 250 250 247;
+  --popover-foreground: 11 18 32;
+  --border: 203 208 198;
+  --input: 134 141 134;
+  --field: 255 255 255;
+  --secondary: 227 230 222;
+  --secondary-foreground: 11 18 32;
+
+  /* Green, red and amber that stay readable as text on the light surfaces */
+  --primary-text: 9 105 62;
+  --ring: 13 135 79;
+  --success: 9 105 62;
+  --destructive: 168 41 32;
+  --destructive-foreground: 250 250 247;
+  --warning: 133 77 14;
+  --info: 62 84 115;
+
+  /* Series in charts and rollout bars */
+  --chart-1: 74 111 165;
+  --chart-2: 176 124 42;
+  --chart-3: 128 98 158;
+  --chart-4: 62 126 130;
+}
+
+/* Dark mode */
+.dark {
+  --background: 11 18 32;
+  --foreground: 230 234 240;
+  --surface: 19 28 46;
+  --surface-elevated: 22 32 52;
+  --muted: 25 36 57;
+  --muted-foreground: 163 172 186;
+  --card: 15 24 41;
+  --card-foreground: 230 234 240;
+  --popover: 19 28 46;
+  --popover-foreground: 230 234 240;
+  --border: 37 50 74;
+  --input: 88 102 128;
+  --field: 11 18 32;
+  --secondary: 29 41 64;
+  --secondary-foreground: 230 234 240;
+
+  --primary-text: 47 201 131;
+  --ring: 18 183 106;
+  --success: 47 201 131;
+  --destructive: 232 125 116;
+  --destructive-foreground: 11 18 32;
+  --warning: 217 164 76;
+  --info: 143 170 206;
+
+  --chart-1: 116 151 201;
+  --chart-2: 208 163 88;
+  --chart-3: 164 140 192;
+  --chart-4: 104 166 168;
+}
+
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-background text-foreground font-mono antialiased;
+    /* No code ligatures: "->" and "!=" must read as typed in keys and values */
+    font-variant-ligatures: none;
+  }
+
+  h1, h2, h3, h4 {
+    @apply tracking-tight;
+  }
+
+  /* Running text is easier to read in a proportional face */
+  p {
+    @apply font-sans;
+  }
+
+  ::selection {
+    @apply bg-primary/30;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-background;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-border;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-muted-foreground;
+  }
+
+  /* Code/mono text */
+  code, kbd, pre {
+    @apply font-mono;
+  }
+
+  /* Shiki dual-theme: only switch text colors, keep backgrounds transparent */
+  .shiki,
+  .shiki span {
+    color: var(--shiki-light);
+    background-color: transparent;
+  }
+
+  .dark .shiki,
+  .dark .shiki span {
+    color: var(--shiki-dark);
+    background-color: transparent;
+  }
+}

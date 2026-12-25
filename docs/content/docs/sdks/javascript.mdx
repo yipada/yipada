@@ -1,0 +1,301 @@
+---
+title: JavaScript SDK
+description: Yipada providers for JavaScript/TypeScript — web and server — with real-time SSE support
+---
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
+import { Callout } from 'fumadocs-ui/components/callout';
+
+The Yipada JavaScript providers are OpenFeature-compatible with automatic cache invalidation via Server-Sent Events (SSE). Use `@yipada/web-provider` for browser apps and `@yipada/server-provider` for Node.js.
+
+**GitHub**: [sdks/javascript](https://github.com/yipada/yipada/tree/main/sdks/javascript)
+
+## Installation
+
+The SDK is split into two packages depending on your runtime environment:
+
+### Web (Browser)
+
+<Tabs items={['npm', 'yarn', 'pnpm']}>
+<Tab value="npm">
+```bash
+npm install @yipada/web-provider @openfeature/web-sdk
+```
+</Tab>
+<Tab value="yarn">
+```bash
+yarn add @yipada/web-provider @openfeature/web-sdk
+```
+</Tab>
+<Tab value="pnpm">
+```bash
+pnpm add @yipada/web-provider @openfeature/web-sdk
+```
+</Tab>
+</Tabs>
+
+### Server (Node.js)
+
+<Tabs items={['npm', 'yarn', 'pnpm']}>
+<Tab value="npm">
+```bash
+npm install @yipada/server-provider @openfeature/server-sdk
+```
+</Tab>
+<Tab value="yarn">
+```bash
+yarn add @yipada/server-provider @openfeature/server-sdk
+```
+</Tab>
+<Tab value="pnpm">
+```bash
+pnpm add @yipada/server-provider @openfeature/server-sdk
+```
+</Tab>
+</Tabs>
+
+## Quick Start
+
+### Browser (React, Vue, etc.)
+
+```typescript
+import { YipadaWebProvider } from '@yipada/web-provider';
+import { OpenFeature } from '@openfeature/web-sdk';
+
+const provider = new YipadaWebProvider({
+  apiKey: 'YOUR_API_KEY',
+  baseUrl: 'https://yipada.example.com',
+});
+
+// Register with OpenFeature
+await OpenFeature.setProviderAndWait(provider);
+
+// Get a client and evaluate flags
+const client = OpenFeature.getClient();
+const darkMode = await client.getBooleanValue('dark-mode', false);
+const welcomeMessage = await client.getStringValue('welcome-message', 'Hello!');
+```
+
+### Node.js (Server)
+
+```typescript
+import { YipadaServerProvider } from '@yipada/server-provider';
+import { OpenFeature } from '@openfeature/server-sdk';
+
+const provider = new YipadaServerProvider({
+  apiKey: 'YOUR_API_KEY',
+  baseUrl: 'https://yipada.example.com',
+});
+
+await OpenFeature.setProviderAndWait(provider);
+const client = OpenFeature.getClient();
+
+// Evaluate with context
+const context = {
+  targetingKey: 'user-123',
+  email: 'user@example.com',
+  plan: 'premium',
+};
+
+const showFeature = await client.getBooleanValue('new-feature', false, context);
+```
+
+## Configuration Options
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `apiKey` | `string` | *required* | Environment API key from dashboard |
+| `baseUrl` | `string` | *required* | URL of your Yipada server |
+| `enableRealtime` | `boolean` | `true` | Enable SSE for real-time flag updates |
+| `fetchImplementation` | `typeof fetch` | `fetch` | Custom fetch function |
+| `offlineMode` | `boolean` | `true` (web only) | Keep the last known values when the connection is lost |
+| `enableVisibilityHandling` | `boolean` | `true` (web only) | Pause SSE when tab is hidden |
+| `enablePollingFallback` | `boolean` | `true` (web only) | Fall back to polling when SSE fails |
+| `pollingInterval` | `number` | `30000` (web only) | Polling interval in ms (fallback mode) |
+| `maxSseRetries` | `number` | `5` (web only) | Max SSE retries before polling fallback |
+
+```typescript
+const provider = new YipadaWebProvider({
+  apiKey: 'YOUR_API_KEY',
+  baseUrl: 'https://yipada.example.com',
+  enableRealtime: true,
+  // Web provider only
+  enablePollingFallback: true,
+  pollingInterval: 30000,
+  maxSseRetries: 5,
+  offlineMode: true,
+  enableVisibilityHandling: true,
+});
+```
+
+## Real-Time Updates
+
+When `enableRealtime` is enabled (default), the SDK maintains an SSE connection to receive instant flag changes:
+
+1. The SSE client receives a `flag-updated` or `config-updated` event
+2. The web provider fetches the new values. The server provider doesn't need to, because it asks the server on every evaluation.
+3. OpenFeature emits a `PROVIDER_CONFIGURATION_CHANGED` event
+
+### Event Handlers
+
+```typescript
+// Works with both YipadaWebProvider and YipadaServerProvider
+provider.on('flagChange', (event) => {
+  // event.flagKey is null when all flags may have changed
+  console.log(`Flag changed: ${event.flagKey ?? 'all flags'}`);
+});
+
+// Listen for one flag. The returned function stops listening.
+const unsubscribe = provider.on('flagChange', 'dark-mode', () => {
+  console.log('dark-mode changed');
+});
+unsubscribe();
+
+provider.on('connectionStatusChange', (status) => {
+  // 'connecting' | 'connected' | 'disconnected' | 'error'
+  console.log(`SSE status: ${status}`);
+});
+```
+
+### Connection Status
+
+```typescript
+// Check current SSE status
+const status = provider.getSseStatus();
+// 'connecting' | 'connected' | 'disconnected' | 'error'
+
+// Force reconnect
+provider.reconnectSse();
+```
+
+## Framework Integrations
+
+For framework-specific guides with hooks, directives, and dependency injection patterns, see:
+
+- [React](/docs/sdks/react) -- `useFlag` hook, `<OpenFeatureProvider>`, Suspense
+- [Angular](/docs/sdks/angular) -- structural directives, `FeatureFlagService`, signals
+- [NestJS](/docs/sdks/nestjs) -- server-side module, `@OpenFeatureClient()`, guards
+
+## Evaluation Context
+
+Pass user attributes for targeting:
+
+```typescript
+const context = {
+  targetingKey: 'user-123',      // Required: unique user identifier
+  email: 'user@example.com',
+  plan: 'premium',
+  country: 'SE',
+  version: '2.1.0',
+};
+
+const showFeature = await client.getBooleanValue('feature', false, context);
+```
+
+## Bulk Flag Evaluation
+
+Evaluate all flags at once or get detailed evaluation results:
+
+```typescript
+// Evaluate all flags
+const flags = await provider.evaluateAllFlags(context);
+for (const flag of flags) {
+  console.log(`${flag.key} (${flag.valueType}): ${flag.value}`);
+}
+
+// Evaluate a single flag with full details
+const flag = await provider.evaluateFlag('dark-mode', context);
+if (flag) {
+  console.log(`Value: ${flag.value}, Reason: ${flag.reason}, Variant: ${flag.variant}`);
+}
+```
+
+## Browser Features
+
+### Offline Support
+
+When a page loses its connection, the web provider keeps the last known values and fetches new ones when it's back online. Values are kept in memory only, so a page that is opened offline gets the default values from your code until it's online:
+
+```typescript
+const provider = new YipadaWebProvider({
+  apiKey: 'YOUR_API_KEY',
+  baseUrl: 'https://yipada.example.com',
+  offlineMode: true, // default: true in browsers
+});
+
+// Check online status
+if (provider.isOnline()) {
+  console.log('Online - flags are fresh');
+} else {
+  console.log('Offline - using the last known values');
+}
+```
+
+### Visibility API Integration
+
+The SDK automatically pauses SSE when the browser tab is hidden to save resources:
+
+```typescript
+const provider = new YipadaWebProvider({
+  apiKey: 'YOUR_API_KEY',
+  baseUrl: 'https://yipada.example.com',
+  enableVisibilityHandling: true, // default: true in browsers
+});
+// Connection is paused when tab is hidden, resumes when visible
+```
+
+### Polling Fallback
+
+When the SSE connection fails repeatedly, the web provider falls back to polling:
+
+```typescript
+const provider = new YipadaWebProvider({
+  apiKey: 'YOUR_API_KEY',
+  baseUrl: 'https://yipada.example.com',
+  enablePollingFallback: true, // default: true
+  pollingInterval: 30000,      // Poll every 30 seconds
+  maxSseRetries: 5,            // Fall back after 5 failed SSE attempts
+});
+
+// Check if polling is active
+if (provider.isPollingActive()) {
+  console.log('Polling fallback is active');
+}
+```
+
+## Reconnection Strategy
+
+The SSE client automatically reconnects with exponential backoff:
+
+- Initial delay: 1 second
+- Maximum delay: 30 seconds
+- Backoff multiplier: 2x
+
+When reconnected, the provider status changes from `STALE` back to `READY`.
+
+## TypeScript Support
+
+The SDK is written in TypeScript and provides full type definitions:
+
+```typescript
+import type { YipadaWebOptions, SseConnectionStatus } from '@yipada/web-provider';
+import type { YipadaServerOptions } from '@yipada/server-provider';
+```
+
+## Troubleshooting
+
+### SSE connection keeps disconnecting
+
+Check if your server or proxy supports long-lived connections. Some proxies timeout after 30-60 seconds.
+
+### Flags not updating in real-time
+
+Verify that `enableRealtime` is `true` (default) and check the SSE status:
+
+```typescript
+console.log(provider.getSseStatus());
+```
+
+### CORS errors
+
+The Yipada flag server accepts requests from any origin. If you still see CORS errors, check that `baseUrl` is right and that your proxy doesn't remove the `Access-Control-*` headers.

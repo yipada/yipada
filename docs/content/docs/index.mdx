@@ -1,0 +1,104 @@
+---
+title: Introduction
+description: Open-source, community-driven feature flags
+---
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
+import { Cards, Card } from 'fumadocs-ui/components/card';
+
+No limits, no paid tier. Single sign-on, roles, audit log, unlimited projects and environments are all included.
+
+<Tabs groupId="language" items={['JS Web', 'JS Server', 'Java', 'Python', 'Go']} persist>
+<Tab value="JS Web">
+```tsx
+import { YipadaWebProvider } from '@yipada/web-provider';
+import { OpenFeature, useFlag } from '@openfeature/react-sdk';
+
+const provider = new YipadaWebProvider({ apiKey: 'YOUR_API_KEY', baseUrl: 'https://yipada.example.com' });
+await OpenFeature.setProviderAndWait(provider);
+
+function Checkout() {
+  const { value: newCheckout } = useFlag('new-checkout', false);
+  return newCheckout ? <NewCheckout /> : <OldCheckout />;
+}
+```
+</Tab>
+<Tab value="JS Server">
+```typescript
+import { YipadaServerProvider } from '@yipada/server-provider';
+import { OpenFeature } from '@openfeature/server-sdk';
+
+const provider = new YipadaServerProvider({ apiKey: 'YOUR_API_KEY', baseUrl: 'https://yipada.example.com' });
+await OpenFeature.setProviderAndWait(provider);
+const client = OpenFeature.getClient();
+
+const newCheckout = await client.getBooleanValue('new-checkout', false, {
+  targetingKey: 'user-123',
+});
+```
+</Tab>
+<Tab value="Java">
+```java
+import dev.yipada.YipadaProvider;
+import dev.openfeature.sdk.OpenFeatureAPI;
+import dev.openfeature.sdk.Client;
+
+YipadaProvider provider = YipadaProvider.builder("YOUR_API_KEY")
+    .baseUrl("https://yipada.example.com")
+    .build();
+OpenFeatureAPI.getInstance().setProviderAndWait(provider);
+Client client = OpenFeatureAPI.getInstance().getClient();
+
+boolean newCheckout = client.getBooleanValue("new-checkout", false);
+return newCheckout ? newCheckout() : oldCheckout();
+```
+</Tab>
+<Tab value="Python">
+```python
+from yipada import YipadaProvider
+from openfeature import api
+
+provider = YipadaProvider(api_key="YOUR_API_KEY", base_url="https://yipada.example.com")
+api.set_provider_and_wait(provider)
+client = api.get_client()
+
+new_checkout = client.get_boolean_value("new-checkout", False)
+return new_checkout_view() if new_checkout else old_checkout_view()
+```
+</Tab>
+<Tab value="Go">
+```go
+import (
+    yipada "yipada.dev/go"
+    "github.com/open-feature/go-sdk/openfeature"
+)
+
+provider, _ := yipada.NewProvider("YOUR_API_KEY", yipada.WithBaseURL("https://yipada.example.com"))
+openfeature.SetProviderAndWait(provider)
+client := openfeature.NewClient("my-app")
+
+newCheckout, _ := client.BooleanValue(ctx, "new-checkout", false, openfeature.EvaluationContext{})
+if newCheckout {
+    return newCheckout()
+}
+return oldCheckout()
+```
+</Tab>
+</Tabs>
+
+## What You Get
+
+- **Real-time updates** - Toggle flags in the dashboard, see changes instantly via SSE
+- **Gradual rollouts** - Ship to 1% of users, then 10%, then everyone
+- **Targeting rules** - Show features to specific users, teams, or segments
+- **OpenFeature native** - Works with any OpenFeature SDK via OFREP
+
+## Quick Links
+
+<Cards>
+  <Card title="Quick Start" href="/docs/getting-started/quick-start" description="First flag in 5 minutes" />
+  <Card title="Self-Hosting" href="/docs/self-hosting" description="Run Yipada on your own servers" />
+  <Card title="Concepts" href="/docs/concepts" description="How flags, targeting, and segments work" />
+  <Card title="JavaScript SDK" href="/docs/sdks/javascript" description="React, Node.js, browser" />
+  <Card title="Java SDK" href="/docs/sdks/java" description="Spring Boot, server-side Java" />
+</Cards>

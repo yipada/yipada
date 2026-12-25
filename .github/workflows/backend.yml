@@ -1,0 +1,82 @@
+name: Backend
+
+on:
+  workflow_call: # from ci.yml, when a change touches this part
+    inputs:
+      cache-key:
+        description: The sbt cache from server-build.yml
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  SBT_TPOLECAT_CI: true # warnings are errors. Must be the same in server-build.yml, or nothing is reused
+
+defaults:
+  run:
+    working-directory: backend
+
+jobs:
+  check:
+    name: Unit tests and format
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: sbt
+      - uses: sbt/setup-sbt@9491e4c02f17d1c7117b88ca1d882a6eb61c1895 # v1.6.1
+        with:
+          disk-cache: false
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/sbt
+          key: ${{ inputs.cache-key }}
+      - name: Check that the OpenAPI spec is up to date
+        run: sbt checkOpenApi
+      - name: Unit tests
+        run: sbt test
+      - name: Check formatting and imports
+        run: |
+          sbt "scalafixAll; scalafmtAll; scalafmtSbt"
+          git diff --exit-code || { echo "::error::Run 'sbt scalafixAll scalafmtAll scalafmtSbt' and commit the result"; exit 1; }
+
+  integration-tests:
+    name: Integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: yipada
+          POSTGRES_PASSWORD: yipada
+          POSTGRES_DB: integration_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: sbt
+      - uses: sbt/setup-sbt@9491e4c02f17d1c7117b88ca1d882a6eb61c1895 # v1.6.1
+        with:
+          disk-cache: false
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/sbt
+          key: ${{ inputs.cache-key }}
+      - name: Integration tests
+        run: sbt "admin-impl/ItTest/test; flag-impl/ItTest/test"

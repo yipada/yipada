@@ -1,0 +1,287 @@
+---
+title: Go SDK
+description: Yipada SDK for Go with real-time SSE support
+---
+
+import { Callout } from 'fumadocs-ui/components/callout';
+
+The Yipada Go SDK provides an OpenFeature-compatible provider that is told about flag changes over Server-Sent Events (SSE).
+
+**GitHub**: [sdks/go](https://github.com/yipada/yipada/tree/main/sdks/go)
+
+## Requirements
+
+- Go 1.26+
+- OpenFeature SDK
+
+## Installation
+
+```bash
+go get yipada.dev/go
+go get github.com/open-feature/go-sdk
+```
+
+## Quick Start
+
+```go
+package main
+
+import (
+    "context"
+    "fmt"
+
+    "github.com/open-feature/go-sdk/openfeature"
+    yipada "yipada.dev/go"
+)
+
+func main() {
+    provider, err := yipada.NewProvider("YOUR_API_KEY", yipada.WithBaseURL("https://yipada.example.com"))
+    if err != nil {
+        panic(err)
+    }
+
+    // Register with OpenFeature, which connects to the server
+    if err := openfeature.SetProviderAndWait(provider); err != nil {
+        panic(err)
+    }
+    defer openfeature.Shutdown()
+
+    client := openfeature.NewClient("my-app")
+
+    // Evaluate flags
+    ctx := context.Background()
+    darkMode, _ := client.BooleanValue(ctx, "dark-mode", false, openfeature.EvaluationContext{})
+    welcomeMessage, _ := client.StringValue(ctx, "welcome-message", "Hello!", openfeature.EvaluationContext{})
+    maxItems, _ := client.IntValue(ctx, "max-items-per-page", 10, openfeature.EvaluationContext{})
+
+    fmt.Printf("Dark mode: %v\n", darkMode)
+    fmt.Printf("Welcome: %s\n", welcomeMessage)
+    fmt.Printf("Max items: %d\n", maxItems)
+}
+```
+
+## Configuration Options
+
+```go
+provider, err := yipada.NewProvider(
+    "YOUR_API_KEY",
+    yipada.WithBaseURL("https://yipada.example.com"),  // Your Yipada server URL
+    yipada.WithRealtime(true),                         // Optional: defaults to true
+    yipada.WithHTTPClient(customClient),               // Optional: custom http.Client
+)
+```
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `apiKey` | `string` | *required* | Environment API key from dashboard |
+| `WithBaseURL` | `string` | *required* | URL of your Yipada server |
+| `WithRealtime` | `bool` | `true` | Enable SSE for real-time flag updates |
+| `WithHTTPClient` | `*http.Client` | default | Custom HTTP client, for example to trust a private certificate authority |
+
+## Evaluation Context
+
+Pass user attributes for targeting:
+
+```go
+evalCtx := openfeature.NewEvaluationContext(
+    "user-123",  // targeting key
+    map[string]interface{}{
+        "email":   "user@example.com",
+        "plan":    "premium",
+        "country": "SE",
+    },
+)
+
+showFeature, _ := client.BooleanValue(ctx, "new-feature", false, evalCtx)
+```
+
+## Real-Time Updates
+
+When `WithRealtime(true)` is set (default), the SDK maintains an SSE connection to receive instant flag changes:
+
+1. The SSE client receives a `flag-updated` or `config-updated` event
+2. Your listeners are called, and OpenFeature emits a `PROVIDER_CONFIGURATION_CHANGED` event
+3. The next evaluation returns the new value
+
+Every evaluation asks the server, so flag values are up to date even while the SSE connection is down.
+
+### Event Listeners
+
+```go
+provider.AddFlagChangeListener(func(event yipada.FlagChangeEvent) {
+    if event.FlagKey != "" {
+        fmt.Printf("Flag changed: %s\n", event.FlagKey)
+    } else {
+        fmt.Println("All flags invalidated")
+    }
+})
+```
+
+### Connection Status
+
+```go
+// Check current SSE status
+status := provider.GetSseStatus()
+// yipada.StatusConnecting, StatusConnected, StatusDisconnected, StatusError
+
+// Force reconnect
+provider.ReconnectSse()
+```
+
+## Detailed Evaluation
+
+Get full evaluation details including variant and reason:
+
+```go
+details, _ := client.BooleanValueDetails(ctx, "feature-flag", false, evalCtx)
+
+fmt.Printf("Value: %v\n", details.Value)
+fmt.Printf("Variant: %s\n", details.Variant)
+fmt.Printf("Reason: %s\n", details.Reason)
+```
+
+## Bulk Flag Evaluation
+
+Evaluate all flags at once:
+
+```go
+// Evaluate all flags
+flags := provider.EvaluateAllFlags(openfeature.FlattenedContext{
+    "targetingKey": "user-123",
+    "email": "user@example.com",
+})
+
+for _, flag := range flags {
+    fmt.Printf("%s (%s): %s\n", flag.Key, flag.ValueType, flag.GetValueAsString())
+}
+
+// Evaluate a single flag with full details
+flag := provider.EvaluateFlag("dark-mode", openfeature.FlattenedContext{"targetingKey": "user-123"})
+if flag != nil {
+    fmt.Printf("Value: %v\n", flag.Value)
+    fmt.Printf("Reason: %s\n", flag.Reason)
+    fmt.Printf("Variant: %s\n", flag.Variant)
+}
+```
+
+## HTTP Server Integration
+
+```go
+package main
+
+import (
+    "context"
+    "encoding/json"
+    "net/http"
+
+    "github.com/open-feature/go-sdk/openfeature"
+    yipada "yipada.dev/go"
+)
+
+var client *openfeature.Client
+
+func main() {
+    provider, err := yipada.NewProvider("YOUR_API_KEY", yipada.WithBaseURL("https://yipada.example.com"))
+    if err != nil {
+        panic(err)
+    }
+    if err := openfeature.SetProviderAndWait(provider); err != nil {
+        panic(err)
+    }
+    defer openfeature.Shutdown()
+
+    client = openfeature.NewClient("my-app")
+
+    http.HandleFunc("/feature", featureHandler)
+    http.ListenAndServe(":8080", nil)
+}
+
+func featureHandler(w http.ResponseWriter, r *http.Request) {
+    userID := r.URL.Query().Get("user_id")
+
+    evalCtx := openfeature.NewEvaluationContext(userID, nil)
+    enabled, _ := client.BooleanValue(context.Background(), "new-feature", false, evalCtx)
+
+    json.NewEncoder(w).Encode(map[string]bool{"feature_enabled": enabled})
+}
+```
+
+## Gin Integration
+
+```go
+package main
+
+import (
+    "context"
+
+    "github.com/gin-gonic/gin"
+    "github.com/open-feature/go-sdk/openfeature"
+    yipada "yipada.dev/go"
+)
+
+func main() {
+    provider, err := yipada.NewProvider("YOUR_API_KEY", yipada.WithBaseURL("https://yipada.example.com"))
+    if err != nil {
+        panic(err)
+    }
+    if err := openfeature.SetProviderAndWait(provider); err != nil {
+        panic(err)
+    }
+    defer openfeature.Shutdown()
+
+    client := openfeature.NewClient("my-app")
+
+    r := gin.Default()
+
+    r.GET("/feature", func(c *gin.Context) {
+        userID := c.Query("user_id")
+
+        evalCtx := openfeature.NewEvaluationContext(userID, nil)
+        enabled, _ := client.BooleanValue(context.Background(), "new-feature", false, evalCtx)
+
+        c.JSON(200, gin.H{"feature_enabled": enabled})
+    })
+
+    r.Run(":8080")
+}
+```
+
+## Reconnection Strategy
+
+The SSE client automatically reconnects with exponential backoff:
+
+- Initial delay: 1 second
+- Maximum delay: 30 seconds
+- Backoff multiplier: 2x
+
+When reconnected, the provider resumes normal operation.
+
+## Shutdown
+
+Shut down OpenFeature when your application exits. This closes the SSE connection:
+
+```go
+openfeature.Shutdown()
+```
+
+<Callout type="warn">
+Use `defer openfeature.Shutdown()` right after registering the provider.
+</Callout>
+
+## Troubleshooting
+
+### SSE connection keeps disconnecting
+
+Check if your proxy or load balancer supports long-lived connections. Configure timeout settings accordingly.
+
+### Flags not updating in real-time
+
+Verify that `WithRealtime(true)` is set and check the SSE status:
+
+```go
+fmt.Println(provider.GetSseStatus())
+```
+
+### Context cancellation
+
+Make sure your context isn't being cancelled prematurely. Use `context.Background()` for long-running operations.

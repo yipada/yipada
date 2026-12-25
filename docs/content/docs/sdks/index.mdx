@@ -1,0 +1,224 @@
+---
+title: SDKs Overview
+description: Official Yipada SDKs with real-time updates
+---
+
+import { Cards, Card } from 'fumadocs-ui/components/card';
+import { Callout } from 'fumadocs-ui/components/callout';
+
+Yipada provides official SDKs with real-time SSE streaming, plus support for any language via the [OpenFeature OFREP protocol](/docs/sdks/ofrep).
+
+## Languages
+
+<Cards>
+  <Card
+    title="JavaScript"
+    href="/docs/sdks/javascript"
+    description="Core web & server providers"
+  />
+  <Card
+    title="Java"
+    href="/docs/sdks/java"
+    description="Spring Boot, server-side"
+  />
+  <Card
+    title="Python"
+    href="/docs/sdks/python"
+    description="FastAPI, Django, server-side"
+  />
+  <Card
+    title="Go"
+    href="/docs/sdks/go"
+    description="Gin, net/http, server-side"
+  />
+  <Card
+    title=".NET"
+    href="/docs/sdks/dotnet"
+    description="ASP.NET, server-side"
+  />
+  <Card
+    title="Rust"
+    href="/docs/sdks/rust"
+    description="Tokio, Axum, server-side"
+  />
+  <Card
+    title="Swift"
+    href="/docs/sdks/swift"
+    description="iOS, macOS"
+  />
+  <Card
+    title="PHP"
+    href="/docs/sdks/php"
+    description="Laravel, server-side"
+  />
+  <Card
+    title="Ruby"
+    href="/docs/sdks/ruby"
+    description="Rails, server-side"
+  />
+</Cards>
+
+## Frameworks
+
+Integration guides for popular frameworks, built on top of the [JavaScript SDK](/docs/sdks/javascript).
+
+<Cards>
+  <Card
+    title="React"
+    href="/docs/sdks/react"
+    description="Hooks, real-time re-renders, Suspense"
+  />
+  <Card
+    title="Angular"
+    href="/docs/sdks/angular"
+    description="Directives, services, signals"
+  />
+  <Card
+    title="NestJS"
+    href="/docs/sdks/nestjs"
+    description="Server-side, guards, dependency injection"
+  />
+</Cards>
+
+## Feature Comparison
+
+export const Y = () => <span style={{color: 'var(--color-fd-success)', fontWeight: 600}}>&#10003;</span>;
+export const N = () => <span style={{color: 'var(--color-fd-error)', fontWeight: 600}}>&#10007;</span>;
+export const M = () => <span style={{color: 'var(--color-fd-warning)', fontWeight: 600, cursor: 'help'}} title="Varies by OFREP provider implementation">~</span>;
+export const c = {textAlign: 'center'};
+
+<div className="feature-matrix">
+<table>
+  <thead>
+    <tr>
+      <th></th>
+      <th style={c}>[JS](/docs/sdks/javascript)</th>
+      <th style={c}>[Java](/docs/sdks/java)</th>
+      <th style={c}>[Python](/docs/sdks/python)</th>
+      <th style={c}>[Go](/docs/sdks/go)</th>
+      <th style={c}>[.NET](/docs/sdks/dotnet)</th>
+      <th style={c}>[Rust](/docs/sdks/rust)</th>
+      <th style={c}>[Swift](/docs/sdks/swift)</th>
+      <th style={c}>[PHP](/docs/sdks/php)</th>
+      <th style={c}>[Ruby](/docs/sdks/ruby)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Flag evaluation</td>
+      <td style={c}><Y /></td>
+      <td style={c}><Y /></td>
+      <td style={c}><Y /></td>
+      <td style={c}><Y /></td>
+      <td style={c}><Y /></td>
+      <td style={c}><Y /></td>
+      <td style={c}><Y /></td>
+      <td style={c}><Y /></td>
+      <td style={c}><Y /></td>
+    </tr>
+    <tr>
+      <td>Real-time updates (SSE)</td>
+      <td style={c}><Y /></td>
+      <td style={c}><Y /></td>
+      <td style={c}><Y /></td>
+      <td style={c}><Y /></td>
+      <td style={c}><N /></td>
+      <td style={c}><N /></td>
+      <td style={c}><N /></td>
+      <td style={c}><N /></td>
+      <td style={c}><N /></td>
+    </tr>
+    <tr>
+      <td>Automatic reconnection</td>
+      <td style={c}><Y /></td>
+      <td style={c}><Y /></td>
+      <td style={c}><Y /></td>
+      <td style={c}><Y /></td>
+      <td style={c}><N /></td>
+      <td style={c}><N /></td>
+      <td style={c}><N /></td>
+      <td style={c}><N /></td>
+      <td style={c}><N /></td>
+    </tr>
+    <tr>
+      <td>Polling fallback</td>
+      <td style={c}><Y /></td>
+      <td style={c}><Y /></td>
+      <td style={c}><N /></td>
+      <td style={c}><N /></td>
+      <td style={c}><N /></td>
+      <td style={c}><N /></td>
+      <td style={c}><N /></td>
+      <td style={c}><N /></td>
+      <td style={c}><N /></td>
+    </tr>
+    <tr>
+      <td>Local caching (JS: web only)</td>
+      <td style={c}><Y /></td>
+      <td style={c}><N /></td>
+      <td style={c}><N /></td>
+      <td style={c}><N /></td>
+      <td style={c}><M /></td>
+      <td style={c}><M /></td>
+      <td style={c}><M /></td>
+      <td style={c}><M /></td>
+      <td style={c}><M /></td>
+    </tr>
+    <tr>
+      <td>Event handlers</td>
+      <td style={c}><Y /></td>
+      <td style={c}><Y /></td>
+      <td style={c}><Y /></td>
+      <td style={c}><Y /></td>
+      <td style={c}><N /></td>
+      <td style={c}><N /></td>
+      <td style={c}><N /></td>
+      <td style={c}><N /></td>
+      <td style={c}><N /></td>
+    </tr>
+    <tr>
+      <td>OpenFeature compatible</td>
+      <td style={c}><Y /></td>
+      <td style={c}><Y /></td>
+      <td style={c}><Y /></td>
+      <td style={c}><Y /></td>
+      <td style={c}><Y /></td>
+      <td style={c}><Y /></td>
+      <td style={c}><Y /></td>
+      <td style={c}><Y /></td>
+      <td style={c}><Y /></td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+Official SDKs (JS, Java, Python, Go) maintain a persistent SSE connection for millisecond-latency updates. OFREP-based SDKs (.NET, Rust, Swift, PHP, Ruby) poll at a configurable interval, which is simpler but means flag changes aren't instant.
+
+## Configuration
+
+All official SDKs share common options:
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `apiKey` | *required* | Your environment API key |
+| `baseUrl` | *required* | URL of your Yipada server |
+| `enableRealtime` | `true` | Enable SSE for instant updates |
+
+The JavaScript web SDK and the Java SDK also have options for polling when SSE fails. See their pages.
+
+## Evaluation Context
+
+Pass user attributes for targeting:
+
+```typescript
+const context = {
+  targetingKey: 'user-123',      // Required: unique identifier
+  email: 'user@example.com',     // Custom attributes
+  plan: 'premium',
+  country: 'SE'
+};
+
+const value = await client.getBooleanValue('feature', false, context);
+```
+
+The `targetingKey` is required for consistent gradual rollouts.

@@ -1,0 +1,324 @@
+---
+title: Migrating from LaunchDarkly
+description: Step-by-step guide to moving feature flags, evaluation context, and SDK calls from LaunchDarkly to Yipada via OpenFeature.
+---
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
+import { Callout } from 'fumadocs-ui/components/callout';
+
+This guide walks through migrating an existing LaunchDarkly setup to Yipada. The shape of the migration depends on how you're using LaunchDarkly today:
+
+- **Already on the OpenFeature SDK with the LaunchDarkly provider:** swap one provider initialization line. Every `client.getBooleanValue(...)` in your codebase stays untouched.
+- **On the raw `LDClient` SDK:** the call sites change shape (from `client.variation('flag-key', user, false)` to `await client.getBooleanValue('flag-key', false, context)`), but the rewrite is mechanical and search-and-replaceable.
+
+Either way, the migration is reversible. You run both providers in parallel, verify parity, then cut over with a feature flag.
+
+Most things port cleanly. A few LD-specific features (experiments, Big Segments, scheduled changes) need separate handling. See the ["What doesn't migrate cleanly"](#what-doesnt-migrate-cleanly) section before you start, so nothing is a surprise mid-cutover.
+
+## Before you start
+
+You'll need:
+
+- A running Yipada instance. A local `docker compose up` is enough to dry-run the migration.
+- LaunchDarkly admin or owner access. You'll be reading flag definitions, segments, and rules, either from the dashboard or via LD's REST API.
+- An inventory of what you use:
+  - Which SDKs and which languages.
+  - Total flag count, segment count, and the rough complexity of your targeting rules.
+  - Anything LD-specific: experiments with metrics, Big Segments, scheduled flag changes, multi-context evaluation.
+
+Knowing the inventory upfront tells you whether the dashboard is enough or whether you'll want help with a bulk migration.
+
+## Step 1: Set up the Yipada SDK alongside LaunchDarkly
+
+Install the Yipada provider for your language without removing LaunchDarkly. You'll initialize both clients and run them in parallel through Step 5.
+
+<Tabs items={['JavaScript', 'Python', 'Go', 'Java']}>
+<Tab value="JavaScript">
+```typescript
+// Add Yipada alongside the existing LD SDK
+import { YipadaServerProvider } from '@yipada/server-provider';
+import { OpenFeature } from '@openfeature/server-sdk';
+import * as LaunchDarkly from 'launchdarkly-node-server-sdk';
+
+// Existing LD client (keep this for now)
+const ldClient = LaunchDarkly.init('LD_SDK_KEY');
+await ldClient.waitForInitialization();
+
+// New Yipada provider
+const yipadaProvider = new YipadaServerProvider({
+  apiKey: process.env.YIPADA_API_KEY!,
+  baseUrl: 'https://yipada.example.com',
+});
+await OpenFeature.setProviderAndWait(yipadaProvider);
+
+const ofClient = OpenFeature.getClient();
+```
+</Tab>
+<Tab value="Python">
+```python
+# Add Yipada alongside the existing LD SDK
+import ldclient
+from ldclient.config import Config
+from openfeature import api
+from yipada import YipadaProvider
+
+# Existing LD client (keep this for now)
+ldclient.set_config(Config('LD_SDK_KEY'))
+ld = ldclient.get()
+
+# New Yipada provider
+api.set_provider_and_wait(YipadaProvider(api_key=os.environ['YIPADA_API_KEY'], base_url="https://yipada.example.com"))
+of_client = api.get_client()
+```
+</Tab>
+<Tab value="Go">
+```go
+// Add Yipada alongside the existing LD SDK
+import (
+    "github.com/launchdarkly/go-server-sdk/v7"
+    "github.com/open-feature/go-sdk/openfeature"
+    yipada "yipada.dev/go"
+)
+
+// Existing LD client (keep this for now)
+ldClient, _ := ld.MakeClient("LD_SDK_KEY", 5*time.Second)
+
+// New Yipada provider
+provider, _ := yipada.NewProvider(os.Getenv("YIPADA_API_KEY"), yipada.WithBaseURL("https://yipada.example.com"))
+openfeature.SetProviderAndWait(provider)
+ofClient := openfeature.NewClient("my-app")
+```
+</Tab>
+<Tab value="Java">
+```java
+// Add Yipada alongside the existing LD SDK
+import com.launchdarkly.sdk.server.LDClient;
+import dev.openfeature.sdk.OpenFeatureAPI;
+import dev.openfeature.sdk.Client;
+import dev.yipada.YipadaProvider;
+
+// Existing LD client (keep this for now)
+LDClient ldClient = new LDClient("LD_SDK_KEY");
+
+// New Yipada provider
+YipadaProvider provider = YipadaProvider
+    .builder(System.getenv("YIPADA_API_KEY"))
+    .baseUrl("https://yipada.example.com")
+    .build();
+OpenFeatureAPI.getInstance().setProviderAndWait(provider);
+Client ofClient = OpenFeatureAPI.getInstance().getClient();
+```
+</Tab>
+</Tabs>
+
+For full SDK setup (configuration options, real-time updates, framework integrations), see the language-specific reference: [JavaScript](/docs/sdks/javascript), [Python](/docs/sdks/python), [Go](/docs/sdks/go), [Java](/docs/sdks/java).
+
+## Step 2: Map evaluation context
+
+LaunchDarkly's user/context shape doesn't match OpenFeature's exactly. Write a small mapper and use it everywhere you currently build an `LDUser` or `LDContext`.
+
+The two shapes:
+
+| LaunchDarkly | OpenFeature |
+|---|---|
+| `{ key: 'user-123', email: '...', custom: { plan: 'pro', region: 'eu' } }` | `{ targetingKey: 'user-123', email: '...', plan: 'pro', region: 'eu' }` |
+
+Mapping rules:
+
+- LD `key` becomes OpenFeature `targetingKey`.
+- LD `email`, `name`, `firstName`, `lastName` stay as top-level attributes.
+- Everything inside `custom` becomes a flat top-level attribute.
+- LD's newer multi-context shape (`{ kind: 'user', key, ... }`) is already flat. Drop the `kind` field; rename `key` to `targetingKey`.
+
+```typescript
+import type { LDUser } from 'launchdarkly-node-server-sdk';
+import type { EvaluationContext } from '@openfeature/server-sdk';
+
+export function ldUserToOpenFeature(user: LDUser): EvaluationContext {
+  const { key, custom, ...rest } = user;
+  return {
+    targetingKey: key,
+    ...rest,
+    ...(custom ?? {}),
+  };
+}
+```
+
+<Callout type="warn">
+**Percentage-rollout buckets do not survive the migration.** The same `targetingKey` produces a different bucket in Yipada than it did in LaunchDarkly, because the two systems use different hash functions and salts. A user who was in "the 25% who see X" in LD will land somewhere different in Yipada.
+
+Plan for this. Either hold percentage rollouts at 0% or 100% during cutover (so bucket assignment doesn't matter), or accept that the membership of partial-rollout flags will shuffle once at switchover. Targeting-rule matches (segment membership, attribute equality) are unaffected.
+</Callout>
+
+## Step 3: Recreate flags in Yipada
+
+Two approaches, depending on flag count and complexity.
+
+**Dashboard.** Recreate each flag manually in the [Yipada dashboard](http://localhost:3000). Fine for under ~20 flags, and honestly the path most teams take. The field-mapping table below tells you which LaunchDarkly field goes where.
+
+**Scripted.** For larger setups (hundreds of flags, complex segment graphs), script the migration against the Yipada Admin API (see the API reference) using your LaunchDarkly export as input.
+
+The field mapping below applies to both approaches:
+
+| LaunchDarkly | Yipada |
+|---|---|
+| Flag `kind: 'boolean'` | Boolean flag |
+| Flag `kind: 'multivariate'` (string / number / json) | String, integer, decimal or object flag |
+| `variations` array | Values you set in rules and rollouts. Only percentage rollouts have named [variants](/docs/concepts/feature-flags#values-and-variants) |
+| `defaults.onVariation` | Default value of the flag in the environment |
+| `defaults.offVariation` | Default value in your code, a disabled flag returns no value |
+| `targets` (per-variation user lists) | Targeting rules where `targetingKey` matches regex `user-1\|user-2`, or a segment |
+| `rules` (clause-based targeting) | [Targeting rules](/docs/concepts/targeting-rules) (operator names mostly map directly) |
+| `segments` | [Segments](/docs/concepts/segments) (rebuild segments separately, then reference) |
+| `tags` | Flag description (Yipada doesn't have tags as a first-class field today) |
+| `maintainer` | Note in description (ownership lives at the project level, not per flag) |
+
+Recreate segments before flags that reference them. Flag rules that point at a non-existent segment will fail to import.
+
+## Step 4: Replace SDK call sites
+
+Once the flags exist in Yipada, point your call sites at the OpenFeature client. The shape change is straightforward:
+
+<Tabs items={['JavaScript', 'Python', 'Go', 'Java']}>
+<Tab value="JavaScript">
+```typescript
+// Before (LaunchDarkly)
+const showFeature = await ldClient.variation(
+  'checkout-redesign',
+  { key: user.id, email: user.email, custom: { plan: user.plan } },
+  false,
+);
+
+// After (OpenFeature + Yipada)
+const context = {
+  targetingKey: user.id,
+  email: user.email,
+  plan: user.plan,
+};
+const showFeature = await ofClient.getBooleanValue(
+  'checkout-redesign',
+  false,
+  context,
+);
+```
+</Tab>
+<Tab value="Python">
+```python
+# Before (LaunchDarkly)
+user = {'key': user_id, 'email': email, 'custom': {'plan': plan}}
+show_feature = ld.variation('checkout-redesign', user, False)
+
+# After (OpenFeature + Yipada)
+context = EvaluationContext(targeting_key=user_id, attributes={
+    'email': email,
+    'plan': plan,
+})
+show_feature = of_client.get_boolean_value('checkout-redesign', False, context)
+```
+</Tab>
+<Tab value="Go">
+```go
+// Before (LaunchDarkly)
+ldUser := lduser.NewUserBuilder(userID).Email(email).Custom("plan", ldvalue.String(plan)).Build()
+showFeature, _ := ldClient.BoolVariation("checkout-redesign", ldUser, false)
+
+// After (OpenFeature + Yipada)
+ctx := openfeature.NewEvaluationContext(userID, map[string]interface{}{
+    "email": email,
+    "plan":  plan,
+})
+showFeature, _ := ofClient.BooleanValue(context.Background(), "checkout-redesign", false, ctx)
+```
+</Tab>
+<Tab value="Java">
+```java
+// Before (LaunchDarkly)
+LDContext ldContext = LDContext.builder(user.getId())
+    .set("email", user.getEmail())
+    .set("plan", user.getPlan())
+    .build();
+boolean showFeature = ldClient.boolVariation("checkout-redesign", ldContext, false);
+
+// After (OpenFeature + Yipada)
+MutableContext ctx = new MutableContext(user.getId());
+ctx.add("email", user.getEmail());
+ctx.add("plan", user.getPlan());
+boolean showFeature = ofClient.getBooleanValue("checkout-redesign", false, ctx);
+```
+</Tab>
+</Tabs>
+
+The same pattern extends to string, number, and JSON flags: `getStringValue`, `getNumberValue`, `getObjectValue`. See the [JavaScript SDK reference](/docs/sdks/javascript#quick-start) for the full set of typed methods.
+
+<Callout type="info">
+LD's server SDKs evaluate locally (the SDK has the rules), so `variation()` is sync in many languages. OpenFeature's server-side `getBooleanValue` is async because Yipada evaluates server-side. The web SDK is sync after init in both vendors. If you have call sites in tight loops, evaluate once at the boundary (request handler, component mount) and pass the result down, the same pattern that's good practice with any feature flag SDK.
+</Callout>
+
+## Step 5: Run side-by-side and verify parity
+
+Don't cut over yet. Wrap the two clients in a small comparator that calls both and logs disagreements. After running this through a real traffic cycle, the log tells you which flag rules you missed when recreating.
+
+```typescript
+async function compare(flagKey: string, defaultValue: boolean, ldUser: LDUser) {
+  const ofContext = ldUserToOpenFeature(ldUser);
+  const [ldResult, ofResult] = await Promise.all([
+    ldClient.variation(flagKey, ldUser, defaultValue),
+    ofClient.getBooleanValue(flagKey, defaultValue, ofContext),
+  ]);
+
+  if (ldResult !== ofResult) {
+    logger.warn('Flag divergence', { flagKey, ldResult, ofResult, userId: ldUser.key });
+  }
+
+  return ldResult; // still serving from LD during verification
+}
+```
+
+What you'll see in the divergence log:
+
+- **Percentage rollouts diverging on individual users:** expected, see the [callout in Step 2](#step-2-map-evaluation-context). The aggregate rate should be close to the configured percentage.
+- **Targeting-rule mismatches:** unexpected. Each one is a rule you missed when recreating the flag in Yipada. Fix the flag, the comparator stops complaining.
+- **Default-value mismatches:** the flag exists in LD but not in Yipada, or your code's default differs from the "off" variation in LD. Worth catching before users see it.
+
+Run the comparator for at least one full traffic cycle, longer if your targeting paths only fire on certain days or releases.
+
+## Step 6: Cut over
+
+Once divergences are zero (excluding intentional percentage shifts), cut over with a Yipada flag.
+
+Create a flag called `use-yipada-evaluator` in Yipada, default `false`. Update your code to check it before deciding which client to use:
+
+```typescript
+const useYipada = await ofClient.getBooleanValue('use-yipada-evaluator', false);
+const showFeature = useYipada
+  ? await ofClient.getBooleanValue('checkout-redesign', false, ofContext)
+  : await ldClient.variation('checkout-redesign', ldUser, false);
+```
+
+Roll `use-yipada-evaluator` from 0% to 100% the same way you'd roll out any other change: small percentages first, watch error rates and a couple of business KPIs, expand. Because this is itself a Yipada flag, the rollback is instant: flip the flag back to `false` and SSE pushes the change to all SDKs in milliseconds.
+
+When you're confident, remove the comparator, the LD SDK, and the dual-client logic. Cancel the LD subscription.
+
+## What doesn't migrate cleanly
+
+Be honest about these before you start.
+
+**Experiments and metrics tracking.** LaunchDarkly's experimentation product (assignments, metrics, statistical significance) doesn't have a direct counterpart in Yipada today. If you're running active experiments, the practical options are:
+
+- Keep LD for experiment-flagged code paths during the migration. Cut over the rest first.
+- Move metrics and experimentation to a dedicated tool (Statsig, GrowthBook, your own warehouse + analysis) and use Yipada for the assignment/rollout half.
+- Wait. We're working on first-class experiment support; if your timeline is flexible, talk to us.
+
+**Big Segments.** LD's Big Segments use a separate store for segments above ~100k members. In Yipada, segments scale through the same evaluation path, but check your plan's segment-size limit before assuming a 1M-row segment will Just Work.
+
+**Scheduled flag changes.** LD lets you schedule a flag change for a future timestamp. Yipada doesn't ship that today. The current option is flipping the flag manually at the scheduled time. We're tracking first-class scheduling for a future release.
+
+**Audit log history.** Flag-change history doesn't carry over from LD. Audit logs in Yipada start at the moment the flag is created. If you need historical audit data for compliance, export your LD audit log before cancelling.
+
+**Mobile SDKs.** Yipada supports the languages listed under [SDKs](/docs/sdks). If you depend on iOS Swift or Android Kotlin specifically, check whether your platforms are covered there before committing to a date.
+
+
+## Next steps
+
+- Set up the SDK for your language: [JavaScript](/docs/sdks/javascript), [Python](/docs/sdks/python), [Go](/docs/sdks/go), [Java](/docs/sdks/java).
+- Get familiar with [Targeting Rules](/docs/concepts/targeting-rules) and [Segments](/docs/concepts/segments) so the field-mapping table in Step 3 makes sense.

@@ -1,0 +1,278 @@
+---
+title: Real-Time Updates
+description: How SSE delivers instant flag changes
+---
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
+import { Callout } from 'fumadocs-ui/components/callout';
+
+Yipada uses Server-Sent Events (SSE) to push flag changes to connected clients instantly.
+
+## How It Works
+
+```
+┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
+│   Dashboard     │     │   Yipada    │     │   Your App      │
+│                 │     │     Server      │     │   (SDK)         │
+└────────┬────────┘     └────────┬────────┘     └────────┬────────┘
+         │                       │                       │
+         │  Toggle flag "dark-mode"                      │
+         │──────────────────────>│                       │
+         │                       │                       │
+         │                       │  SSE: flag-updated    │
+         │                       │──────────────────────>│
+         │                       │                       │
+         │                       │  Invalidate cache     │
+         │                       │                       │
+         │                       │  Next evaluation      │
+         │                       │<──────────────────────│
+         │                       │                       │
+         │                       │  Fresh flag value     │
+         │                       │──────────────────────>│
+         │                       │                       │
+```
+
+1. You toggle a flag in the dashboard
+2. Server broadcasts a `flag-updated` event to all connected SDKs
+3. SDKs invalidate their local cache
+4. Next flag evaluation fetches the fresh value
+
+The result: flag changes propagate in milliseconds, not minutes.
+
+## Why SSE?
+
+**Instant updates.** Polling can take 30-60 seconds to detect changes. SSE delivers them immediately.
+
+**Kill switches that work.** When something breaks, you need to disable features now, not "whenever the next poll happens."
+
+**Lower server load.** One long-lived connection per client vs. constant polling requests.
+
+**Simple protocol.** SSE is HTTP with a `text/event-stream` content type. Works through proxies, load balancers, and firewalls that understand HTTP.
+
+## Event Types
+
+Yipada emits two types of SSE events:
+
+### `flag-updated`
+
+Sent when a single flag is created, updated, or deleted.
+
+```
+event: flag-updated
+data: {"flagKey":"dark-mode","timestamp":"2024-01-21T10:30:45.123Z"}
+id: 1705844445123
+```
+
+| Field | Description |
+|-------|-------------|
+| `flagKey` | The key of the flag that changed |
+| `timestamp` | When the change occurred (ISO 8601) |
+
+**SDK behavior:** Invalidate the specific flag from cache, then re-evaluate on next access.
+
+### `config-updated`
+
+Sent when configuration changed that may affect multiple flags. Clients should re-evaluate all flags.
+
+```
+event: config-updated
+data: {"reason":"segment-modified","timestamp":"2024-01-21T10:30:45.123Z"}
+id: 1705844445123
+```
+
+| Field | Description |
+|-------|-------------|
+| `reason` | Why the configuration update occurred |
+| `timestamp` | When the change occurred (ISO 8601) |
+
+**Possible reasons:**
+- `segment-modified` — A segment rule was created, updated, or deleted
+- `api-key-rotated` — API key was regenerated
+
+**SDK behavior:** Invalidate the entire cache, then re-fetch all flags on next evaluation.
+
+### `heartbeat`
+
+Sent every 15 seconds to keep the connection alive.
+
+```
+event: heartbeat
+data: {}
+```
+
+No action required from clients. This event helps detect stale connections and prevents proxy timeouts.
+
+## SDK Behavior
+
+All official SDKs support SSE by default:
+
+<Tabs groupId="language" items={['JS Web', 'JS Server', 'Java', 'Python', 'Go']} persist>
+<Tab value="JS Web">
+```typescript
+// SSE enabled by default
+const provider = new YipadaWebProvider({
+  apiKey: 'YOUR_API_KEY',
+  baseUrl: 'https://yipada.example.com',
+  enableRealtime: true  // default
+});
+```
+</Tab>
+<Tab value="JS Server">
+```typescript
+// SSE enabled by default
+const provider = new YipadaServerProvider({
+  apiKey: 'YOUR_API_KEY',
+  baseUrl: 'https://yipada.example.com',
+  enableRealtime: true  // default
+});
+```
+</Tab>
+<Tab value="Java">
+```java
+// SSE enabled by default
+YipadaProvider provider = YipadaProvider.builder("YOUR_API_KEY")
+    .baseUrl("https://yipada.example.com")
+    .enableRealtime(true)  // default
+    .build();
+```
+</Tab>
+<Tab value="Python">
+```python
+# SSE enabled by default
+provider = YipadaProvider(
+    api_key="YOUR_API_KEY",
+    base_url="https://yipada.example.com",
+    enable_realtime=True  # default
+)
+```
+</Tab>
+<Tab value="Go">
+```go
+// SSE enabled by default
+provider, _ := yipada.NewProvider(
+    "YOUR_API_KEY",
+    yipada.WithBaseURL("https://yipada.example.com"),
+    yipada.WithRealtime(true),  // default
+)
+```
+</Tab>
+</Tabs>
+
+When the SSE connection receives a flag event (`flag-updated` or `config-updated`):
+
+1. The JavaScript web SDK fetches the flags again. The other SDKs ask the server on every evaluation, so they have nothing to refresh
+2. OpenFeature emits a `PROVIDER_CONFIGURATION_CHANGED` event
+3. If using React, `useFlag` hooks re-render automatically
+
+## Connection Status
+
+SDKs track connection state:
+
+<Tabs groupId="language" items={['JavaScript', 'Java', 'Python', 'Go']} persist>
+<Tab value="JavaScript">
+```typescript
+const status = provider.getSseStatus();
+// 'connecting' | 'connected' | 'disconnected' | 'error'
+```
+</Tab>
+<Tab value="Java">
+```java
+SseClient.ConnectionStatus status = provider.getSseStatus();
+// CONNECTING, CONNECTED, DISCONNECTED, ERROR
+```
+</Tab>
+<Tab value="Python">
+```python
+status = provider.get_sse_status()
+# ConnectionStatus.CONNECTING, CONNECTED, DISCONNECTED, ERROR
+```
+</Tab>
+<Tab value="Go">
+```go
+status := provider.GetSseStatus()
+// yipada.StatusConnecting, StatusConnected, StatusDisconnected, StatusError
+```
+</Tab>
+</Tabs>
+
+| Status | Meaning |
+|--------|---------|
+| `connecting` | Establishing SSE connection |
+| `connected` | Receiving events |
+| `disconnected` | Connection lost, will retry |
+| `error` | Connection failed |
+
+## Reconnection
+
+SDKs automatically reconnect with exponential backoff:
+
+- Initial delay: 1 second
+- Maximum delay: 30 seconds
+- Backoff multiplier: 2x
+
+While disconnected, the JavaScript web SDK keeps using the last values it fetched, and fetches fresh ones when it reconnects. The other SDKs still ask the server on every evaluation.
+
+## Disabling SSE
+
+If you don't need real-time updates:
+
+<Tabs groupId="language" items={['JS Web', 'JS Server', 'Java', 'Python', 'Go']} persist>
+<Tab value="JS Web">
+```typescript
+const provider = new YipadaWebProvider({
+  apiKey: 'YOUR_API_KEY',
+  baseUrl: 'https://yipada.example.com',
+  enableRealtime: false  // Flags are fetched at start and when the context changes
+});
+```
+</Tab>
+<Tab value="JS Server">
+```typescript
+const provider = new YipadaServerProvider({
+  apiKey: 'YOUR_API_KEY',
+  baseUrl: 'https://yipada.example.com',
+  enableRealtime: false  // Every evaluation still asks the server
+});
+```
+</Tab>
+<Tab value="Java">
+```java
+YipadaProvider provider = YipadaProvider.builder("YOUR_API_KEY")
+    .baseUrl("https://yipada.example.com")
+    .enableRealtime(false)  // Every evaluation still asks the server
+    .build();
+```
+</Tab>
+<Tab value="Python">
+```python
+provider = YipadaProvider(
+    api_key="YOUR_API_KEY",
+    base_url="https://yipada.example.com",
+    enable_realtime=False,  # Every evaluation still asks the server
+)
+```
+</Tab>
+<Tab value="Go">
+```go
+provider, _ := yipada.NewProvider(
+    "YOUR_API_KEY",
+    yipada.WithBaseURL("https://yipada.example.com"),
+    yipada.WithRealtime(false),  // Every evaluation still asks the server
+)
+```
+</Tab>
+</Tabs>
+
+<Callout type="warn">
+Without SSE, the JavaScript web SDK only sees flag changes when it fetches the flags again, so kill switches are not instant there. In the other SDKs the next evaluation returns the new value, but your listeners are not called.
+</Callout>
+
+## Proxy Considerations
+
+SSE requires long-lived HTTP connections. Some proxies and load balancers may close connections after a timeout.
+
+If you see frequent disconnections:
+
+- Configure your proxy to allow longer connection timeouts
+- Check for intermediate proxies (CDNs, API gateways) that may buffer responses
+- Ensure `Transfer-Encoding: chunked` is supported

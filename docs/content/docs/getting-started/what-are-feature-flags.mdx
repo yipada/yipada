@@ -1,0 +1,81 @@
+---
+title: What Are Feature Flags?
+description: Code-controlled switches that change behavior without deployments
+---
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
+
+A feature flag is a conditional in your code that controls behavior at runtime:
+
+<Tabs groupId="language" items={['JavaScript', 'Java', 'Python', 'Go']} persist>
+<Tab value="JavaScript">
+```typescript
+if (flags.isEnabled('new-checkout')) {
+  showNewCheckout();
+} else {
+  showOldCheckout();
+}
+```
+</Tab>
+<Tab value="Java">
+```java
+if (flags.isEnabled("new-checkout")) {
+    showNewCheckout();
+} else {
+    showOldCheckout();
+}
+```
+</Tab>
+<Tab value="Python">
+```python
+if flags.is_enabled("new-checkout"):
+    show_new_checkout()
+else:
+    show_old_checkout()
+```
+</Tab>
+<Tab value="Go">
+```go
+if flags.IsEnabled("new-checkout") {
+    showNewCheckout()
+} else {
+    showOldCheckout()
+}
+```
+</Tab>
+</Tabs>
+
+The flag value comes from a remote service (like Yipada), not from your code. Change the value in the dashboard, and your running application changes behavior immediately.
+
+## Why Use Them?
+
+**Deploy code, enable later.** Ship code to production without exposing it to users. Enable the feature when you're ready, not when the deployment finishes.
+
+**Gradual rollouts.** Release to 1% of users first. If metrics look good, increase to 10%, then 50%, then 100%. If something breaks, roll back to 0% instantly - no code deploy needed.
+
+**Target specific users.** Show features to your team first. Then beta testers. Then premium customers. Then everyone.
+
+**Kill switches.** Something broke? Disable the feature in milliseconds. No rollback, no hotfix, no 3am panic.
+
+## Common Use Cases
+
+| Use Case | How It Works |
+|----------|--------------|
+| [Gradual rollouts](/docs/use-cases/gradual-rollouts) | Ship to 1% of traffic, monitor, expand to 100% |
+| [A/B testing](/docs/use-cases/ab-testing) | Split users between variants, measure results |
+| [Kill switches](/docs/use-cases/kill-switches) | Instant disable when things go wrong |
+
+## Flag Types
+
+Flags aren't just on/off switches. Yipada supports all OpenFeature flag types:
+
+| Type | Example | Use Case |
+|------|---------|----------|
+| Boolean | `true` / `false` | Feature on/off |
+| String | `"blue"` / `"green"` | UI variants |
+| Number | `100` / `500` | Limits, timeouts |
+| Object | `{"theme": "dark"}` | Complex config |
+
+## Next Step
+
+Ready to try it? [Create your first flag](/docs/getting-started/quick-start).

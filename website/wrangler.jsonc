@@ -1,0 +1,10 @@
+{
+  "name": "yipada-website",
+  "compatibility_date": "2026-10-01",
+  "previews": {},
+  "routes": [{ "pattern": "yipada.dev", "custom_domain": true }],
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "404-page"
+  }
+}

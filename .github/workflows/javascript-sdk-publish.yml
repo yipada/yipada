@@ -1,0 +1,40 @@
+name: Publish JavaScript SDK
+
+# Publish a GitHub release tagged sdks/javascript/v1.2.3
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  id-token: write # npm provenance and trusted publishing
+
+jobs:
+  publish:
+    name: Publish to npm
+    if: startsWith(github.event.release.tag_name, 'sdks/javascript/v')
+    runs-on: ubuntu-latest
+    environment: npm
+    defaults:
+      run:
+        working-directory: sdks/javascript
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 'lts/*'
+          registry-url: 'https://registry.npmjs.org'
+      - run: npm ci
+      # Set before the build, because the version is compiled into the packages
+      - name: Set version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: npm version "${TAG#sdks/javascript/v}" --no-git-tag-version --workspace packages/web --workspace packages/server
+      - run: npm run build
+      - run: npm run typecheck
+      - run: npm test
+      - name: Publish
+        run: |
+          TAG=latest
+          case "$(node -p "require('./packages/web/package.json').version")" in *-*) TAG=next ;; esac
+          npm publish --access public --provenance --tag "$TAG" --workspace packages/web --workspace packages/server

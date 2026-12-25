@@ -1,0 +1,86 @@
+---
+title: Invitations
+description: Invite users to your organization
+---
+
+import { Callout } from 'fumadocs-ui/components/callout';
+
+Invite users to your Yipada organization with an invitation link. They can start using the platform immediately after accepting.
+
+## Inviting a User
+
+1. Open the organization and go to **Team**
+2. Click **Invite Member**
+3. Enter their email address
+4. Select at least one group
+5. Click **Send Invite** (**Create Invite** if the server does not send emails)
+6. Copy the invitation link if you want to share it yourself
+
+If [email is set up](/docs/self-hosting/configuration#email), the user also receives the link by email. Otherwise, send them the link yourself.
+
+<Callout type="warn">
+With password login, anyone who has the link can create the invited account and join with the access you chose. Send it over a private channel. It works once.
+</Callout>
+
+## Initial Groups
+
+When inviting, you can add the user to groups immediately:
+
+```
+Invite: alice@example.com
+Groups: ["Developers", "Web Team"]
+```
+
+When Alice accepts, she'll have permissions from both groups right away.
+
+## Pending Invitations
+
+View pending invitations under **Team** > **Invitations**.
+
+Each invitation shows:
+- Email address
+- Invited by
+- Date sent
+- Groups assigned
+
+## Resending Invitations
+
+On a pending invitation you can:
+
+- Click **Show invitation link** to copy the link again
+- Click **Resend invitation email**, if the server has email set up
+
+Both use the same link and do not extend its expiry.
+
+## Canceling Invitations
+
+To revoke a pending invitation:
+
+1. Find the pending invitation
+2. Click **Revoke invitation**
+
+The invitation link becomes invalid.
+
+## Invitation Expiry
+
+Invitations expire after 7 days. If the user hasn't accepted by then, invite them again. The new invitation replaces the expired one.
+
+## After Acceptance
+
+When a user accepts an invitation:
+
+1. They create an account (or log in if they already have one)
+2. They're added to the organization
+3. They receive permissions from their assigned groups
+4. They appear in the Members list
+
+## Removing Members
+
+To remove someone from your organization:
+
+1. Open the organization and go to **Team** > **Members**
+2. Find the user
+3. Click **Remove**
+
+This removes them from all groups and revokes all permissions. They can no longer access any projects in the organization.
+

@@ -1,0 +1,277 @@
+---
+title: React
+description: Use Yipada feature flags in React with hooks and real-time updates
+---
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
+import { Callout } from 'fumadocs-ui/components/callout';
+
+The [OpenFeature React SDK](https://github.com/open-feature/js-sdk) provides React-specific hooks and components on top of the Yipada web provider. Flags evaluate client-side and re-render automatically when values change via SSE.
+
+See the [JavaScript SDK](/docs/sdks/javascript) for full provider configuration (polling fallback, offline support, etc.).
+
+## Installation
+
+<Tabs items={['npm', 'yarn', 'pnpm']}>
+<Tab value="npm">
+```bash
+npm install @yipada/web-provider @openfeature/react-sdk
+```
+</Tab>
+<Tab value="yarn">
+```bash
+yarn add @yipada/web-provider @openfeature/react-sdk
+```
+</Tab>
+<Tab value="pnpm">
+```bash
+pnpm add @yipada/web-provider @openfeature/react-sdk
+```
+</Tab>
+</Tabs>
+
+<Callout type="info">
+`@openfeature/react-sdk` re-exports everything from `@openfeature/web-sdk`, so you do not need to install it separately.
+</Callout>
+
+## Quick Start
+
+```tsx
+import { OpenFeatureProvider, OpenFeature, useFlag } from '@openfeature/react-sdk';
+import { YipadaWebProvider } from '@yipada/web-provider';
+
+// Initialize once at app startup
+OpenFeature.setProvider(
+  new YipadaWebProvider({ apiKey: 'YOUR_API_KEY', baseUrl: 'https://yipada.example.com' })
+);
+
+function App() {
+  return (
+    <OpenFeatureProvider>
+      <MyComponent />
+    </OpenFeatureProvider>
+  );
+}
+
+function MyComponent() {
+  const { value: darkMode } = useFlag('dark-mode', false);
+
+  return (
+    <div className={darkMode ? 'dark' : 'light'}>
+      Dark mode is {darkMode ? 'enabled' : 'disabled'}
+    </div>
+  );
+}
+```
+
+## useFlag Hook
+
+`useFlag` infers the flag type from the default value and returns a query object:
+
+```tsx
+const { value, reason, variant, isError, errorMessage } = useFlag('flag-key', defaultValue);
+```
+
+Works with all flag types:
+
+```tsx
+const { value: enabled } = useFlag('new-feature', false);           // boolean
+const { value: greeting } = useFlag('welcome-message', 'Hello!');   // string
+const { value: limit } = useFlag('max-items', 10);                  // number
+const { value: config } = useFlag('ui-config', { theme: 'light' }); // object
+```
+
+### Typed Hooks
+
+If you prefer explicit typing, use the type-specific hooks:
+
+```tsx
+import {
+  useBooleanFlagValue,
+  useBooleanFlagDetails,
+  useStringFlagValue,
+  useNumberFlagValue,
+  useObjectFlagValue,
+} from '@openfeature/react-sdk';
+
+const darkMode = useBooleanFlagValue('dark-mode', false);
+const details = useBooleanFlagDetails('dark-mode', false);
+// details.value, details.variant, details.reason
+```
+
+## Real-Time Updates
+
+The `useFlag` hook automatically re-renders when flag values change via SSE. No additional setup is needed beyond enabling real-time updates on the provider (enabled by default).
+
+```tsx
+function Banner() {
+  // This component re-renders whenever 'promo-banner' changes in Yipada
+  const { value: showBanner } = useFlag('promo-banner', false);
+
+  if (!showBanner) return null;
+  return <div className="banner">Special offer!</div>;
+}
+```
+
+<Callout type="info">
+Re-renders are triggered by the Yipada provider emitting `PROVIDER_CONFIGURATION_CHANGED` events when it receives SSE updates.
+</Callout>
+
+## Evaluation Context
+
+Set user context for targeting rules. Context can be set globally or updated from within components:
+
+### Global Context
+
+```tsx
+import { OpenFeature } from '@openfeature/react-sdk';
+
+// Set context before or after provider initialization
+OpenFeature.setContext({
+  targetingKey: 'user-123',
+  email: 'user@example.com',
+  plan: 'premium',
+});
+```
+
+### Context Mutator Hook
+
+Update context from within components using `useContextMutator`:
+
+```tsx
+import { useContextMutator } from '@openfeature/react-sdk';
+
+function UserProfile({ user }) {
+  const { setContext } = useContextMutator();
+
+  useEffect(() => {
+    setContext({
+      targetingKey: user.id,
+      email: user.email,
+      plan: user.plan,
+    });
+  }, [user]);
+
+  return <FeatureEnabledContent />;
+}
+```
+
+## Suspense Support
+
+Suspend rendering until the provider is ready, avoiding flashes of default values:
+
+```tsx
+import { useSuspenseFlag } from '@openfeature/react-sdk';
+import { Suspense } from 'react';
+
+function Feature() {
+  const { value: enabled } = useSuspenseFlag('new-feature', false);
+  return enabled ? <NewFeature /> : <OldFeature />;
+}
+
+function App() {
+  return (
+    <OpenFeatureProvider>
+      <Suspense fallback={<Loading />}>
+        <Feature />
+      </Suspense>
+    </OpenFeatureProvider>
+  );
+}
+```
+
+You can also enable suspense selectively on `useFlag`:
+
+```tsx
+const { value } = useFlag('my-flag', false, { suspend: true });
+```
+
+## FeatureFlag Component
+
+For declarative conditional rendering without hooks:
+
+```tsx
+import { FeatureFlag } from '@openfeature/react-sdk';
+
+function Page() {
+  return (
+    <FeatureFlag flagKey="dark-mode" defaultValue={false} fallback={<LightTheme />}>
+      <DarkTheme />
+    </FeatureFlag>
+  );
+}
+```
+
+With a render function for access to the evaluated value:
+
+```tsx
+<FeatureFlag flagKey="welcome-message" defaultValue="Hello!">
+  {({ value }) => <h1>{value}</h1>}
+</FeatureFlag>
+```
+
+## Domain-Scoped Providers
+
+Use separate providers for different parts of your app:
+
+```tsx
+OpenFeature.setProvider('checkout', new YipadaWebProvider({ apiKey: 'CHECKOUT_KEY', baseUrl: 'https://yipada.example.com' }));
+
+function CheckoutPage() {
+  return (
+    <OpenFeatureProvider domain="checkout">
+      <CheckoutFeatures />
+    </OpenFeatureProvider>
+  );
+}
+```
+
+## Next.js
+
+In Next.js App Router, the provider setup must happen in a Client Component:
+
+```tsx
+'use client';
+
+import { OpenFeatureProvider, OpenFeature } from '@openfeature/react-sdk';
+import { YipadaWebProvider } from '@yipada/web-provider';
+
+OpenFeature.setProvider(
+  new YipadaWebProvider({ apiKey: 'YOUR_API_KEY', baseUrl: 'https://yipada.example.com' })
+);
+
+export function FeatureFlagProvider({ children }: { children: React.ReactNode }) {
+  return <OpenFeatureProvider>{children}</OpenFeatureProvider>;
+}
+```
+
+Then use in your layout:
+
+```tsx
+import { FeatureFlagProvider } from './feature-flag-provider';
+
+export default function RootLayout({ children }) {
+  return (
+    <html>
+      <body>
+        <FeatureFlagProvider>{children}</FeatureFlagProvider>
+      </body>
+    </html>
+  );
+}
+```
+
+## Testing
+
+Use `OpenFeatureTestProvider` for deterministic flag values in tests:
+
+```tsx
+import { OpenFeatureTestProvider } from '@openfeature/react-sdk';
+import { render } from '@testing-library/react';
+
+render(
+  <OpenFeatureTestProvider flagValueMap={{ 'dark-mode': true, 'max-items': 25 }}>
+    <MyComponent />
+  </OpenFeatureTestProvider>
+);
+```

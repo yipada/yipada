@@ -1,0 +1,191 @@
+---
+title: Quick Start
+description: Create and evaluate your first feature flag
+---
+
+import { Steps, Step } from 'fumadocs-ui/components/steps';
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
+import { Callout } from 'fumadocs-ui/components/callout';
+
+Get from zero to evaluating flags in your app.
+
+<Steps>
+
+<Step>
+### Create a Project and Environment
+
+1. Log into the Yipada dashboard
+2. Create a **Project** (e.g., "My App")
+3. Create an **Environment** (e.g., "Development")
+
+Each environment is isolated - flags can have different values per environment.
+</Step>
+
+<Step>
+### Create Your First Flag
+
+1. Navigate to **Feature Flags** in your project
+2. Click **New Feature Flag**
+3. Enter a name: `Dark Mode`. The key becomes `dark-mode`
+4. Select **Boolean** type
+5. Click **Create**
+
+Your flag exists but is disabled. Toggle it on to return `true`.
+</Step>
+
+<Step>
+### Get Your API Key
+
+Each environment automatically gets an API key when created. Find it in the **Environments** tab:
+
+1. Click on your environment
+2. Copy the token from the **API Key** section
+
+<Callout type="warn">
+Keep your API key secure. If compromised, use **Rotate Key** to generate a new one. The old key stays valid for 24 hours during rotation.
+</Callout>
+</Step>
+
+<Step>
+### Install the SDK
+
+<Tabs groupId="language" items={['JS Web', 'JS Server', 'Java', 'Python', 'Go']} persist>
+<Tab value="JS Web">
+```bash
+npm install @yipada/web-provider @openfeature/web-sdk
+```
+</Tab>
+<Tab value="JS Server">
+```bash
+npm install @yipada/server-provider @openfeature/server-sdk
+```
+</Tab>
+<Tab value="Java">
+```xml
+<dependency>
+    <groupId>dev.yipada</groupId>
+    <artifactId>yipada-sdk</artifactId>
+</dependency>
+```
+</Tab>
+<Tab value="Python">
+```bash
+pip install yipada-sdk openfeature-sdk
+```
+</Tab>
+<Tab value="Go">
+```bash
+go get yipada.dev/go
+go get github.com/open-feature/go-sdk
+```
+</Tab>
+</Tabs>
+</Step>
+
+<Step>
+### Evaluate Flags
+
+<Tabs groupId="language" items={['JS Web', 'JS Server', 'Java', 'Python', 'Go']} persist>
+<Tab value="JS Web">
+```typescript
+import { YipadaWebProvider } from '@yipada/web-provider';
+import { OpenFeature } from '@openfeature/web-sdk';
+
+const provider = new YipadaWebProvider({
+  apiKey: 'YOUR_API_KEY',
+  baseUrl: 'https://yipada.example.com',
+});
+
+await OpenFeature.setProviderAndWait(provider);
+const client = OpenFeature.getClient();
+
+const darkMode = await client.getBooleanValue('dark-mode', false);
+console.log(`Dark mode: ${darkMode}`);
+```
+</Tab>
+<Tab value="JS Server">
+```typescript
+import { YipadaServerProvider } from '@yipada/server-provider';
+import { OpenFeature } from '@openfeature/server-sdk';
+
+const provider = new YipadaServerProvider({
+  apiKey: 'YOUR_API_KEY',
+  baseUrl: 'https://yipada.example.com',
+});
+
+await OpenFeature.setProviderAndWait(provider);
+const client = OpenFeature.getClient();
+
+const darkMode = await client.getBooleanValue('dark-mode', false, {
+  targetingKey: 'user-123',
+});
+console.log(`Dark mode: ${darkMode}`);
+```
+</Tab>
+<Tab value="Java">
+```java
+import dev.yipada.YipadaProvider;
+import dev.openfeature.sdk.OpenFeatureAPI;
+import dev.openfeature.sdk.Client;
+
+YipadaProvider provider = YipadaProvider.builder("YOUR_API_KEY")
+    .baseUrl("https://yipada.example.com")
+    .build();
+
+OpenFeatureAPI api = OpenFeatureAPI.getInstance();
+api.setProviderAndWait(provider);
+
+Client client = api.getClient();
+boolean darkMode = client.getBooleanValue("dark-mode", false);
+System.out.println("Dark mode: " + darkMode);
+```
+</Tab>
+<Tab value="Python">
+```python
+from yipada import YipadaProvider
+from openfeature import api
+
+provider = YipadaProvider(api_key="YOUR_API_KEY", base_url="https://yipada.example.com")
+api.set_provider_and_wait(provider)
+
+client = api.get_client()
+dark_mode = client.get_boolean_value("dark-mode", False)
+print(f"Dark mode: {dark_mode}")
+```
+</Tab>
+<Tab value="Go">
+```go
+import (
+    "github.com/open-feature/go-sdk/openfeature"
+    yipada "yipada.dev/go"
+)
+
+provider, _ := yipada.NewProvider("YOUR_API_KEY", yipada.WithBaseURL("https://yipada.example.com"))
+openfeature.SetProviderAndWait(provider)
+defer openfeature.Shutdown()
+
+client := openfeature.NewClient("my-app")
+
+darkMode, _ := client.BooleanValue(ctx, "dark-mode", false, openfeature.EvaluationContext{})
+```
+</Tab>
+</Tabs>
+</Step>
+
+<Step>
+### Test Real-Time Updates
+
+1. Run your application
+2. Toggle the flag in the dashboard
+3. Watch your app update instantly
+
+The SDK maintains an SSE connection and receives flag changes in real-time.
+</Step>
+
+</Steps>
+
+## Next Steps
+
+- [Core Concepts](/docs/concepts) - Understand targeting, segments, and rollouts
+- [SDK Documentation](/docs/sdks) - Deep dive into your language's SDK
+- [Targeting Guide](/docs/guides/targeting-and-segments) - Set up targeting rules

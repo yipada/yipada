@@ -1,0 +1,25 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "ignorePaths": ["**/node_modules/**"],
+  "prConcurrentLimit": 10,
+  "prHourlyLimit": 0,
+  "packageRules": [
+    {
+      "description": "Scala dependencies handled by Scala Steward",
+      "matchManagers": ["sbt"],
+      "enabled": false
+    },
+    {
+      "description": "Pin the local dev postgres image; CI runs the suite against 18 as well",
+      "matchPackageNames": ["postgres"],
+      "matchManagers": ["docker-compose"],
+      "allowedVersions": "16"
+    },
+    {
+      "description": "Only create PRs for updates with high merge confidence",
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
+      "minimumConfidence": "high"
+    }
+  ]
+}

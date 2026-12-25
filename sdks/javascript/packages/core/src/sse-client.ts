@@ -1,0 +1,297 @@
+import type {
+  FlagChangeEvent,
+  FlagUpdatedEvent,
+  ConfigUpdatedEvent,
+  ApiKeyRotatedEvent,
+  SseConnectionStatus,
+} from './types';
+
+const MIN_RETRY_DELAY = 1000;
+const MAX_RETRY_DELAY = 30000;
+
+/**
+ * SSE client for real-time flag change notifications.
+ * Handles automatic reconnection with exponential backoff.
+ *
+ * Visibility handling is NOT built in — callers should use
+ * pause() / resume() externally when the tab becomes hidden/visible.
+ */
+export class SseClient {
+  private eventSource: EventSource | null = null;
+  private retryDelay = MIN_RETRY_DELAY;
+  private reconnectTimeout: ReturnType<typeof setTimeout> | null = null;
+  private closed = false;
+  private paused = false;
+  private status: SseConnectionStatus = 'disconnected';
+  private abortController: AbortController | null = null;
+
+  constructor(
+    private readonly baseUrl: string,
+    private readonly apiKey: string,
+    private readonly onFlagChange: (event: FlagChangeEvent) => void,
+    private readonly onStatusChange?: (status: SseConnectionStatus) => void,
+    private readonly telemetryHeaders?: Record<string, string>,
+  ) {}
+
+  /**
+   * Start the SSE connection.
+   */
+  connect(): void {
+    if (this.closed || this.paused) return;
+
+    // Abort any existing connection
+    if (this.abortController) {
+      this.abortController.abort();
+    }
+    this.abortController = new AbortController();
+
+    if (this.eventSource) {
+      this.eventSource.close();
+    }
+
+    this.updateStatus('connecting');
+
+    // Build the SSE URL
+    const url = `${this.baseUrl}/api/v1/flags/events`;
+
+    try {
+      // Use fetch-based SSE for header support
+      this.connectWithFetch(url);
+    } catch (error) {
+      console.warn('[Yipada] Failed to establish SSE connection:', error);
+      this.updateStatus('error');
+      this.scheduleReconnect();
+    }
+  }
+
+  /**
+   * Pause the SSE connection.
+   * Different from close() — can be resumed.
+   */
+  pause(): void {
+    if (this.paused || this.closed) return;
+
+    this.paused = true;
+
+    // Abort current connection
+    if (this.abortController) {
+      this.abortController.abort();
+      this.abortController = null;
+    }
+
+    if (this.reconnectTimeout) {
+      clearTimeout(this.reconnectTimeout);
+      this.reconnectTimeout = null;
+    }
+
+    if (this.eventSource) {
+      this.eventSource.close();
+      this.eventSource = null;
+    }
+
+    this.updateStatus('disconnected');
+  }
+
+  /**
+   * Resume the SSE connection after being paused.
+   */
+  resume(): void {
+    if (!this.paused || this.closed) return;
+
+    this.paused = false;
+    this.retryDelay = MIN_RETRY_DELAY; // Reset retry delay on resume
+    this.connect();
+  }
+
+  /**
+   * Check if the connection is paused.
+   */
+  isPaused(): boolean {
+    return this.paused;
+  }
+
+  /**
+   * Connect using fetch-based SSE (supports custom headers).
+   */
+  private async connectWithFetch(url: string): Promise<void> {
+    // Aborted by pause(), close() or a newer connect(). Not a failure, so no error or retry.
+    const signal = this.abortController?.signal;
+
+    try {
+      const headers: Record<string, string> = {
+        'X-API-Key': this.apiKey,
+        Accept: 'text/event-stream',
+        'Cache-Control': 'no-cache',
+        ...this.telemetryHeaders,
+      };
+
+      const response = await fetch(url, {
+        method: 'GET',
+        headers,
+        signal,
+      });
+
+      if (!response.ok) {
+        throw new Error(`SSE connection failed: ${response.status}`);
+      }
+
+      if (!response.body) {
+        throw new Error('Response body is null');
+      }
+
+      this.updateStatus('connected');
+      this.retryDelay = MIN_RETRY_DELAY;
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      // Kept across reads, because an event can arrive split over several chunks
+      let eventType = '';
+      let eventData = '';
+
+      const processStream = async (): Promise<void> => {
+        while (!this.closed) {
+          const { done, value } = await reader.read();
+
+          if (signal?.aborted) return;
+
+          if (done) {
+            // Stream ended, reconnect
+            this.updateStatus('disconnected');
+            this.scheduleReconnect();
+            return;
+          }
+
+          buffer += decoder.decode(value, { stream: true });
+
+          // Process complete events in the buffer
+          const lines = buffer.split('\n');
+          buffer = lines.pop() || '';
+
+          for (const line of lines) {
+            if (line.startsWith('event:')) {
+              eventType = line.slice(6).trim();
+            } else if (line.startsWith('data:')) {
+              eventData = line.slice(5).trim();
+            } else if (line === '' && eventData) {
+              // Empty line marks end of event
+              this.handleEvent(eventType, eventData);
+              eventType = '';
+              eventData = '';
+            }
+          }
+        }
+      };
+
+      processStream().catch((error) => {
+        if (!this.closed && !signal?.aborted) {
+          console.warn('[Yipada] SSE stream error:', error);
+          this.updateStatus('error');
+          this.scheduleReconnect();
+        }
+      });
+    } catch (error) {
+      if (!this.closed && !signal?.aborted) {
+        console.warn('[Yipada] SSE connection error:', error);
+        this.updateStatus('error');
+        this.scheduleReconnect();
+      }
+    }
+  }
+
+  /**
+   * Handle incoming SSE events.
+   */
+  private handleEvent(eventType: string, data: string): void {
+    if (eventType === 'heartbeat') {
+      return;
+    }
+
+    try {
+      if (eventType === 'flag-updated') {
+        const parsed: FlagUpdatedEvent = JSON.parse(data);
+        const event: FlagChangeEvent = {
+          flagKey: parsed.flagKey,
+          timestamp: parsed.timestamp,
+        };
+        this.onFlagChange(event);
+      } else if (eventType === 'config-updated') {
+        const parsed: ConfigUpdatedEvent = JSON.parse(data);
+        const event: FlagChangeEvent = {
+          flagKey: null, // null indicates all flags should be refreshed
+          timestamp: parsed.timestamp,
+        };
+        this.onFlagChange(event);
+      } else if (eventType === 'api-key-rotated') {
+        const parsed: ApiKeyRotatedEvent = JSON.parse(data);
+        if (!parsed.validUntil) {
+          console.info('[Yipada] API key rotation was aborted');
+        } else {
+          console.warn(
+            `[Yipada] API key was rotated. Current key valid until: ${parsed.validUntil}`
+          );
+        }
+      }
+    } catch (error) {
+      console.error(`[Yipada] Failed to parse ${eventType} event:`, error);
+    }
+  }
+
+  /**
+   * Schedule a reconnection attempt with exponential backoff.
+   */
+  private scheduleReconnect(): void {
+    if (this.closed) return;
+
+    if (this.reconnectTimeout) {
+      clearTimeout(this.reconnectTimeout);
+    }
+
+    this.reconnectTimeout = setTimeout(() => {
+      if (!this.closed) {
+        this.connect();
+        // Increase backoff delay for next attempt
+        this.retryDelay = Math.min(this.retryDelay * 2, MAX_RETRY_DELAY);
+      }
+    }, this.retryDelay);
+  }
+
+  /**
+   * Update and broadcast connection status.
+   */
+  private updateStatus(status: SseConnectionStatus): void {
+    this.status = status;
+    this.onStatusChange?.(status);
+  }
+
+  /**
+   * Get current connection status.
+   */
+  getStatus(): SseConnectionStatus {
+    return this.status;
+  }
+
+  /**
+   * Close the SSE connection and stop reconnection attempts.
+   */
+  close(): void {
+    this.closed = true;
+    this.updateStatus('disconnected');
+
+    // Abort current connection
+    if (this.abortController) {
+      this.abortController.abort();
+      this.abortController = null;
+    }
+
+    if (this.reconnectTimeout) {
+      clearTimeout(this.reconnectTimeout);
+      this.reconnectTimeout = null;
+    }
+
+    if (this.eventSource) {
+      this.eventSource.close();
+      this.eventSource = null;
+    }
+  }
+}

@@ -1,0 +1,76 @@
+# Self-hosted Yipada: PostgreSQL, admin server, flag server and dashboard.
+#
+#   cp .env.example .env     # then fill in the secrets (see the file)
+#   docker compose up -d --build
+#
+# The dashboard, admin API and flag API are all served from http://localhost:${YIPADA_PORT:-3000}.
+name: yipada
+
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: yipada
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: yipada
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U yipada -d yipada"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  admin-server:
+    build:
+      context: .
+      dockerfile: docker/admin-server.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/yipada
+      DB_USERNAME: yipada
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Set ENCRYPTION_KEY in .env}
+      FRONTEND_URL: ${YIPADA_URL:-http://localhost:3000}
+      CORS_ORIGINS: ${YIPADA_URL:-http://localhost:3000}
+      SECURE_COOKIES: ${SECURE_COOKIES:-false}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+
+  api-server:
+    build:
+      context: .
+      dockerfile: docker/api-server.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/yipada
+      DB_USERNAME: yipada
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      BIND_PORT: 8081
+      SENTRY_DSN: ${SENTRY_DSN:-}
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - admin-server
+      - api-server
+    ports:
+      - "${YIPADA_PORT:-3000}:80"
+
+volumes:
+  postgres_data:

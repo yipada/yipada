@@ -1,0 +1,197 @@
+name: CI
+
+# Finds out which parts of the repository a change touches, and runs only their checks.
+# "CI passed" is the one check to require before merging: the others don't always run.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch: # runs everything
+
+permissions:
+  contents: read
+
+concurrency:
+  # A new push to a pull request replaces the running checks. Every commit on main is checked.
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Find changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+      docs: ${{ steps.filter.outputs.docs }}
+      docker: ${{ steps.filter.outputs.docker }}
+      docker-source: ${{ steps.filter.outputs.docker-source }}
+      e2e: ${{ steps.filter.outputs.e2e }}
+      sdk-javascript: ${{ steps.filter.outputs.sdk-javascript }}
+      sdk-python: ${{ steps.filter.outputs.sdk-python }}
+      sdk-java: ${{ steps.filter.outputs.sdk-java }}
+      sdk-go: ${{ steps.filter.outputs.sdk-go }}
+      workflows: ${{ steps.filter.outputs.workflows }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          filters: |
+            backend: &backend
+              - 'backend/**'
+              - 'api-spec/**'
+              - 'build.sbt'
+              - 'project/**'
+              - '.scalafix.conf'
+              - '.github/workflows/server-build.yml'
+              - '.github/workflows/backend.yml'
+            frontend: &frontend
+              - 'frontend/**'
+              - 'api-spec/admin-api.yml'
+              - '.github/workflows/frontend.yml'
+            docs:
+              - 'docs/**'
+              - 'api-spec/**'
+              - '.github/workflows/docs.yml'
+            docker:
+              - 'docker/**'
+              - 'docker-compose.yml'
+              - '.dockerignore'
+              - '.env.example'
+              - 'backend/**'
+              - 'frontend/**'
+              - 'api-spec/**'
+              - '.github/workflows/server-build.yml'
+              - '.github/workflows/docker.yml'
+            # Can break the build in the Dockerfiles, which other changes don't run
+            docker-source:
+              - 'docker/**'
+              - 'docker-compose.yml'
+              - '.dockerignore'
+              - 'backend/build.sbt'
+              - 'backend/project/**'
+              - '.github/workflows/docker.yml'
+            e2e:
+              - *backend
+              - *frontend
+              - '.github/workflows/e2e.yml'
+            sdk-javascript:
+              - 'sdks/javascript/**'
+              - '.github/workflows/javascript-sdk.yml'
+            sdk-python:
+              - 'sdks/python/**'
+              - '.github/workflows/python-sdk.yml'
+            sdk-java:
+              - 'sdks/java/**'
+              - '.github/workflows/java-sdk.yml'
+            sdk-go:
+              - 'sdks/go/**'
+              - '.github/workflows/go-sdk.yml'
+            workflows:
+              - '.github/workflows/**'
+
+  # The backend, Docker and E2E checks start when this is done
+  server-build:
+    name: Server
+    needs: changes
+    if: >-
+      needs.changes.outputs.backend == 'true' || needs.changes.outputs.e2e == 'true' ||
+      (needs.changes.outputs.docker == 'true' && needs.changes.outputs.docker-source == 'false') ||
+      github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/server-build.yml
+
+  backend:
+    name: Backend
+    needs: [changes, server-build]
+    if: needs.changes.outputs.backend == 'true' || github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/backend.yml
+    with:
+      cache-key: ${{ needs.server-build.outputs.cache-key }}
+
+  frontend:
+    name: Frontend
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true' || github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/frontend.yml
+
+  docs:
+    name: Docs
+    needs: changes
+    if: needs.changes.outputs.docs == 'true' || github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/docs.yml
+
+  docker:
+    name: Docker
+    needs: [changes, server-build]
+    if: needs.changes.outputs.docker == 'true' && needs.changes.outputs.docker-source == 'false' && github.event_name != 'workflow_dispatch'
+    uses: ./.github/workflows/docker.yml
+    with:
+      from-source: false
+
+  # Runs instead of "docker", and doesn't have to wait for the server build
+  docker-source:
+    name: Docker from source
+    needs: changes
+    if: needs.changes.outputs.docker-source == 'true' || github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/docker.yml
+    with:
+      from-source: true
+
+  e2e:
+    name: E2E
+    needs: [changes, server-build]
+    if: needs.changes.outputs.e2e == 'true' || github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/e2e.yml
+
+  sdk-javascript:
+    name: JavaScript SDK
+    needs: changes
+    if: needs.changes.outputs.sdk-javascript == 'true' || github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/javascript-sdk.yml
+
+  sdk-python:
+    name: Python SDK
+    needs: changes
+    if: needs.changes.outputs.sdk-python == 'true' || github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/python-sdk.yml
+
+  sdk-java:
+    name: Java SDK
+    needs: changes
+    if: needs.changes.outputs.sdk-java == 'true' || github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/java-sdk.yml
+
+  sdk-go:
+    name: Go SDK
+    needs: changes
+    if: needs.changes.outputs.sdk-go == 'true' || github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/go-sdk.yml
+
+  workflows:
+    name: Workflows
+    needs: changes
+    if: needs.changes.outputs.workflows == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12 -color
+
+  passed:
+    name: CI passed
+    if: always()
+    needs: [changes, server-build, backend, frontend, docs, docker, docker-source, e2e, sdk-javascript, sdk-python, sdk-java, sdk-go, workflows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check that nothing failed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$RESULTS" | jq -e 'all(.[]; .result == "success" or .result == "skipped")' > /dev/null

@@ -1,0 +1,234 @@
+---
+title: Dashboard Walkthrough
+description: A tour of the Yipada dashboard
+---
+
+import { Callout } from 'fumadocs-ui/components/callout';
+
+A quick tour of the Yipada dashboard and how to accomplish common tasks.
+
+## Navigation
+
+The path at the top shows where you are, for example `Acme / Checkout`. Click a part of it to go back up.
+
+An organization and a project each have their own tabs:
+
+```
+Organization
+├── Projects
+├── Team
+├── Groups / Permissions
+├── Analytics
+└── Settings
+
+Project
+├── Feature Flags
+├── Environments
+├── Segments
+├── Audit Log
+├── Integrations
+└── Settings
+```
+
+You only see the tabs you have access to. Click a project to manage its flags, environments, and segments.
+
+## Projects View
+
+The **Projects** tab shows all projects you have access to.
+
+**Creating a project:**
+
+1. Click **New Project**
+2. Enter a name, pick a color and click **Continue**
+3. Set up the environments, at least one is required
+4. Click **Create Project**
+
+## Project Dashboard
+
+Inside a project, you see:
+
+### Feature Flags Tab
+
+All flags in the project. Each flag shows:
+
+- **Name**, description and **key** (click the key to copy it)
+- **Type** (Boolean, String, Integer, Decimal, Object)
+- **A switch per environment**, with icons for targeting rules and rollouts
+
+Turn a flag on or off directly in the list. You're asked to confirm first.
+
+**Creating a flag:**
+
+1. Click **New Feature Flag**
+2. Enter a name. The key is suggested from it (e.g., `new-checkout`), and can't be changed after creation
+3. Select the type, which can't be changed after creation either
+4. Add an optional description
+5. Click **Create**
+
+The flag is created disabled in all environments. Open it to set its values and rules.
+
+### Environments Tab
+
+All environments in the project (e.g., development, staging, production). Select an environment to view its settings and API key.
+
+Each environment has:
+- **Name** and description
+- **Color** indicator
+- **API key** (auto-generated, single key per environment)
+
+**Creating an environment:**
+
+1. Click **New Environment**
+2. Enter a name (e.g., "Staging")
+3. Add an optional description
+4. Select a color
+5. Click **Create**
+
+An API key is automatically generated when you create an environment.
+
+### Segments Tab
+
+Reusable user groups for targeting. Each segment shows its **name**, description and number of **rules**.
+
+**Creating a segment:**
+
+1. Click **New Segment**
+2. Enter a name (e.g., "Beta Users") and an optional description
+3. Click **Create**
+4. Open the segment and click **Add Rule**
+5. Add conditions (e.g., `email` ends with `@beta.company.com`)
+6. Click **Save Changes**
+
+All conditions within a rule must match. A user belongs to the segment if any of its rules match.
+
+## Flag Detail View
+
+Click a flag to see its configuration. Select an environment to configure how the flag behaves there. Changes apply when you click **Save Changes**.
+
+### Enabling and Disabling
+
+Use the switch at the top. A disabled flag has no value, so your app uses the default value from its own code.
+
+### Targeting Rules
+
+Return a value to users who match:
+
+1. Click **Add Rule**
+2. Choose **Match Conditions** and add conditions (e.g., `email` ends with `@company.com`), or choose **Use Segment** and pick a segment
+3. Select the value to return
+4. Click **Save Changes**
+
+Rules are evaluated from top to bottom, and the first match wins. Drag a rule to change the order.
+
+### Percentage Rollout
+
+Split the users that no rule matched:
+
+1. Choose **Rollout 10%**, **A/B 50/50** or **Custom**
+2. Set the value and percentage for each variant
+3. Click **Save Changes**
+
+The percentages can add up to less than 100%. The remaining users get the fallback value.
+
+### Value
+
+The value for everyone else. It's called **Fallback Value** when the flag has rules or a rollout.
+
+### History
+
+Click **History** to see earlier versions of the rules in this environment. Click **Restore** to go back to one.
+
+## API Keys
+
+Each environment has exactly one API key, auto-generated when the environment is created. View and manage keys in the **Environments** tab by selecting an environment.
+
+**Viewing your key:**
+
+1. Select an environment in the **Environments** tab
+2. Find the **API Key** section
+3. Click the eye icon to reveal the full token
+4. Click the copy icon to copy it
+
+**Rotating a key:**
+
+If a key is compromised or you need a fresh credential:
+
+1. Click **Rotate Key**
+2. Copy the new key immediately
+3. Update your applications with the new key
+4. The old key remains valid for 24 hours (grace period)
+
+<Callout type="info">
+During rotation, both keys work. This gives you time to update all services without downtime.
+</Callout>
+
+**Aborting rotation:**
+
+Changed your mind? While rotation is in progress:
+
+1. Click **Abort Rotation**
+2. The new key is deleted
+3. The old key is restored as the primary key
+
+<Callout type="warn">
+If the new key has already been used by clients, aborting may cause authentication failures.
+</Callout>
+
+**Completing rotation early:**
+
+Don't want to wait 24 hours? Click **Revoke Immediately** to invalidate the old key right away.
+
+## Audit Log
+
+Open the project and go to **Audit Log** to see all changes, newest first:
+
+- When it happened
+- Who made the change
+- What changed
+
+Click an entry to see the values before and after the change.
+
+## Organization
+
+Open the organization to manage people and access:
+
+### Team
+
+View and manage organization members:
+- Invite new users
+- View pending invitations
+- Remove members
+
+### Groups / Permissions
+
+Manage permission groups:
+- Create groups
+- Add permissions
+- Add/remove members
+
+## Common Tasks
+
+### Enable a flag for internal users only
+
+1. Create a segment "Internal Users" with a rule: `email` ends with `@yourcompany.com`
+2. Open the flag and select the production environment
+3. Turn on the switch
+4. Click **Add Rule**, choose **Use Segment**, pick "Internal Users" and return `true`
+5. Set **Fallback Value** to `false`
+6. Click **Save Changes**
+
+### Set up a 10% rollout
+
+1. Open the flag and select the environment
+2. Turn on the switch
+3. Under **Percentage Rollout**, click **Rollout 10%**
+4. Set **Fallback Value** to `false`
+5. Click **Save Changes**
+
+### Roll back a feature
+
+1. Open the project's **Feature Flags** tab
+2. Turn off the flag's switch for the environment
+3. Click **Disable** to confirm
+
+All users now get the default value from your app's code, so make sure that's the safe option. To go back to earlier rules instead, use **History** on the flag.

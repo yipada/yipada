@@ -1,0 +1,98 @@
+---
+title: Configuration
+description: Environment variables for the admin and flag servers
+---
+
+Both servers are configured entirely through environment variables. `docker-compose.yml` passes the common ones through from `.env`.
+
+## Database
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `DB_URL` | `jdbc:postgresql://localhost:5432/yipada` | JDBC URL |
+| `DB_USERNAME` | `yipada` | Database user |
+| `DB_PASSWORD` | `yipada` | Database password |
+| `DB_POOL_SIZE` | `10` | Connection pool size |
+| `DATABASE_URL` | none | Alternative to the three variables above, in `postgres://user:pass@host:port/db` form |
+| `LISTEN_DATABASE_URL` | same as the main database | Direct (non-pooled) connection used for `LISTEN/NOTIFY`. Set it if you run PgBouncer in transaction mode |
+
+## Admin server
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `JWT_SECRET` | required | Signs session tokens |
+| `ENCRYPTION_KEY` | required | Base64 encoded 32 byte AES key for stored secrets |
+| `AUTH_MODE` | `simple` | How users sign in, for the whole instance: `simple` (email and password) or `oidc` (single sign-on) |
+| `SESSION_TTL` | `15 minutes` | Access token lifetime |
+| `REFRESH_TOKEN_TTL` | `7 days` | Refresh token lifetime |
+| `SECURE_COOKIES` | `true` | Send cookies only over HTTPS. Set to `false` for plain HTTP |
+| `COOKIE_DOMAIN` | unset | Cookie domain, if the dashboard and API are on sibling subdomains |
+| `CORS_ORIGINS` | `http://localhost:5173,http://localhost:3000` | Comma separated allowed origins |
+| `FRONTEND_URL` | `http://localhost:5173` | Public dashboard URL, used in emails and login redirects |
+| `BIND_HOST` / `BIND_PORT` | `0.0.0.0` / `8080` | Listen address (flag server defaults to port `8081`) |
+| `METRICS_BIND_HOST` / `METRICS_BIND_PORT` | bind host / `9090` | Prometheus metrics endpoint |
+| `ENABLE_DOCS` | `true` | Serve the OpenAPI docs |
+| `WEBHOOKS_ALLOW_LOCAL_URLS` | `false` | Allow webhooks to private addresses |
+| `RATE_LIMIT_ENABLED` | `true` | Set to `false` if you rate limit at your reverse proxy. Applies to both servers |
+| `RATE_LIMIT_ADMIN_MAX_TOKENS` / `RATE_LIMIT_ADMIN_REFILL_RATE` | `30` / `30` | Admin API rate limit, per client IP |
+| `SENTRY_DSN` | unset | Enables Sentry error reporting |
+
+### Behind a reverse proxy
+
+The admin API rate limit is keyed by client IP. The server reads the last entry of `X-Forwarded-For` (the one your nearest proxy appended) and falls back to the socket address. If your proxy does not set `X-Forwarded-For`, every user shares the proxy's address and one bucket, so either configure the proxy to set it or disable the built-in limit with `RATE_LIMIT_ENABLED=false`.
+
+## Flag server
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `RATE_LIMIT_FLAG_MAX_TOKENS` / `RATE_LIMIT_FLAG_REFILL_RATE` | `100` / `100` | Evaluation API rate limit per key |
+
+## Single sign-on
+
+The login method is chosen per instance with `AUTH_MODE`. With `simple`, users are created in the dashboard and sign in with a password. With `oidc`, everyone signs in through your identity provider (Keycloak, Authentik, Entra ID, Okta, Google Workspace, or any other OpenID Connect provider) and password sign-in is turned off.
+
+Register Yipada as a confidential client at your identity provider with the redirect URI set to `OIDC_REDIRECT_URL`. Endpoints are found through the provider's `.well-known/openid-configuration`.
+
+These settings are required when `AUTH_MODE=oidc`:
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `OIDC_ISSUER_URL` | required | Issuer URL of your provider, for example `https://idp.example.com/realms/main` |
+| `OIDC_CLIENT_ID` | required | Client id registered at the provider |
+| `OIDC_CLIENT_SECRET` | required | Client secret registered at the provider |
+| `OIDC_REDIRECT_URL` | required | Public URL of the admin server's callback: `https://<api-host>/api/v1/auth/oidc/callback` |
+| `OIDC_SCOPES` | `openid email profile` | Scopes to request |
+| `OIDC_ADMIN_EMAILS` | unset | Comma separated emails that become system admins when they sign in. This is how you get the first administrator in. The provider must report the email as verified |
+| `OIDC_DEFAULT_ORG` | unset | Name of an existing organization that new users join on their first sign-in |
+| `OIDC_DEFAULT_GROUP` | unset | Name of a group in that organization new users are added to. The group's permissions decide what they can do |
+
+New users are created automatically the first time they sign in. Pending invitations are accepted at that point, but only when the invitation email matches the email your identity provider reports and the provider marks it as verified. Invite people under the email address they use at your identity provider.
+
+Invitation emails are sent through the [Email](#email) settings. Without `SMTP_HOST`, the dashboard shows the invitation link so you can send it yourself.
+
+### Removing access
+
+Yipada does not ask your identity provider whether a user is still active once they have signed in. Disabling someone at the identity provider stops new sign-ins, but an existing session keeps working until its refresh token expires (`REFRESH_TOKEN_TTL`, 7 days by default). To cut access sooner, also remove the user from your organizations in Yipada, and consider a shorter `REFRESH_TOKEN_TTL`.
+
+## Slack
+
+Slack notifications need a Slack app of your own. Create one at [api.slack.com/apps](https://api.slack.com/apps), turn on **Incoming Webhooks**, and add your callback URL under **OAuth & Permissions > Redirect URLs**. Then set all three variables on the admin server and restart it. With Docker Compose, add them under `environment` for `admin-server` in `docker-compose.yml`:
+
+| Variable | Description |
+|----------|-------------|
+| `SLACK_CLIENT_ID` | Client ID of the Slack app |
+| `SLACK_CLIENT_SECRET` | Client secret of the Slack app |
+| `SLACK_CALLBACK_URL` | `https://<your-yipada-host>/api/v1/slack/oauth/callback` |
+
+Without them, **Add to Slack** tells users that Slack is not set up on the server.
+
+## Email
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `SMTP_HOST` | unset | Enables SMTP delivery. When unset, emails are logged instead |
+| `SMTP_PORT` | `587` | SMTP port |
+| `SMTP_USERNAME` / `SMTP_PASSWORD` | unset | Credentials, if your server requires them |
+| `SMTP_FROM` | required with `SMTP_HOST` | Sender address |
+| `SMTP_STARTTLS` | `true` | Upgrade the connection with STARTTLS |
+| `SMTP_SSL` | `false` | Use implicit TLS (typically port 465) |

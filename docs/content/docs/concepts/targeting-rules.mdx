@@ -1,0 +1,195 @@
+---
+title: Targeting Rules
+description: Control who gets which flag value
+---
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
+import { Callout } from 'fumadocs-ui/components/callout';
+
+Targeting rules determine which value a user receives based on their context.
+
+## Evaluation Context
+
+Context is data you pass when evaluating a flag:
+
+<Tabs groupId="language" items={['JavaScript', 'Java', 'Python', 'Go']} persist>
+<Tab value="JavaScript">
+```typescript
+const context = {
+  targetingKey: 'user-123',      // Required: unique user identifier
+  email: 'user@example.com',
+  plan: 'premium',
+  country: 'SE',
+  version: '2.1.0'
+};
+
+const value = await client.getBooleanValue('feature', false, context);
+```
+</Tab>
+<Tab value="Java">
+```java
+MutableContext context = new MutableContext("user-123");  // Required: unique user identifier
+context.add("email", "user@example.com");
+context.add("plan", "premium");
+context.add("country", "SE");
+context.add("version", "2.1.0");
+
+boolean value = client.getBooleanValue("feature", false, context);
+```
+</Tab>
+<Tab value="Python">
+```python
+context = EvaluationContext(
+    targeting_key="user-123",      # Required: unique user identifier
+    attributes={
+        "email": "user@example.com",
+        "plan": "premium",
+        "country": "SE",
+        "version": "2.1.0",
+    },
+)
+
+value = client.get_boolean_value("feature", False, context)
+```
+</Tab>
+<Tab value="Go">
+```go
+evalCtx := openfeature.NewEvaluationContext(
+    "user-123",  // Required: unique user identifier
+    map[string]interface{}{
+        "email":   "user@example.com",
+        "plan":    "premium",
+        "country": "SE",
+        "version": "2.1.0",
+    },
+)
+
+value, _ := client.BooleanValue(ctx, "feature", false, evalCtx)
+```
+</Tab>
+</Tabs>
+
+The `targetingKey` is required - it identifies the user for consistent rollouts.
+
+## Rule Structure
+
+Each rule has:
+
+1. **Conditions** - Criteria that must match
+2. **Value** - The value to return if conditions match
+3. **Priority** - Order of evaluation (first match wins)
+
+```
+Rule 1 (priority 1): IF email ends with "@company.com" THEN return "enabled"
+Rule 2 (priority 2): IF plan equals "enterprise" THEN return "enabled"
+Default: return "disabled"
+```
+
+Rules are evaluated in priority order. First match wins.
+
+## Operators
+
+### String Operators
+
+| Operator | Description | Example |
+|----------|-------------|---------|
+| equals | Exact match (case-sensitive) | `email` equals `"admin@company.com"` |
+| equals (ignore case) | Exact match (case-insensitive) | `country` equals (ignore case) `"se"` |
+| contains | Substring match | `email` contains `"test"` |
+| starts with | Prefix match | `email` starts with `"admin"` |
+| ends with | Suffix match | `email` ends with `"@company.com"` |
+| matches regex | Regular expression | `email` matches regex `".*@(alpha\|beta)\.com"` |
+
+The user must have the attribute. If it's missing from the context, the condition doesn't match.
+
+### Matching a List of Values
+
+Use **matches regex** with the values separated by `|`. The pattern must match the whole value, so `SE` doesn't match `SEK`:
+
+```
+country matches regex "SE|NO|DK"
+```
+
+To match everything except certain values:
+
+```
+plan matches regex "(?!(free|trial)$).*"
+```
+
+Escape special characters with a backslash, for example the dots in email addresses: `anna@example\.com|erik@example\.com`. If you use the same list in several flags, put it in a [segment](/docs/concepts/segments).
+
+### Numeric Operators
+
+| Operator | Description | Example |
+|----------|-------------|---------|
+| `=` (equals) | Equal to | `age = 25` |
+| `>` (greater than) | Greater than | `age > 18` |
+| `>=` (greater or equal) | Greater than or equal | `age >= 18` |
+| `<` (less than) | Less than | `price < 99.50` |
+| `<=` (less or equal) | Less than or equal | `seats <= 10` |
+
+Both values must be numbers. A version like `2.1.0` isn't one, so use a string operator for it, for example `version` starts with `"2."`.
+
+## Combining Conditions
+
+Rules can have multiple conditions combined with AND:
+
+```
+IF email ends with "@company.com"
+   AND plan equals "enterprise"
+   AND seats >= 10
+THEN return "enabled"
+```
+
+All conditions must match for the rule to apply. For OR, add a separate rule for each alternative.
+
+A rule uses either conditions or a segment, not both. To combine them, add the extra condition to the rules of a segment.
+
+## Gradual Rollouts
+
+Rollouts release a feature to a percentage of users:
+
+```
+10% -> variant-a
+20% -> variant-b
+70% -> control
+```
+
+How it works:
+
+1. User's `targetingKey` is hashed
+2. Hash maps to a bucket (0-99)
+3. Bucket determines which variant they receive
+
+Properties:
+
+- **Deterministic** - Same user always gets the same variant
+- **Consistent** - Increasing percentage doesn't reassign existing users
+- **Statistically valid** - Even distribution for A/B tests
+
+<Callout type="info">
+If the percentages add up to less than 100%, the remaining users get the default value.
+</Callout>
+
+## Combining Rules and Rollouts
+
+Targeting rules and gradual rollouts work together with a clear priority:
+
+1. **Targeting rules are evaluated first** - if any rule matches, its value is returned immediately
+2. **Rollout applies when no rules match** - only users who don't match any targeting rule enter the gradual rollout
+
+Example setup:
+
+```
+Targeting Rules:
+  Rule 1: IF user in segment "internal" THEN return "enabled"
+  Rule 2: IF user in segment "beta-testers" THEN return "enabled"
+
+Gradual Rollout (for everyone else):
+  10% -> "enabled"
+  90% -> "disabled"
+```
+
+This pattern lets you:
+- Give 100% access to internal users and beta testers (via rules)
+- Gradually roll out to remaining users (via gradual rollout)

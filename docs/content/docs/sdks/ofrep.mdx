@@ -1,0 +1,72 @@
+---
+title: OFREP API
+description: Use Yipada with any language via the OpenFeature Remote Evaluation Protocol
+---
+
+Yipada natively implements the [OpenFeature Remote Evaluation Protocol (OFREP)](https://github.com/open-feature/protocol). You can call the OFREP endpoints directly via HTTP, useful for scripting, testing, or any language.
+
+## Single Flag Evaluation
+
+```bash
+curl -X POST https://yipada.example.com/ofrep/v1/evaluate/flags/dark-mode \
+  -H "X-API-Key: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "context": {
+      "targetingKey": "user-123",
+      "email": "user@example.com"
+    }
+  }'
+```
+
+Response:
+
+```json
+{
+  "key": "dark-mode",
+  "value": true,
+  "variant": "rule-0",
+  "reason": "TARGETING_MATCH"
+}
+```
+
+### Bulk Evaluation
+
+```bash
+curl -X POST https://yipada.example.com/ofrep/v1/evaluate/flags \
+  -H "X-API-Key: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"context": {"targetingKey": "user-123"}}'
+```
+
+Response:
+
+```json
+{
+  "flags": [
+    {"key": "dark-mode", "value": true, "variant": "rule-0", "reason": "TARGETING_MATCH"},
+    {"key": "max-items", "value": 50, "variant": "default", "reason": "DEFAULT"}
+  ]
+}
+```
+
+### ETag Support
+
+Use ETags for efficient caching:
+
+```bash
+# First request returns ETag header
+curl -X POST https://yipada.example.com/ofrep/v1/evaluate/flags \
+  -H "X-API-Key: YOUR_API_KEY" \
+  -d '{"context": {"targetingKey": "user-123"}}'
+# Response includes: ETag: "abc123"
+
+# Subsequent requests with If-None-Match
+curl -X POST https://yipada.example.com/ofrep/v1/evaluate/flags \
+  -H "X-API-Key: YOUR_API_KEY" \
+  -H 'If-None-Match: "abc123"' \
+  -d '{"context": {"targetingKey": "user-123"}}'
+# Returns 304 Not Modified if unchanged
+```
+
+For the full protocol specification, see the [OFREP spec on GitHub](https://github.com/open-feature/protocol).

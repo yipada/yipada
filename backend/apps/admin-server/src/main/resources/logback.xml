@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration scan="true" scanPeriod="30 seconds">
+  <!-- LOG_LEVEL env var controls root level (default: INFO) -->
+  <variable name="LOG_LEVEL" value="${LOG_LEVEL:-INFO}"/>
+
+  <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder>
+      <pattern>%d{HH:mm:ss.SSS} [%thread] %highlight(%-5level) %cyan(%logger{36}) - %msg%n</pattern>
+    </encoder>
+  </appender>
+
+  <!-- Sentry appender for error tracking -->
+  <appender name="SENTRY" class="io.sentry.logback.SentryAppender">
+    <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+      <level>ERROR</level>
+    </filter>
+  </appender>
+
+  <!-- Reduce HikariCP noise -->
+  <logger name="com.zaxxer.hikari" level="INFO"/>
+
+  <!-- Keep doobie quiet unless there's an issue -->
+  <logger name="doobie" level="INFO"/>
+
+  <root level="${LOG_LEVEL}">
+    <appender-ref ref="STDOUT"/>
+    <appender-ref ref="SENTRY"/>
+  </root>
+</configuration>

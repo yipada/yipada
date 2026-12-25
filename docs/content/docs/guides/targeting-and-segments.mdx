@@ -1,0 +1,72 @@
+---
+title: Targeting & Segments Guide
+description: Practical targeting strategies for rollouts
+---
+
+import { Callout } from 'fumadocs-ui/components/callout';
+
+This guide covers practical targeting strategies. For reference on operators, rule structure, and how evaluation works, see [Targeting Rules](/docs/concepts/targeting-rules) and [Segments](/docs/concepts/segments).
+
+## Combining Rules and Rollouts
+
+Targeting rules and gradual rollouts work together. Rules are evaluated first -- if a rule matches, its value is returned and the rollout is skipped. Users who don't match any rule enter the gradual rollout.
+
+```
+Targeting Rules:
+  Rule 1: IF user IN SEGMENT "beta-users" THEN new-feature
+  Rule 2: IF user IN SEGMENT "key-accounts" THEN old-feature
+
+Gradual Rollout (everyone else):
+  10% -> new-feature
+  90% -> old-feature
+```
+
+Beta users always get the new feature, key accounts stay on the old one, and everyone else gets a 10% rollout. A rule always returns one value, only the rollout splits users by percentage.
+
+## Rollout Strategy
+
+### Start Small and Expand
+
+```
+Day 1:   1% rollout
+Day 3:   5% rollout
+Day 5:  10% rollout
+Day 7:  25% rollout
+Day 10: 50% rollout
+Day 14: 100% rollout
+```
+
+Watch error rates, latency, and business metrics at each stage before increasing.
+
+### Internal Users First
+
+Create an `internal-users` segment and test new features there before any public rollout:
+
+```
+IF user IN SEGMENT "internal-users"
+  THEN new-feature
+ELSE
+  THEN old-feature
+```
+
+Once stable for internal users, add a gradual rollout for everyone else.
+
+### Kill Switch Ready
+
+Every feature behind a flag is a kill switch. If something breaks at 25% rollout:
+
+1. Toggle the flag off in the dashboard
+2. SSE pushes the change to all clients in milliseconds
+3. All users get the default value from your code, so make that the safe option
+
+## Best Practices
+
+**Use meaningful names.** `premium-checkout-v2` tells you more than `variant-a`. `enterprise-customers` is clearer than `segment-1`.
+
+**Monitor at each stage.** Track error rates, P99 latency, user engagement, and business KPIs before expanding a rollout.
+
+**Keep segments focused.** One segment per audience -- `internal-users`, `beta-testers`, `enterprise-customers`. Don't combine unrelated audiences in a single segment.
+
+<Callout type="info">
+If the percentages add up to less than 100%, the remaining users get the default value.
+</Callout>

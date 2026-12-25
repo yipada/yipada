@@ -1,0 +1,40 @@
+name: Publish Java SDK
+
+# Publish a GitHub release tagged sdks/java/v1.2.3
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish to Maven Central
+    if: startsWith(github.event.release.tag_name, 'sdks/java/v')
+    runs-on: ubuntu-latest
+    environment: maven-central
+    defaults:
+      run:
+        working-directory: sdks/java
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          server-id: central
+          server-username: MAVEN_USERNAME
+          server-password: MAVEN_PASSWORD
+          gpg-private-key: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
+          gpg-passphrase: MAVEN_GPG_PASSPHRASE
+      - name: Set version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: mvn -B -ntp versions:set -DnewVersion="${TAG#sdks/java/v}" -DgenerateBackupPoms=false
+      - name: Test and publish
+        run: mvn -B -ntp deploy -Prelease
+        env:
+          MAVEN_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_PASSWORD: ${{ secrets.MAVEN_CENTRAL_TOKEN }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}

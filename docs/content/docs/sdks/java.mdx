@@ -1,0 +1,292 @@
+---
+title: Java SDK
+description: Yipada SDK for Java with real-time SSE support
+---
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
+import { Callout } from 'fumadocs-ui/components/callout';
+
+The Yipada Java SDK provides an OpenFeature-compatible provider that is told about flag changes over Server-Sent Events (SSE).
+
+**GitHub**: [sdks/java](https://github.com/yipada/yipada/tree/main/sdks/java)
+
+## Requirements
+
+- Java 17+
+- OpenFeature SDK 1.x
+
+## Installation
+
+<Tabs items={['Maven', 'Gradle']}>
+<Tab value="Maven">
+```xml
+<dependency>
+    <groupId>dev.yipada</groupId>
+    <artifactId>yipada-sdk</artifactId>
+</dependency>
+```
+
+Check [Maven Central](https://central.sonatype.com/artifact/dev.yipada/yipada-sdk) for the latest version.
+</Tab>
+<Tab value="Gradle">
+```groovy
+implementation 'dev.yipada:yipada-sdk'
+```
+
+Check [Maven Central](https://central.sonatype.com/artifact/dev.yipada/yipada-sdk) for the latest version.
+</Tab>
+</Tabs>
+
+## Quick Start
+
+```java
+import dev.yipada.YipadaProvider;
+import dev.openfeature.sdk.OpenFeatureAPI;
+import dev.openfeature.sdk.Client;
+import dev.openfeature.sdk.MutableContext;
+
+YipadaProvider provider = YipadaProvider.builder("YOUR_API_KEY")
+    .baseUrl("https://yipada.example.com")
+    .build();
+
+// Register with OpenFeature
+OpenFeatureAPI api = OpenFeatureAPI.getInstance();
+api.setProviderAndWait(provider);
+
+// Get a client
+Client client = api.getClient();
+
+// Evaluate flags
+boolean darkMode = client.getBooleanValue("dark-mode", false);
+String welcome = client.getStringValue("welcome-message", "Hello!");
+int maxItems = client.getIntegerValue("max-items-per-page", 10);
+```
+
+## Configuration Options
+
+```java
+YipadaProvider provider = YipadaProvider.builder("YOUR_API_KEY")
+    .baseUrl("https://yipada.example.com")      // Your Yipada server URL
+    .enableRealtime(true)                      // Optional: defaults to true
+    .enablePollingFallback(true)               // Optional: fall back to polling when SSE fails
+    .pollingIntervalMs(30000)                  // Optional: polling interval in milliseconds
+    .maxSseRetries(5)                          // Optional: max SSE retries before fallback
+    .httpClient(customOkHttpClient)            // Optional: custom OkHttpClient
+    .build();
+```
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `apiKey` | `String` | *required* | Environment API key from dashboard |
+| `baseUrl` | `String` | *required* | URL of your Yipada server |
+| `enableRealtime` | `boolean` | `true` | Enable SSE for real-time flag updates |
+| `httpClient` | `OkHttpClient` | default | Custom HTTP client, for example to trust a private certificate authority |
+| `enablePollingFallback` | `boolean` | `true` | Send change events at an interval when SSE fails |
+| `pollingIntervalMs` | `long` | `30000` | Polling interval in milliseconds |
+| `maxSseRetries` | `int` | `5` | Max SSE retries before polling fallback |
+
+## Evaluation Context
+
+Pass user attributes for targeting:
+
+```java
+MutableContext context = new MutableContext("user-123");
+context.add("email", "user@example.com");
+context.add("plan", "premium");
+context.add("country", "SE");
+
+boolean showFeature = client.getBooleanValue("new-feature", false, context);
+```
+
+## Real-Time Updates
+
+When `enableRealtime(true)` is set (default), the SDK maintains an SSE connection to receive instant flag changes:
+
+1. The SSE client receives a `flag-updated` or `config-updated` event
+2. Your listeners are called, and OpenFeature emits a `PROVIDER_CONFIGURATION_CHANGED` event
+3. The next evaluation returns the new value
+
+Every evaluation asks the server, so flag values are up to date even while the SSE connection is down.
+
+### Event Listeners
+
+```java
+provider.addFlagChangeListener(event -> {
+    if (event.flagKey() != null) {
+        System.out.println("Flag changed: " + event.flagKey());
+    } else {
+        System.out.println("All flags invalidated");
+    }
+    System.out.println("Timestamp: " + event.getTimestampAsInstant());
+});
+```
+
+### Connection Status
+
+```java
+// Check current SSE status
+SseClient.ConnectionStatus status = provider.getSseStatus();
+// CONNECTING, CONNECTED, DISCONNECTED, ERROR
+
+// Force reconnect
+provider.reconnectSse();
+```
+
+### Polling Fallback
+
+When the SSE connection fails repeatedly, the SDK can't tell which flags changed. It then emits a `PROVIDER_CONFIGURATION_CHANGED` event at an interval, so that your application evaluates its flags again:
+
+```java
+YipadaProvider provider = YipadaProvider.builder("YOUR_API_KEY")
+    .baseUrl("https://yipada.example.com")
+    .enablePollingFallback(true)  // default: true
+    .pollingIntervalMs(30000)     // Every 30 seconds
+    .maxSseRetries(5)             // Fall back after 5 failed SSE attempts
+    .build();
+
+// Check if polling is active
+if (provider.isPollingActive()) {
+    System.out.println("Polling fallback is active");
+}
+```
+
+## Detailed Evaluation
+
+Get full evaluation details including variant and reason:
+
+```java
+FlagEvaluationDetails<Boolean> details = client.getBooleanDetails("feature-flag", false, context);
+
+System.out.println("Value: " + details.getValue());
+System.out.println("Variant: " + details.getVariant());
+System.out.println("Reason: " + details.getReason());
+```
+
+## Object Flags
+
+For complex flag values (JSON objects):
+
+```java
+Value config = client.getObjectValue("feature-config", new Value(), context);
+
+// Access structure
+if (config.isStructure()) {
+    Structure s = config.asStructure();
+    String theme = s.getValue("theme").asString();
+    int timeout = s.getValue("timeout").asInteger();
+}
+```
+
+## Bulk Flag Evaluation
+
+Evaluate all flags at once:
+
+```java
+// Evaluate all flags
+List<FlagEvaluation> flags = provider.evaluateAllFlags(context);
+for (FlagEvaluation flag : flags) {
+    System.out.println(flag.getKey() + " (" + flag.getValueType() + "): " + flag.getValueAsString());
+}
+
+// Evaluate a single flag with full details
+FlagEvaluation flag = provider.evaluateFlag("dark-mode", context);
+if (flag != null) {
+    System.out.println("Value: " + flag.getValue());
+    System.out.println("Reason: " + flag.getReason());
+    System.out.println("Variant: " + flag.getVariant());
+}
+```
+
+## Spring Boot Integration
+
+```java
+@Configuration
+public class FeatureFlagConfig {
+
+    @Bean
+    public YipadaProvider yipadaProvider(
+            @Value("${yipada.url}") String url,
+            @Value("${yipada.api-key}") String apiKey) {
+        return YipadaProvider.builder(apiKey).baseUrl(url).build();
+    }
+
+    @Bean
+    public Client openFeatureClient(YipadaProvider provider) throws Exception {
+        OpenFeatureAPI api = OpenFeatureAPI.getInstance();
+        api.setProviderAndWait(provider);
+        return api.getClient();
+    }
+}
+```
+
+Then inject and use in your services:
+
+```java
+@Service
+public class MyService {
+    private final Client featureClient;
+
+    public MyService(Client featureClient) {
+        this.featureClient = featureClient;
+    }
+
+    public void doSomething(User user) {
+        MutableContext context = new MutableContext(user.getId());
+        context.add("email", user.getEmail());
+
+        if (featureClient.getBooleanValue("new-feature", false, context)) {
+            // New feature logic
+        }
+    }
+}
+```
+
+**application.yml:**
+
+```yaml
+yipada:
+  url: https://yipada.example.com
+  api-key: ${YIPADA_API_KEY}
+```
+
+## Reconnection Strategy
+
+The SSE client automatically reconnects with exponential backoff:
+
+- Initial delay: 1 second
+- Maximum delay: 30 seconds
+- Backoff multiplier: 2x
+
+When reconnected, the provider state changes from `STALE` back to `READY`.
+
+## Shutdown
+
+Always shutdown the provider when done:
+
+```java
+provider.shutdown();
+// or
+OpenFeatureAPI.getInstance().shutdown();
+```
+
+<Callout type="warn">
+In Spring Boot, the provider will be automatically shut down when the application context closes.
+</Callout>
+
+## Troubleshooting
+
+### SSE connection keeps disconnecting
+
+Check if your proxy or load balancer supports long-lived connections. Configure timeout settings accordingly.
+
+### Flags not updating in real-time
+
+Verify that `enableRealtime(true)` is set and check the SSE status:
+
+```java
+System.out.println(provider.getSseStatus());
+```
+
+### Memory leaks
+
+Ensure you call `shutdown()` when the provider is no longer needed, especially in testing scenarios.

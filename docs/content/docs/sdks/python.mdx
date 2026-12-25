@@ -1,0 +1,252 @@
+---
+title: Python SDK
+description: Yipada SDK for Python with real-time SSE support
+---
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
+import { Callout } from 'fumadocs-ui/components/callout';
+
+The Yipada Python SDK provides an OpenFeature-compatible provider that is told about flag changes over Server-Sent Events (SSE).
+
+**GitHub**: [sdks/python](https://github.com/yipada/yipada/tree/main/sdks/python)
+
+## Requirements
+
+- Python 3.10+
+- OpenFeature SDK
+
+## Installation
+
+<Tabs items={['pip', 'poetry']}>
+<Tab value="pip">
+```bash
+pip install yipada-sdk openfeature-sdk
+```
+</Tab>
+<Tab value="poetry">
+```bash
+poetry add yipada-sdk openfeature-sdk
+```
+</Tab>
+</Tabs>
+
+## Quick Start
+
+```python
+from yipada import YipadaProvider
+from openfeature import api
+from openfeature.evaluation_context import EvaluationContext
+
+provider = YipadaProvider(api_key="YOUR_API_KEY", base_url="https://yipada.example.com")
+
+# Register with OpenFeature
+api.set_provider_and_wait(provider)
+
+# Get a client and evaluate flags
+client = api.get_client()
+dark_mode = client.get_boolean_value("dark-mode", False)
+welcome_message = client.get_string_value("welcome-message", "Hello!")
+max_items = client.get_integer_value("max-items-per-page", 10)
+```
+
+## Configuration Options
+
+```python
+provider = YipadaProvider(
+    api_key="YOUR_API_KEY",
+    base_url="https://yipada.example.com",  # Your Yipada server URL
+    enable_realtime=True,                    # Optional: defaults to True
+    http_client=custom_httpx_client,         # Optional: custom httpx.Client
+)
+```
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `api_key` | `str` | *required* | Environment API key from dashboard |
+| `base_url` | `str` | *required* | URL of your Yipada server |
+| `enable_realtime` | `bool` | `True` | Enable SSE for real-time flag updates |
+| `http_client` | `httpx.Client` | `None` | Custom HTTP client, for example to trust a private certificate authority |
+
+## Evaluation Context
+
+Pass user attributes for targeting:
+
+```python
+context = EvaluationContext(
+    targeting_key="user-123",
+    attributes={
+        "email": "user@example.com",
+        "plan": "premium",
+        "country": "SE",
+    },
+)
+
+show_feature = client.get_boolean_value("new-feature", False, context)
+```
+
+## Real-Time Updates
+
+When `enable_realtime=True` is set (default), the SDK maintains an SSE connection to receive instant flag changes:
+
+1. The SSE client receives a `flag-updated` or `config-updated` event
+2. Your listeners are called, and OpenFeature emits a `PROVIDER_CONFIGURATION_CHANGED` event
+3. The next evaluation returns the new value
+
+Every evaluation asks the server, so flag values are up to date even while the SSE connection is down.
+
+### Event Listeners
+
+```python
+from yipada.types import FlagChangeEvent, ConnectionStatus
+
+def on_flag_change(event: FlagChangeEvent):
+    if event.flag_key:
+        print(f"Flag changed: {event.flag_key}")
+    else:
+        print("All flags invalidated")
+
+provider.add_flag_change_listener(on_flag_change)
+
+# Remove listener when done
+provider.remove_flag_change_listener(on_flag_change)
+```
+
+### Connection Status
+
+```python
+from yipada.types import ConnectionStatus
+
+# Check current SSE status
+status = provider.get_sse_status()
+# ConnectionStatus.CONNECTING, CONNECTED, DISCONNECTED, ERROR
+
+# Force reconnect
+provider.reconnect_sse()
+```
+
+## Detailed Evaluation
+
+Get full evaluation details including variant and reason:
+
+```python
+details = client.get_boolean_details("feature-flag", False, context)
+
+print(f"Value: {details.value}")
+print(f"Variant: {details.variant}")
+print(f"Reason: {details.reason}")
+```
+
+## Bulk Flag Evaluation
+
+Evaluate all flags at once:
+
+```python
+# Evaluate all flags
+flags = provider.evaluate_all_flags(context)
+for flag in flags:
+    print(f"{flag.key} ({flag.value_type}): {flag.get_value_as_string()}")
+
+# Evaluate a single flag with full details
+flag = provider.evaluate_flag("dark-mode", context)
+if flag:
+    print(f"Value: {flag.value}")
+    print(f"Reason: {flag.reason}")
+    print(f"Variant: {flag.variant}")
+```
+
+## FastAPI Integration
+
+```python
+from contextlib import asynccontextmanager
+from fastapi import FastAPI, Depends
+from yipada import YipadaProvider
+from openfeature import api
+from openfeature.evaluation_context import EvaluationContext
+
+provider: YipadaProvider = None
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    global provider
+    provider = YipadaProvider(api_key="YOUR_API_KEY", base_url="https://yipada.example.com")
+    api.set_provider_and_wait(provider)
+    yield
+    provider.shutdown()
+
+app = FastAPI(lifespan=lifespan)
+
+@app.get("/feature")
+def check_feature(user_id: str):
+    client = api.get_client()
+    context = EvaluationContext(targeting_key=user_id)
+    enabled = client.get_boolean_value("new-feature", False, context)
+    return {"feature_enabled": enabled}
+```
+
+## Django Integration
+
+```python
+# settings.py
+from yipada import YipadaProvider
+from openfeature import api
+
+YIPADA_PROVIDER = YipadaProvider(api_key="YOUR_API_KEY", base_url="https://yipada.example.com")
+api.set_provider_and_wait(YIPADA_PROVIDER)
+
+# views.py
+from openfeature import api
+from openfeature.evaluation_context import EvaluationContext
+
+def my_view(request):
+    client = api.get_client()
+    context = EvaluationContext(
+        targeting_key=str(request.user.id),
+        attributes={"email": request.user.email},
+    )
+
+    if client.get_boolean_value("new-feature", False, context):
+        # New feature logic
+        pass
+```
+
+## Reconnection Strategy
+
+The SSE client automatically reconnects with exponential backoff:
+
+- Initial delay: 1 second
+- Maximum delay: 30 seconds
+- Backoff multiplier: 2x
+
+## Shutdown
+
+Always shutdown the provider when done:
+
+```python
+provider.shutdown()
+```
+
+<Callout type="warn">
+In long-running applications (FastAPI, Django), make sure to call `shutdown()` when the application stops to close the SSE connection properly.
+</Callout>
+
+## Troubleshooting
+
+### SSE connection keeps disconnecting
+
+Check if your proxy or load balancer supports long-lived connections. Configure timeout settings accordingly.
+
+### Flags not updating in real-time
+
+Verify that `enable_realtime=True` is set and check the SSE status:
+
+```python
+print(provider.get_sse_status())
+```
+
+### Import errors
+
+Make sure you have installed all required dependencies:
+
+```bash
+pip install yipada-sdk openfeature-sdk
+```

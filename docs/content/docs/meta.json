@@ -1,0 +1,23 @@
+{
+  "title": "Documentation",
+  "pages": [
+    "index",
+    "---Getting Started---",
+    "getting-started",
+    "self-hosting",
+    "---Core---",
+    "concepts",
+    "use-cases",
+    "---Teams---",
+    "teams-and-permissions",
+    "audit-logs",
+    "---SDKs---",
+    "sdks",
+    "---Integrations---",
+    "webhooks",
+    "slack",
+    "---Reference---",
+    "api-reference",
+    "guides"
+  ]
+}

@@ -1,0 +1,7 @@
+addSbtPlugin("org.scalameta"   % "sbt-scalafmt"        % "2.6.2")
+addSbtPlugin("org.scoverage"   % "sbt-scoverage"       % "2.4.4")
+addSbtPlugin("org.typelevel"   % "sbt-tpolecat"        % "0.5.7")
+addSbtPlugin("org.wartremover" % "sbt-wartremover"     % "3.6.3")
+addSbtPlugin("com.github.sbt"  % "sbt-native-packager" % "1.13.0")
+addSbtPlugin("com.eed3si9n"    % "sbt-buildinfo"       % "0.13.2")
+addSbtPlugin("ch.epfl.scala"   % "sbt-scalafix"        % "0.14.10")

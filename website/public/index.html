@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yipada: open-source feature flags</title>
+<meta name="description" content="Open-source, community-driven feature flags. Self-hosted, built on OpenFeature, with no limits and no paid tier.">
+<link rel="canonical" href="https://yipada.dev/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta property="og:title" content="Yipada">
+<meta property="og:description" content="Open-source, community-driven feature flags">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yipada.dev/">
+<meta property="og:image" content="https://yipada.dev/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"JetBrains Mono";src:url(/fonts/jetbrains-mono.woff2) format("woff2");font-weight:100 800;font-display:swap}
+@font-face{font-family:Inter;src:url(/fonts/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:light dark;
+--bg:light-dark(#edefea,#0b1220);--ink:light-dark(#0b1220,#e6eaf0);--soft:light-dark(#525b68,#a3acba);
+--panel:light-dark(#fafaf7,#0f1829);--head:light-dark(#e3e6de,#131c2e);--line:light-dark(#cbd0c6,#25324a);
+--off:light-dark(#d3d8ce,#1f2b42);--go:light-dark(#09693e,#2fc983);--field:light-dark(#868d86,#586680);--green:#12b76a}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,pre,code,nav,button,.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-variant-ligatures:none}
+h1,h2,h3{letter-spacing:-.03em;margin:0;text-wrap:balance}
+h1{font-size:clamp(33px,4.4vw,52px);line-height:1.08}
+h2{font-size:clamp(24px,2.6vw,32px);line-height:1.2}
+h3{font-size:16px}
+p{margin:0;text-wrap:pretty}
+a{color:inherit;text-underline-offset:4px;text-decoration-color:var(--field)}
+a:hover{text-decoration-color:currentColor}
+:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+.band{padding:clamp(44px,6vw,88px) max(5vw,16px)}
+.in{max-width:1180px;margin:auto}
+.soft{color:var(--soft)}
+nav{display:flex;align-items:center;gap:8px 26px;padding:18px max(5vw,16px);font-size:14px;font-weight:500;max-width:calc(1180px + 10vw);margin:auto}
+nav a{text-decoration:none;display:inline-flex;align-items:center;gap:8px;min-height:44px}
+nav a:hover{text-decoration:underline}
+.logo{margin-right:auto;gap:9px;font-size:25px;font-weight:700;letter-spacing:-.04em}
+nav a.logo:hover{text-decoration:none}
+.logo svg{height:22px;width:auto}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:clamp(32px,5vw,72px);align-items:center;padding-top:clamp(20px,3vw,48px)}
+.hero .say{display:grid;gap:22px;justify-items:start}
+.hero .say p{font-size:18px;max-width:34em;color:var(--soft)}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.btn{font:600 15px "JetBrains Mono",ui-monospace,monospace;text-decoration:none;display:inline-flex;align-items:center;gap:9px;min-height:48px;padding:0 20px;border-radius:6px;border:1px solid var(--field)}
+.btn:hover{background:var(--head)}
+.btn.main{background:var(--green);border-color:var(--green);color:#0b1220}
+.btn.main:hover{background:#2fc983}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.top{display:flex;align-items:center;gap:14px;padding:14px 18px;background:var(--head);border-bottom:1px solid var(--line);font-size:15px;font-weight:600}
+.top .state{margin-left:auto;color:var(--soft);font-weight:500;font-size:14px}
+.on .top .state{color:var(--go)}
+#flip{appearance:none;border:0;background:none;padding:6px 0;cursor:pointer;line-height:0}
+#flip svg{width:62px;height:auto}
+#flip rect{fill:var(--field);transition:fill .15s}
+#flip g{transform:translateX(-40px);transition:transform .15s}
+#flip path{stroke:var(--field);transition:stroke .15s}
+.on #flip rect{fill:var(--green)}.on #flip g{transform:none}.on #flip path{stroke:var(--green)}
+.roll{padding:16px 18px 6px;display:grid;grid-template-columns:auto minmax(0,1fr) 4ch;gap:16px;align-items:center;font-size:14px}
+.roll input{width:100%;height:32px;margin:0;cursor:pointer;appearance:none;background:none}
+.roll input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--green) var(--p),var(--off) var(--p))}
+.roll input::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--green) var(--p),var(--off) var(--p))}
+.roll input::-webkit-slider-thumb{appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:#fff;border:5px solid var(--green)}
+.roll input::-moz-range-thumb{box-sizing:border-box;width:20px;height:20px;border-radius:50%;background:#fff;border:5px solid var(--green)}
+.roll output{text-align:right;font-weight:600}
+#users{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:5px;padding:10px 18px 14px}
+#users i{aspect-ratio:1;border-radius:3px;background:var(--off);transition:background .15s}
+#users i.y{background:var(--green)}
+.count{padding:0 18px 16px;font-size:14px;color:var(--soft)}
+.count b{color:var(--ink)}
+#log{margin:0;border-top:1px solid var(--line);background:var(--bg);padding:14px 18px;font-size:13px;line-height:1.65;min-height:7.4em;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--soft)}
+#log b{color:var(--go);font-weight:500}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:28px clamp(32px,6vw,88px);align-items:start}
+.two>div:first-child{display:grid;gap:14px}
+.deep{background:var(--panel);border-block:1px solid var(--line)}
+dl{margin:0;border-top:1px solid var(--line)}
+dl div{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);gap:4px 24px;padding:15px 0;border-bottom:1px solid var(--line)}
+dt{font:600 15px/1.6 "JetBrains Mono",ui-monospace,monospace}
+dd{margin:0;color:var(--soft)}
+.code{position:relative}
+pre{margin:0;overflow-x:auto;padding:18px;font-size:14px;line-height:1.7;tab-size:4}
+pre .c{color:var(--soft)}
+.bar{display:flex;align-items:center;gap:4px;padding:4px 8px 4px 10px;background:var(--head);border-bottom:1px solid var(--line);overflow-x:auto}
+.bar button{appearance:none;border:0;background:none;color:var(--soft);font-size:14px;font-weight:500;min-height:44px;padding:0 10px;cursor:pointer;flex:none;border-bottom:2px solid transparent}
+.bar button:hover{color:var(--ink)}
+.bar button[aria-selected=true]{color:var(--ink);border-color:var(--green)}
+.bar .copy{margin-left:auto}
+.bar button:focus-visible{outline-offset:-3px}
+.join{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px clamp(24px,4vw,56px);margin-top:36px}
+.join div{display:grid;gap:8px;align-content:start}
+footer{border-top:1px solid var(--line);font-size:14px}
+footer .in{display:flex;flex-wrap:wrap;gap:4px 26px;padding:22px 0}
+footer .band{padding-block:0}
+footer a{min-height:44px;display:inline-flex;align-items:center}
+footer span{margin-right:auto;min-height:44px;display:inline-flex;align-items:center}
+@media(max-width:900px){.hero,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.join{grid-template-columns:minmax(0,1fr)}dl div{grid-template-columns:minmax(0,1fr)}nav{gap:8px 18px}#users{gap:4px}pre{font-size:13px}}
+@media(max-width:400px){.wide{display:none!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="gh" viewBox="0 0 16 16"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></symbol></svg>
+
+<header>
+<nav aria-label="Main">
+<a class="logo" href="/" aria-label="Yipada"><svg viewBox="0 0 96 56" aria-hidden="true"><rect width="96" height="56" rx="28" fill="#12B76A"/><circle cx="68" cy="28" r="20" fill="#fff"/><path d="M63 19 L73 28 L63 37" fill="none" stroke="#12B76A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>yipada</a>
+<a class="wide" href="#run">Quick start</a>
+<a href="https://docs.yipada.dev/docs">Docs</a>
+<a href="https://github.com/yipada/yipada"><svg width="18" height="18" aria-hidden="true"><use href="#gh"/></svg>GitHub</a>
+</nav>
+</header>
+
+<main>
+<section class="band hero in" style="max-width:calc(1180px + 10vw)">
+<div class="say">
+<h1>Open-source, community-driven feature flags</h1>
+<p>Turn features on and off without a deploy, and roll them out to some of your users first. Yipada runs on your own servers and works with OpenFeature.</p>
+<p>No limits, no paid tier.</p>
+<div class="cta">
+<a class="btn main" href="https://docs.yipada.dev/docs/self-hosting">Run it yourself</a>
+<a class="btn" href="https://github.com/yipada/yipada"><svg width="18" height="18" aria-hidden="true"><use href="#gh"/></svg>View on GitHub</a>
+</div>
+</div>
+
+<div class="panel on" id="demo" role="group" aria-label="Demo of a feature flag">
+<div class="top mono">
+<button id="flip" type="button" role="switch" aria-checked="true" aria-label="new-checkout"><svg viewBox="0 0 96 56" aria-hidden="true"><rect width="96" height="56" rx="28"/><g><circle cx="68" cy="28" r="20" fill="#fff"/><path d="M63 19 L73 28 L63 37" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g></svg></button>
+new-checkout<span class="state" id="state">enabled</span>
+</div>
+<div class="roll mono"><label for="pct">Rollout</label><input id="pct" type="range" min="0" max="100" step="5" value="25"><output id="num" for="pct">25%</output></div>
+<div id="users" aria-hidden="true"></div>
+<p class="count" id="count" aria-live="polite"></p>
+<pre id="log" aria-label="Events sent to your application"></pre>
+</div>
+</section>
+
+<section class="band deep">
+<div class="in two">
+<div><h2>Everything is included</h2><p class="soft">There is one version of Yipada, and this is what it does.</p></div>
+<dl>
+<div><dt>Targeting</dt><dd>Rules on any attribute, reusable segments, percentage rollouts and A/B variants. Every change to a flag is a version you can roll back to.</dd></div>
+<div><dt>Live updates</dt><dd>Changes are pushed to your applications over Server-Sent Events.</dd></div>
+<div><dt>OpenFeature</dt><dd>Your code uses the standard OpenFeature API, and flags are served over its OFREP protocol. You can switch provider without rewriting your flag checks.</dd></div>
+<div><dt>Single sign-on</dt><dd>Any OpenID Connect provider, or email and password.</dd></div>
+<div><dt>Roles</dt><dd>Permissions for organizations, projects and single environments.</dd></div>
+<div><dt>Audit log</dt><dd>Who changed what, and when.</dd></div>
+<div><dt>Webhooks and Slack</dt><dd>Get told when a flag changes.</dd></div>
+<div><dt>Metrics</dt><dd>Prometheus metrics from both servers.</dd></div>
+</dl>
+</div>
+</section>
+
+<section class="band" id="run">
+<div class="in two">
+<div><h2>Start it with Docker</h2><p class="soft">You need Docker with Compose. The first build takes several minutes. Then open localhost:3000 and create the first administrator.</p><p><a href="https://docs.yipada.dev/docs/self-hosting">Self-hosting guide</a></p></div>
+<div class="panel code">
+<div class="bar"><button class="copy" type="button" data-copy="sh">Copy</button></div>
+<pre id="sh" tabindex="0">git clone https://github.com/yipada/yipada.git
+cd yipada
+cp .env.example .env
+<span class="c"># Set the three secrets in .env, the file explains how</span>
+docker compose up -d --build</pre>
+</div>
+</div>
+</section>
+
+<section class="band deep">
+<div class="in two">
+<div><h2>Check a flag in your code</h2><p class="soft">There are SDKs for JavaScript, Python, Java and Go. Other languages can use the OpenFeature OFREP providers.</p><p><a href="https://docs.yipada.dev/docs/sdks">All SDKs</a></p></div>
+<div class="panel code">
+<div class="bar" role="tablist" aria-label="Language" id="tabs"></div>
+<pre id="code" role="tabpanel" tabindex="0">import { OpenFeature } from '@openfeature/server-sdk';
+import { YipadaServerProvider } from '@yipada/server-provider';
+
+await OpenFeature.setProviderAndWait(new YipadaServerProvider({
+  apiKey: 'YOUR_API_KEY',
+  baseUrl: 'https://yipada.example.com',
+}));
+const client = OpenFeature.getClient();
+
+const newCheckout = await client.getBooleanValue('new-checkout', false, {
+  targetingKey: 'user-123',
+});</pre>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="in">
+<h2>Built and maintained by its community</h2>
+<div class="join">
+<div><h3><a href="https://github.com/yipada/yipada/issues">Suggest or report</a></h3><p class="soft">Open an issue for a bug or an idea, or pick one up.</p></div>
+<div><h3><a href="https://github.com/yipada/yipada/blob/main/CONTRIBUTING.md">Contribute code</a></h3><p class="soft">The server, dashboard, docs and SDKs are in one repository. The guide shows how to run and test each part.</p></div>
+<div><h3><a href="https://github.com/yipada/yipada/blob/main/GOVERNANCE.md">Become a maintainer</a></h3><p class="soft">How decisions are made, and how contributors become maintainers.</p></div>
+</div>
+</div>
+</section>
+</main>
+
+<footer><div class="band"><div class="in">
+<span class="soft">Apache License 2.0</span>
+<a href="https://docs.yipada.dev/docs">Docs</a>
+<a href="https://github.com/yipada/yipada">GitHub</a>
+<a href="https://github.com/yipada/yipada/blob/main/SECURITY.md">Security</a>
+</div></div></footer>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const N = 100, demo = $('demo'), pct = $('pct');
+
+// Each user has a fixed place in the rollout, so raising it never takes the feature from anyone
+$('users').innerHTML = '<i></i>'.repeat(N);
+const users = [...$('users').children].map((el, i) => ({ el, bucket: (i * 37 + 11) % N }));
+let on = true, saved = '25';
+
+function draw() {
+  const p = +pct.value, hits = on ? p : 0;
+  demo.classList.toggle('on', on);
+  $('flip').setAttribute('aria-checked', on);
+  $('state').textContent = on ? 'enabled' : 'disabled';
+  pct.style.setProperty('--p', p + '%');
+  $('num').textContent = p + '%';
+  users.forEach(u => u.el.classList.toggle('y', u.bucket < hits));
+  $('count').innerHTML = `<b>${hits} of ${N} users</b> get the new checkout`;
+}
+function event() {
+  $('log').innerHTML = `<b>event: flag-updated</b>\ndata: {"flagKey":"new-checkout","timestamp":"${new Date().toISOString()}"}`;
+}
+$('flip').onclick = () => { on = !on; draw(); event(); };
+pct.oninput = draw;
+pct.onchange = () => { if (pct.value !== saved) { saved = pct.value; event(); } };
+draw();
+$('log').textContent = 'Connected. Flip the switch or move the rollout, and this is what your application receives.';
+
+const js = $('code').textContent;
+const code = { JavaScript: js,
+Python: `from openfeature import api
+from openfeature.evaluation_context import EvaluationContext
+from yipada import YipadaProvider
+
+api.set_provider_and_wait(YipadaProvider(
+    api_key="YOUR_API_KEY",
+    base_url="https://yipada.example.com",
+))
+client = api.get_client()
+
+new_checkout = client.get_boolean_value(
+    "new-checkout", False, EvaluationContext("user-123")
+)`,
+Java: `import dev.openfeature.sdk.*;
+import dev.yipada.YipadaProvider;
+
+OpenFeatureAPI api = OpenFeatureAPI.getInstance();
+api.setProviderAndWait(YipadaProvider.builder("YOUR_API_KEY")
+    .baseUrl("https://yipada.example.com")
+    .build());
+Client client = api.getClient();
+
+boolean newCheckout = client.getBooleanValue(
+    "new-checkout", false, new ImmutableContext("user-123"));`,
+Go: `import (
+    "github.com/open-feature/go-sdk/openfeature"
+    yipada "yipada.dev/go"
+)
+
+provider, err := yipada.NewProvider("YOUR_API_KEY",
+    yipada.WithBaseURL("https://yipada.example.com"))
+if err != nil {
+    log.Fatal(err)
+}
+if err := openfeature.SetProviderAndWait(provider); err != nil {
+    log.Fatal(err)
+}
+client := openfeature.NewClient("my-app")
+
+newCheckout, _ := client.BooleanValue(ctx, "new-checkout", false,
+    openfeature.NewEvaluationContext("user-123", nil))` };
+const names = Object.keys(code);
+$('tabs').innerHTML = names.map(n => `<button type="button" role="tab" id="t-${n}" aria-controls="code">${n}</button>`).join('');
+const pick = n => {
+  $('code').textContent = code[n];
+  $('code').setAttribute('aria-labelledby', 't-' + n);
+  names.forEach(x => { const t = $('t-' + x); t.setAttribute('aria-selected', x === n); t.tabIndex = x === n ? 0 : -1; });
+};
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (b) pick(b.textContent); };
+$('tabs').onkeydown = e => {
+  const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (!d) return;
+  const n = names[(names.indexOf(document.activeElement.textContent) + d + names.length) % names.length];
+  pick(n); $('t-' + n).focus();
+};
+pick('JavaScript');
+
+document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
+  try { await navigator.clipboard.writeText($(b.dataset.copy).textContent); b.textContent = 'Copied'; }
+  catch { b.textContent = 'Select the text to copy it'; }
+  setTimeout(() => b.textContent = 'Copy', 1500);
+});
+}
+</script>
+</body>
+</html>

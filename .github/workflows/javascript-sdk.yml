@@ -1,0 +1,32 @@
+name: JavaScript SDK
+
+on:
+  workflow_call: # from ci.yml, when a change touches this part
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test on Node.js ${{ matrix.node-version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        node-version: ['22', '26']
+    defaults:
+      run:
+        working-directory: sdks/javascript
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'npm'
+          cache-dependency-path: sdks/javascript/package-lock.json
+      - run: npm ci
+      # The providers are type checked against the built core package
+      - run: npm run build
+      - run: npm run typecheck
+      - run: npm test

@@ -1,0 +1,35 @@
+name: Publish Python SDK
+
+# Publish a GitHub release tagged sdks/python/v1.2.3
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  id-token: write # PyPI trusted publishing
+
+jobs:
+  publish:
+    name: Publish to PyPI
+    if: startsWith(github.event.release.tag_name, 'sdks/python/v')
+    runs-on: ubuntu-latest
+    environment: pypi
+    defaults:
+      run:
+        working-directory: sdks/python
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - name: Set version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: sed -i "s/^version = \".*\"/version = \"${TAG#sdks/python/v}\"/" pyproject.toml
+      - run: pip install build -e ".[dev]"
+      - run: pytest
+      - run: python -m build
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: sdks/python/dist

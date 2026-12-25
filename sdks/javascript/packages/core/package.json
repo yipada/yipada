@@ -1,0 +1,41 @@
+{
+  "name": "@yipada/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shared core for Yipada OpenFeature providers",
+  "main": "./dist/index.js",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yipada/yipada.git",
+    "directory": "sdks/javascript/packages/core"
+  },
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {},
+  "peerDependencies": {
+    "@openfeature/core": "^1.6.0"
+  },
+  "devDependencies": {
+    "@openfeature/core": "^1.6.0",
+    "@types/node": "^26.0.0",
+    "tsup": "^9.0.0",
+    "typescript": "^5.3.0",
+    "vitest": "^5.0.0"
+  }
+}

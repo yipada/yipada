@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Yipada</title>
+    <script>
+      // Set dark mode class and background before React loads to prevent flash
+      (function() {
+        var theme = localStorage.getItem('yipada-theme');
+        var isDark = theme !== 'light';
+        if (isDark) {
+          document.documentElement.classList.add('dark');
+        }
+        // Set background color immediately to prevent white flash
+        document.documentElement.style.backgroundColor = isDark ? '#0b1220' : '#edefea';
+      })();
+    </script>
+    <style>
+      /* Prevent flash of unstyled content */
+      html { background-color: #0b1220; }
+      html:not(.dark) { background-color: #edefea; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

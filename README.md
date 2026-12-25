@@ -1,0 +1,92 @@
+# Yipada
+
+**Open-source, community-driven feature flags**
+
+Self-hosted feature flag management, built on [OpenFeature](https://openfeature.dev). Yipada gives you a dashboard and API for managing flags, targeting rules and rollouts, and it serves them to your applications through the standard [OFREP](https://github.com/open-feature/protocol) protocol, with real-time updates over Server-Sent Events.
+
+No limits, no paid tier. Single sign-on, roles, audit log, unlimited projects and environments are all included.
+
+## Status
+
+There is no release yet. You can run Yipada from source with the quick start below. The SDKs are not on npm, PyPI or Maven Central yet, and the APIs can change before version 1.0.
+
+## Features
+
+- **OpenFeature native**: OFREP-compliant evaluation API, so any OpenFeature SDK with OFREP support works.
+- **Real-time updates**: flag changes are pushed to connected clients over SSE.
+- **Rich targeting**: segments, percentage rollouts, A/B variants, regex matching, flag versioning with rollback.
+- **Organizations, groups and RBAC**: permissions at organization, project and environment level.
+- **Authentication**: email and password, or single sign-on through any OpenID Connect provider (chosen per instance).
+- **Audit log**: every change with user attribution.
+- **Webhooks and Slack**: notifications for flag changes.
+- **Observability**: Prometheus metrics and optional Sentry error reporting.
+
+## Quick start (Docker)
+
+You need Docker with Compose.
+
+```bash
+git clone https://github.com/yipada/yipada.git
+cd yipada
+cp .env.example .env
+# Edit .env: set POSTGRES_PASSWORD, JWT_SECRET and ENCRYPTION_KEY (the file explains how)
+docker compose up -d --build
+```
+
+Open <http://localhost:3000> and follow the first-run setup to create the initial administrator, organization and project. The first build compiles the backend and takes several minutes.
+
+The dashboard, admin API (`/api/v1/...`) and flag evaluation API (`/ofrep/v1/...`) are all served from that one address. Point your OpenFeature OFREP provider at it, with the environment API key in the `X-API-Key` header:
+
+```bash
+curl -X POST http://localhost:3000/ofrep/v1/evaluate/flags/my-flag \
+  -H "X-API-Key: <environment api key>" \
+  -H "Content-Type: application/json" \
+  -d '{"context": {"targetingKey": "user-123"}}'
+```
+
+For production, put Yipada behind a TLS-terminating proxy, set `YIPADA_URL` to the public URL and `SECURE_COOKIES=true`, configure SMTP, and back up both the database and `ENCRYPTION_KEY`. See the [self-hosting guide](docs/content/docs/self-hosting/index.mdx) for details.
+
+## SDKs
+
+The SDKs for [JavaScript](sdks/javascript), [Python](sdks/python), [Java](sdks/java) and [Go](sdks/go) are OpenFeature providers that also receive flag changes in real time. Yipada speaks standard OFREP, so in other languages you can use the [OpenFeature OFREP providers](https://openfeature.dev/ecosystem).
+
+## Repository layout
+
+| Path | Contents |
+|------|----------|
+| `backend/` | Scala 3 services: `admin-server` (dashboard API) and `api-server` (flag evaluation) |
+| `frontend/` | React and Vite dashboard |
+| `docs/` | Documentation site (Next.js and Fumadocs) |
+| `website/` | Front page of yipada.dev |
+| `sdks/` | OpenFeature SDKs for applications that use Yipada |
+| `api-spec/` | Generated OpenAPI specs for both APIs |
+| `docker/` | Dockerfiles and nginx config used by `docker-compose.yml` |
+| `local_dev/` | Docker services for development (PostgreSQL) |
+
+## Development
+
+Prerequisites: JDK 21+, sbt, Node.js 22+, Docker.
+
+```bash
+cd local_dev && docker compose up -d      # PostgreSQL
+cd backend && sbt admin-server/run        # Admin API on :8080
+cd frontend && npm install && npm run dev # Dashboard on :5173
+```
+
+```bash
+sbt test             # unit tests
+sbt ItTest/test      # integration tests (need PostgreSQL, see backend/README.md)
+sbt scalafmtCheck    # formatting
+```
+
+Run sbt from the repo root or from `backend/`. More detail is in [backend/README.md](backend/README.md) and [frontend/README.md](frontend/README.md). When you change an API endpoint, regenerate the OpenAPI specs and frontend types as described in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Community
+
+Anyone can suggest a feature, pick up an issue or open a pull request. [CONTRIBUTING.md](CONTRIBUTING.md) explains how, and [GOVERNANCE.md](GOVERNANCE.md) describes how decisions are made and how to become a maintainer.
+
+Report security problems as described in [SECURITY.md](SECURITY.md). Participation is governed by the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

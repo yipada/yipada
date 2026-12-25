@@ -1,0 +1,51 @@
+{
+  "name": "yipada-docs",
+  "version": "0.0.1",
+  "license": "Apache-2.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "npm run generate:api && next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "generate:api": "node openapi/generate.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "fumadocs-core": "^16.4.8",
+    "fumadocs-mdx": "^14.0.0",
+    "fumadocs-openapi": "^12.0.0",
+    "fumadocs-ui": "^16.4.8",
+    "lucide-react": "^1.0.0",
+    "next": "^16.0.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
+    "shiki": "^4.0.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "@next/eslint-plugin-next": "^16.0.0",
+    "@tailwindcss/postcss": "^4.1.18",
+    "@types/node": "^26.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "eslint": "^10.0.0",
+    "eslint-plugin-react-dom": "^4.0.0",
+    "eslint-plugin-react-hooks": "^7.0.1",
+    "eslint-plugin-react-x": "^4.0.0",
+    "globals": "^17.0.0",
+    "postcss": "^8.4.49",
+    "rimraf": "^6.0.0",
+    "tailwindcss": "^4.1.18",
+    "typescript": "^5.7.0",
+    "typescript-eslint": "^8.46.4"
+  },
+  "overrides": {
+    "eslint-plugin-react-hooks": {
+      "eslint": "$eslint"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+# Used by CI on top of docker-compose.yml: takes the servers from ./server-build, where CI has
+# already compiled them, instead of running the "builder" stage of the Dockerfiles.
+services:
+  admin-server:
+    build:
+      additional_contexts:
+        builder: ./server-build
+  api-server:
+    build:
+      additional_contexts:
+        builder: ./server-build

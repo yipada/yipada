@@ -1,0 +1,296 @@
+---
+title: NestJS
+description: Use Yipada feature flags in NestJS with dependency injection and guards
+---
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
+import { Callout } from 'fumadocs-ui/components/callout';
+
+The [OpenFeature NestJS SDK](https://github.com/open-feature/js-sdk) provides NestJS-specific decorators and modules on top of the Yipada server provider. Flags evaluate server-side with real-time SSE updates.
+
+See the [JavaScript SDK](/docs/sdks/javascript) for full provider configuration (polling fallback, reconnection, etc.).
+
+## Requirements
+
+- Node.js 22+
+- NestJS 8+
+
+## Installation
+
+<Tabs items={['npm', 'yarn', 'pnpm']}>
+<Tab value="npm">
+```bash
+npm install @yipada/server-provider @openfeature/nestjs-sdk
+```
+</Tab>
+<Tab value="yarn">
+```bash
+yarn add @yipada/server-provider @openfeature/nestjs-sdk
+```
+</Tab>
+<Tab value="pnpm">
+```bash
+pnpm add @yipada/server-provider @openfeature/nestjs-sdk
+```
+</Tab>
+</Tabs>
+
+<Callout type="info">
+`@openfeature/nestjs-sdk` re-exports everything from `@openfeature/server-sdk`. Import all OpenFeature types from `@openfeature/nestjs-sdk` directly.
+</Callout>
+
+## Quick Start
+
+### Module Setup
+
+```typescript
+import { Module } from '@nestjs/common';
+import { OpenFeatureModule } from '@openfeature/nestjs-sdk';
+import { YipadaServerProvider } from '@yipada/server-provider';
+
+@Module({
+  imports: [
+    OpenFeatureModule.forRoot({
+      defaultProvider: new YipadaServerProvider({
+        apiKey: 'YOUR_API_KEY',
+        baseUrl: 'https://yipada.example.com',
+      }),
+    }),
+  ],
+})
+export class AppModule {}
+```
+
+### Using in a Controller
+
+```typescript
+import { Controller, Get } from '@nestjs/common';
+import { OpenFeatureClient, Client } from '@openfeature/nestjs-sdk';
+
+@Controller()
+export class AppController {
+  constructor(
+    @OpenFeatureClient() private client: Client,
+  ) {}
+
+  @Get('/feature')
+  async checkFeature() {
+    const enabled = await this.client.getBooleanValue('new-feature', false);
+    return { featureEnabled: enabled };
+  }
+}
+```
+
+## Client Injection
+
+Use the `@OpenFeatureClient()` decorator to inject the OpenFeature client into any service or controller:
+
+```typescript
+import { Injectable } from '@nestjs/common';
+import { OpenFeatureClient, Client } from '@openfeature/nestjs-sdk';
+
+@Injectable()
+export class FeatureService {
+  constructor(
+    @OpenFeatureClient() private client: Client,
+  ) {}
+
+  async isEnabled(flagKey: string, userId: string): Promise<boolean> {
+    return this.client.getBooleanValue(flagKey, false, {
+      targetingKey: userId,
+    });
+  }
+}
+```
+
+### Domain-Scoped Clients
+
+Use multiple providers for different domains:
+
+```typescript
+@Module({
+  imports: [
+    OpenFeatureModule.forRoot({
+      defaultProvider: new YipadaServerProvider({ apiKey: 'DEFAULT_KEY', baseUrl: 'https://yipada.example.com' }),
+      providers: {
+        billing: new YipadaServerProvider({ apiKey: 'BILLING_KEY', baseUrl: 'https://yipada.example.com' }),
+      },
+    }),
+  ],
+})
+export class AppModule {}
+```
+
+Inject a domain-scoped client:
+
+```typescript
+@Injectable()
+export class BillingService {
+  constructor(
+    @OpenFeatureClient({ domain: 'billing' }) private client: Client,
+  ) {}
+}
+```
+
+## Flag Parameter Decorators
+
+Inject flag values directly into route handler parameters as Observables:
+
+```typescript
+import { Controller, Get } from '@nestjs/common';
+import { map, Observable } from 'rxjs';
+import { BooleanFeatureFlag, EvaluationDetails } from '@openfeature/nestjs-sdk';
+
+@Controller()
+export class AppController {
+  @Get('/welcome')
+  welcome(
+    @BooleanFeatureFlag({ flagKey: 'new-welcome', defaultValue: false })
+    flag: Observable<EvaluationDetails<boolean>>,
+  ) {
+    return flag.pipe(
+      map((details) =>
+        details.value
+          ? { message: 'Welcome to the new experience!' }
+          : { message: 'Welcome!' }
+      ),
+    );
+  }
+}
+```
+
+Available decorators:
+
+```typescript
+@BooleanFeatureFlag({ flagKey: 'flag', defaultValue: false })
+@StringFeatureFlag({ flagKey: 'flag', defaultValue: 'default' })
+@NumberFeatureFlag({ flagKey: 'flag', defaultValue: 0 })
+@ObjectFeatureFlag({ flagKey: 'flag', defaultValue: {} })
+```
+
+## RequireFlagsEnabled Guard
+
+Block access to routes when flags are disabled. Returns a 404 by default when any specified flag evaluates to `false`:
+
+```typescript
+import { Controller, Get } from '@nestjs/common';
+import { RequireFlagsEnabled } from '@openfeature/nestjs-sdk';
+
+@Controller('beta')
+export class BetaController {
+  @Get()
+  @RequireFlagsEnabled({
+    flags: [{ flagKey: 'beta-access' }],
+  })
+  getBetaContent() {
+    return { content: 'Beta feature content' };
+  }
+}
+```
+
+### Custom Exception
+
+```typescript
+import { ForbiddenException } from '@nestjs/common';
+
+@RequireFlagsEnabled({
+  flags: [
+    { flagKey: 'premium-feature' },
+    { flagKey: 'feature-v2', defaultValue: true },
+  ],
+  exception: new ForbiddenException('Feature not available'),
+})
+```
+
+### With Context
+
+```typescript
+import { RequireFlagsEnabled } from '@openfeature/nestjs-sdk';
+
+@RequireFlagsEnabled({
+  flags: [{ flagKey: 'premium-feature' }],
+  contextFactory: (executionContext) => {
+    const request = executionContext.switchToHttp().getRequest();
+    return {
+      targetingKey: request.user?.id,
+      plan: request.user?.plan,
+    };
+  },
+})
+```
+
+Apply at the class level to gate an entire controller:
+
+```typescript
+@Controller('experimental')
+@RequireFlagsEnabled({
+  flags: [{ flagKey: 'experimental-api' }],
+})
+export class ExperimentalController {
+  // All routes require 'experimental-api' to be enabled
+}
+```
+
+## Evaluation Context
+
+### Per-Request Context
+
+The module registers a global interceptor by default that propagates evaluation context through the request lifecycle. Provide a `contextFactory` to extract context from each request:
+
+```typescript
+OpenFeatureModule.forRoot({
+  defaultProvider: new YipadaServerProvider({ apiKey: 'YOUR_API_KEY', baseUrl: 'https://yipada.example.com' }),
+  contextFactory: (executionContext) => {
+    const request = executionContext.switchToHttp().getRequest();
+    return {
+      targetingKey: request.user?.id,
+      email: request.user?.email,
+      plan: request.user?.plan,
+    };
+  },
+})
+```
+
+### Static Context
+
+For context that doesn't change per request:
+
+```typescript
+OpenFeatureModule.forRoot({
+  defaultProvider: new YipadaServerProvider({ apiKey: 'YOUR_API_KEY', baseUrl: 'https://yipada.example.com' }),
+  context: {
+    environment: 'production',
+    region: 'eu-west-1',
+  },
+})
+```
+
+### Disabling the Global Interceptor
+
+If you prefer to set context manually, disable the global interceptor:
+
+```typescript
+OpenFeatureModule.forRoot({
+  defaultProvider: new YipadaServerProvider({ apiKey: 'YOUR_API_KEY', baseUrl: 'https://yipada.example.com' }),
+  useGlobalInterceptor: false,
+})
+```
+
+## Real-Time Updates
+
+The Yipada server provider maintains an SSE connection for instant flag updates. No additional NestJS configuration is needed. The provider is automatically shut down when the NestJS application stops.
+
+## Configuration Reference
+
+`OpenFeatureModule.forRoot()` accepts:
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `defaultProvider` | `Provider` | - | The default OpenFeature provider |
+| `providers` | `Record<string, Provider>` | - | Domain-scoped providers |
+| `context` | `EvaluationContext` | - | Static evaluation context |
+| `contextFactory` | `(ctx: ExecutionContext) => EvaluationContext` | - | Per-request context factory |
+| `useGlobalInterceptor` | `boolean` | `true` | Register context interceptor globally |
+| `hooks` | `Hook[]` | - | OpenFeature hooks |
+| `handlers` | `[ServerProviderEvents, EventHandler][]` | - | Event handlers |
+| `logger` | `Logger` | - | Custom logger |

@@ -1,0 +1,21 @@
+{
+  "title": "SDKs",
+  "pages": [
+    "---Languages---",
+    "javascript",
+    "java",
+    "python",
+    "go",
+    "dotnet",
+    "rust",
+    "swift",
+    "php",
+    "ruby",
+    "---Frameworks---",
+    "react",
+    "angular",
+    "nestjs",
+    "---Protocols---",
+    "ofrep"
+  ]
+}

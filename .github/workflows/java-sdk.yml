@@ -1,0 +1,29 @@
+name: Java SDK
+
+on:
+  workflow_call: # from ci.yml, when a change touches this part
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test on Java ${{ matrix.java-version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        java-version: ['17', '25']
+    defaults:
+      run:
+        working-directory: sdks/java
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java-version }}
+          cache: maven
+          cache-dependency-path: sdks/java/pom.xml
+      - run: mvn -B -ntp verify
