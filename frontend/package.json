@@ -83,6 +83,9 @@
     },
     "@tailwindcss/vite": {
       "vite": "$vite"
+    },
+    "monaco-editor": {
+      "dompurify": "^3.5.2"
     }
   }
 }

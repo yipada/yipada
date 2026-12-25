@@ -36,6 +36,12 @@ interface ProjectWebhookEditorPageProps {
   webhookId?: number;
 }
 
+interface UpdateWebhookVariables {
+  id: number;
+  payload: UpdateProjectWebhookRequest;
+  navigateOnSuccess?: boolean;
+}
+
 export function ProjectWebhookEditorPage({
   orgId,
   projectId,
@@ -99,7 +105,7 @@ export function ProjectWebhookEditorPage({
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, payload }: { id: number; payload: UpdateProjectWebhookRequest; navigateOnSuccess?: boolean }) =>
+    mutationFn: ({ id, payload }: UpdateWebhookVariables) =>
       updateProjectWebhook(orgId, projectId, id, payload),
     onSuccess: async (_, variables) => {
       toast({ title: 'Webhook updated', variant: 'success' });
@@ -300,11 +306,11 @@ export function ProjectWebhookEditorPage({
           isSendingTestEvent={testWebhookMutation.isPending}
           onSubmit={async (payload) => {
             if (mode === 'create') {
-              await createMutation.mutateAsync(payload as CreateProjectWebhookRequest);
+              await createMutation.mutateAsync(payload);
             } else if (parsedWebhookId != null) {
               await updateMutation.mutateAsync({
                 id: parsedWebhookId,
-                payload: payload as UpdateProjectWebhookRequest,
+                payload,
               });
             }
           }}

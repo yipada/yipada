@@ -255,7 +255,7 @@ export function WebhookEditorForm({
 
     try {
       if (forTestEvent && mode === 'edit' && onSaveForTestEvent) {
-        await onSaveForTestEvent(payload as UpdateProjectWebhookRequest);
+        await onSaveForTestEvent(payload);
       } else {
         await onSubmit(payload);
       }
