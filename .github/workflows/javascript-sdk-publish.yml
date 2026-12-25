@@ -62,7 +62,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    name: Publish to npm
+    name: Upload to npm
     needs: build
     if: github.event_name == 'release'
     runs-on: ubuntu-latest
@@ -79,12 +79,15 @@ jobs:
         with:
           node-version: '24'
           registry-url: 'https://registry.npmjs.org'
-      - name: Publish
+      # The npm that comes with Node.js 24 can be too old for staged publishing
+      - run: npm install --global npm@11.21.3
+      # The versions wait under "Staged Packages" on npmjs.com until a maintainer approves them
+      - name: Upload for review
         env:
           RELEASE: ${{ github.event.release.tag_name }}
         run: |
           tag=latest
           case "$RELEASE" in *-*) tag=next ;; esac
           for package in ./dist/*.tgz; do
-            npm publish "$package" --access public --tag "$tag"
+            npm stage publish "$package" --access public --tag "$tag"
           done
