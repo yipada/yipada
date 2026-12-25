@@ -1,0 +1,19 @@
+# Used on top of docker-compose.yml to build the images from source. From the repository root:
+#
+#   docker compose -f docker-compose.yml -f docker/compose.build.yml up -d --build
+services:
+  admin-server:
+    image: yipada-admin-server
+    build:
+      context: .
+      dockerfile: docker/admin-server.Dockerfile
+  api-server:
+    image: yipada-api-server
+    build:
+      context: .
+      dockerfile: docker/api-server.Dockerfile
+  frontend:
+    image: yipada-frontend
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile

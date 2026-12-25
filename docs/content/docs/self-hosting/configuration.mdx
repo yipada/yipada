@@ -3,7 +3,16 @@ title: Configuration
 description: Environment variables for the admin and flag servers
 ---
 
-Both servers are configured entirely through environment variables. `docker-compose.yml` passes the common ones through from `.env`.
+Both servers are configured entirely through environment variables. With Docker Compose, set them in `.env` and run `docker compose up -d` to apply them.
+
+`docker-compose.yml` passes on the settings for email, single sign-on, Slack, Sentry, session lifetimes and secure cookies. It sets the database and URL settings itself, from `POSTGRES_PASSWORD` and `YIPADA_URL`. For any other variable on this page, add a `docker-compose.override.yml` next to it. Docker Compose reads that file too, and it stays as it is when you download a new `docker-compose.yml`:
+
+```yaml
+services:
+  admin-server:
+    environment:
+      WEBHOOKS_ALLOW_LOCAL_URLS: "true"
+```
 
 ## Database
 
@@ -60,7 +69,7 @@ These settings are required when `AUTH_MODE=oidc`:
 | `OIDC_ISSUER_URL` | required | Issuer URL of your provider, for example `https://idp.example.com/realms/main` |
 | `OIDC_CLIENT_ID` | required | Client id registered at the provider |
 | `OIDC_CLIENT_SECRET` | required | Client secret registered at the provider |
-| `OIDC_REDIRECT_URL` | required | Public URL of the admin server's callback: `https://<api-host>/api/v1/auth/oidc/callback` |
+| `OIDC_REDIRECT_URL` | required | Public URL of the admin server's callback: `https://<api-host>/api/v1/auth/oidc/callback`. With Docker Compose, this is set from `YIPADA_URL` |
 | `OIDC_SCOPES` | `openid email profile` | Scopes to request |
 | `OIDC_ADMIN_EMAILS` | unset | Comma separated emails that become system admins when they sign in. This is how you get the first administrator in. The provider must report the email as verified |
 | `OIDC_DEFAULT_ORG` | unset | Name of an existing organization that new users join on their first sign-in |
@@ -76,13 +85,13 @@ Yipada does not ask your identity provider whether a user is still active once t
 
 ## Slack
 
-Slack notifications need a Slack app of your own. Create one at [api.slack.com/apps](https://api.slack.com/apps), turn on **Incoming Webhooks**, and add your callback URL under **OAuth & Permissions > Redirect URLs**. Then set all three variables on the admin server and restart it. With Docker Compose, add them under `environment` for `admin-server` in `docker-compose.yml`:
+Slack notifications need a Slack app of your own. Create one at [api.slack.com/apps](https://api.slack.com/apps), turn on **Incoming Webhooks**, and add your callback URL under **OAuth & Permissions > Redirect URLs**. Then set these variables on the admin server and restart it:
 
 | Variable | Description |
 |----------|-------------|
 | `SLACK_CLIENT_ID` | Client ID of the Slack app |
 | `SLACK_CLIENT_SECRET` | Client secret of the Slack app |
-| `SLACK_CALLBACK_URL` | `https://<your-yipada-host>/api/v1/slack/oauth/callback` |
+| `SLACK_CALLBACK_URL` | `https://<your-yipada-host>/api/v1/slack/oauth/callback`. With Docker Compose, this is set from `YIPADA_URL` |
 
 Without them, **Add to Slack** tells users that Slack is not set up on the server.
 

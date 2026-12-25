@@ -11,6 +11,7 @@ on:
       - '.github/workflows/server-publish.yml'
       - '.github/actions/release-version/**'
       - 'docker/**'
+      - 'docker-compose.yml'
 
 permissions:
   contents: read
@@ -79,6 +80,8 @@ jobs:
             runner: ubuntu-latest
           - platform: arm64
             runner: ubuntu-24.04-arm
+    env:
+      YIPADA_VERSION: ${{ needs.build.outputs.version || 'trial' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -88,8 +91,9 @@ jobs:
       - name: Load the images under the names that Docker Compose uses
         run: |
           for image in admin-server api-server frontend; do
-            skopeo copy "oci-archive:dist/$image.tar" "docker-daemon:yipada-$image:latest"
-            [ "$(docker image inspect -f '{{.Architecture}}' "yipada-$image:latest")" = "${{ matrix.platform }}" ]
+            name=ghcr.io/yipada/yipada-$image:$YIPADA_VERSION
+            skopeo copy "oci-archive:dist/$image.tar" "docker-daemon:$name"
+            [ "$(docker image inspect -f '{{.Architecture}}' "$name")" = "${{ matrix.platform }}" ]
           done
       - name: Create secrets
         run: |
@@ -98,14 +102,12 @@ jobs:
             echo "JWT_SECRET=$(openssl rand -hex 32)"
             echo "ENCRYPTION_KEY=$(openssl rand -base64 32)"
           } > .env
-      - run: docker compose up -d --no-build --wait --wait-timeout 120
+      - run: docker compose up -d --pull never --wait --wait-timeout 120
       - run: docker/smoke-test.sh
       - name: Check the version
-        env:
-          VERSION: ${{ needs.build.outputs.version || 'trial' }}
         run: |
           for server in admin-server api-server; do
-            [ "$(docker compose exec -T "$server" printenv YIPADA_VERSION)" = "$VERSION" ]
+            [ "$(docker compose exec -T "$server" printenv YIPADA_VERSION)" = "$YIPADA_VERSION" ]
           done
       - if: failure()
         run: docker compose logs --tail 200
@@ -123,12 +125,14 @@ jobs:
       # Lists everything, and fails on serious ones that have a fix
       - name: Scan
         run: |
+          # The volume keeps the vulnerability database, so that it's downloaded once
+          grype() { docker run --rm -v "$PWD/dist:/dist:ro" -v grype-db:/db -e GRYPE_DB_CACHE_DIR=/db "$GRYPE" "$@"; }
           failed=0
           for image in admin-server api-server frontend; do
             echo "::group::$image"
-            docker run --rm -v "$PWD/dist:/dist:ro" "$GRYPE" "oci-archive:/dist/$image.tar" --platform linux/amd64
+            grype "oci-archive:/dist/$image.tar" --platform linux/amd64
             echo "::endgroup::"
-            docker run --rm -v "$PWD/dist:/dist:ro" "$GRYPE" "oci-archive:/dist/$image.tar" --platform linux/amd64 \
+            grype "oci-archive:/dist/$image.tar" --platform linux/amd64 \
               --only-fixed --fail-on high || { echo "::error::$image has serious vulnerabilities that have a fix"; failed=1; }
           done
           exit $failed

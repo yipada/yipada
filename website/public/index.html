@@ -157,14 +157,14 @@ new-checkout<span class="state" id="state">enabled</span>
 
 <section class="band" id="run">
 <div class="in two">
-<div><h2>Start it with Docker</h2><p class="soft">You need Docker with Compose. The first build takes several minutes. Then open localhost:3000 and create the first administrator.</p><p><a href="https://docs.yipada.dev/docs/self-hosting">Self-hosting guide</a></p></div>
+<div><h2>Start it with Docker</h2><p class="soft">You need Docker with Compose. Then open localhost:3000 and create the first administrator.</p><p><a href="https://docs.yipada.dev/docs/self-hosting">Self-hosting guide</a></p></div>
 <div class="panel code">
 <div class="bar"><button class="copy" type="button" data-copy="sh">Copy</button></div>
-<pre id="sh" tabindex="0">git clone https://github.com/yipada/yipada.git
-cd yipada
-cp .env.example .env
+<pre id="sh" tabindex="0">mkdir yipada &amp;&amp; cd yipada
+curl -fO https://raw.githubusercontent.com/yipada/yipada/main/docker-compose.yml
+curl -fo .env https://raw.githubusercontent.com/yipada/yipada/main/.env.example
 <span class="c"># Set the three secrets in .env, the file explains how</span>
-docker compose up -d --build</pre>
+docker compose up -d</pre>
 </div>
 </div>
 </section>
