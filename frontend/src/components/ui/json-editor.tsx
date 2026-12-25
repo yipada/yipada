@@ -1,8 +1,10 @@
-import { useCallback, useRef, useMemo, useEffect } from 'react';
-import Editor, { type OnMount } from '@monaco-editor/react';
+import { lazy, Suspense, useCallback, useRef, useMemo, useEffect } from 'react';
+import type { OnMount } from '@monaco-editor/react';
 import type * as Monaco from 'monaco-editor';
 import { cn } from '@/lib/utils';
 import { useTheme } from '@/lib/theme-context';
+
+const Editor = lazy(() => import('./monaco-editor'));
 
 interface JsonEditorProps {
   value: string;
@@ -117,43 +119,45 @@ export function JsonEditor({
       )}
       style={{ minHeight }}
     >
-      <Editor
-        height={minHeight}
-        defaultLanguage="json"
-        value={value}
-        onChange={handleChange}
-        beforeMount={handleBeforeMount}
-        onMount={handleMount}
-        theme={monacoTheme}
-        options={{
-          readOnly: disabled,
-          minimap: { enabled: false },
-          lineNumbers: 'on',
-          scrollBeyondLastLine: false,
-          wordWrap: 'on',
-          formatOnPaste: true,
-          fontSize: 14,
-          fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
-          tabSize: 2,
-          automaticLayout: true,
-          folding: true,
-          glyphMargin: false,
-          renderLineHighlight: 'none',
-          scrollbar: {
-            vertical: 'auto',
-            horizontal: 'auto',
-            verticalScrollbarSize: 8,
-            horizontalScrollbarSize: 8,
-          },
-          overviewRulerLanes: 0,
-          hideCursorInOverviewRuler: true,
-          overviewRulerBorder: false,
-          padding: { top: 8, bottom: 8 },
-          quickSuggestions: false,
-          suggestOnTriggerCharacters: false,
-          parameterHints: { enabled: false },
-        }}
-      />
+      <Suspense fallback={null}>
+        <Editor
+          height={minHeight}
+          defaultLanguage="json"
+          value={value}
+          onChange={handleChange}
+          beforeMount={handleBeforeMount}
+          onMount={handleMount}
+          theme={monacoTheme}
+          options={{
+            readOnly: disabled,
+            minimap: { enabled: false },
+            lineNumbers: 'on',
+            scrollBeyondLastLine: false,
+            wordWrap: 'on',
+            formatOnPaste: true,
+            fontSize: 14,
+            fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+            tabSize: 2,
+            automaticLayout: true,
+            folding: true,
+            glyphMargin: false,
+            renderLineHighlight: 'none',
+            scrollbar: {
+              vertical: 'auto',
+              horizontal: 'auto',
+              verticalScrollbarSize: 8,
+              horizontalScrollbarSize: 8,
+            },
+            overviewRulerLanes: 0,
+            hideCursorInOverviewRuler: true,
+            overviewRulerBorder: false,
+            padding: { top: 8, bottom: 8 },
+            quickSuggestions: false,
+            suggestOnTriggerCharacters: false,
+            parameterHints: { enabled: false },
+          }}
+        />
+      </Suspense>
     </div>
   );
 }
