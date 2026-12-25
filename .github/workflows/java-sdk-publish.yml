@@ -1,18 +1,69 @@
 name: Publish Java SDK
 
 # Publish a GitHub release tagged sdks/java/v1.2.3
+# Started by hand, or by a pull request that changes this file, it's a trial run that publishes nothing
 on:
   release:
     types: [published]
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/java-sdk-publish.yml'
+      - '.github/actions/release-version/**'
 
 permissions:
   contents: read
 
 jobs:
-  publish:
-    name: Publish to Maven Central
-    if: startsWith(github.event.release.tag_name, 'sdks/java/v')
+  build:
+    name: Build and check
+    if: github.event_name != 'release' || startsWith(github.event.release.tag_name, 'sdks/java/v')
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+    defaults:
+      run:
+        working-directory: sdks/java
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/release-version
+        id: release
+        with:
+          prefix: sdks/java/v
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set version
+        if: steps.release.outputs.version != ''
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: mvn -B -ntp versions:set -DnewVersion="$VERSION" -DgenerateBackupPoms=false
+      # The same steps as a release, but signed with a key that only exists here, and not uploaded
+      - name: Test and build the bundle for Maven Central
+        run: |
+          gpg --batch --passphrase '' --quick-generate-key 'Trial run <trial@example.com>' ed25519 sign 1d
+          mvn -B -ntp deploy -Prelease -DskipUpload=true
+      - name: Check that the bundle is complete
+        run: |
+          files=$(unzip -Z1 target/central-publishing/central-bundle.zip)
+          echo "$files"
+          for suffix in .pom .jar -sources.jar -javadoc.jar; do
+            for extra in '' .asc .md5 .sha1; do
+              grep -qE "/yipada-sdk-[0-9]+\.[0-9]+\.[0-9]+(-[a-z]+\.[0-9]+)?${suffix//./\\.}${extra//./\\.}$" <<< "$files" ||
+                { echo "::error::The bundle has no file ending in $suffix$extra"; exit 1; }
+            done
+          done
+
+  publish:
+    name: Upload to Maven Central
+    needs: build
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment: maven-central
     defaults:
       run:
@@ -30,10 +81,11 @@ jobs:
           gpg-passphrase: MAVEN_GPG_PASSPHRASE
       - name: Set version
         env:
-          TAG: ${{ github.event.release.tag_name }}
-        run: mvn -B -ntp versions:set -DnewVersion="${TAG#sdks/java/v}" -DgenerateBackupPoms=false
-      - name: Test and publish
-        run: mvn -B -ntp deploy -Prelease
+          VERSION: ${{ needs.build.outputs.version }}
+        run: mvn -B -ntp versions:set -DnewVersion="$VERSION" -DgenerateBackupPoms=false
+      # Maven Central checks the upload, then waits for a maintainer to publish it on central.sonatype.com
+      - name: Upload
+        run: mvn -B -ntp deploy -Prelease -DskipTests
         env:
           MAVEN_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
           MAVEN_PASSWORD: ${{ secrets.MAVEN_CENTRAL_TOKEN }}

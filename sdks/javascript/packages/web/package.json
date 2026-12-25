@@ -1,6 +1,6 @@
 {
   "name": "@yipada/web-provider",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "Yipada OpenFeature web provider with real-time SSE support",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",

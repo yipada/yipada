@@ -1,0 +1,40 @@
+name: Release version
+description: >-
+  Reads the version from a release tag such as sdks/python/v1.2.3, and stops if the tag is malformed or its commit
+  isn't on main. Outside a release (a trial run), the version is empty. Needs a checkout with fetch-depth 0.
+
+inputs:
+  prefix:
+    description: What the tag has before the version, such as sdks/python/v
+    required: true
+
+outputs:
+  version:
+    description: The version without the prefix, empty in a trial run
+    value: ${{ steps.version.outputs.version }}
+
+runs:
+  using: composite
+  steps:
+    - id: version
+      shell: bash
+      env:
+        PREFIX: ${{ inputs.prefix }}
+        TAG: ${{ github.event.release.tag_name }}
+      run: |
+        if [ "$GITHUB_EVENT_NAME" != release ]; then
+          echo "Trial run: nothing is published"
+          exit 0
+        fi
+        version="${TAG#"$PREFIX"}"
+        # All four registries accept these forms
+        if [ "$PREFIX$version" != "$TAG" ] || ! [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(alpha|beta|rc)\.(0|[1-9][0-9]*))?$ ]]; then
+          echo "::error::'$TAG' is not a valid release tag. Use ${PREFIX}1.2.3 or ${PREFIX}1.2.3-rc.1"
+          exit 1
+        fi
+        git fetch --quiet origin main
+        if ! git merge-base --is-ancestor HEAD FETCH_HEAD; then
+          echo "::error::The commit of '$TAG' is not on main"
+          exit 1
+        fi
+        echo "version=$version" >> "$GITHUB_OUTPUT"
