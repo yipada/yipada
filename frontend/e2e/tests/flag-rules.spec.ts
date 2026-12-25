@@ -138,18 +138,19 @@ test.describe('Flag Rules', () => {
     await editor.click();
     // The test browser reports Windows on every system, so the editor expects Control
     await page.keyboard.press('Control+A');
-    // The editor adds the closing quote and bracket itself
-    await page.keyboard.type('{"size');
-    await page.keyboard.press('ArrowRight');
-    await page.keyboard.type(':42');
+    await page.keyboard.type('{"color":"green"}');
 
     // Leaving the field formats the value, which needs the JSON worker
     await page.getByRole('heading', { name: 'JSON Test' }).click();
-    await expect(editor.locator('.view-line')).toHaveCount(3);
+    await expect(editor.locator('.view-line')).toHaveText([
+      '{',
+      /"color":\s"green"/,
+      '}',
+    ]);
 
     await rulesPage.clickSave();
     await page.reload();
-    await expect(page.locator('.monaco-editor').last()).toContainText('42');
+    await expect(page.locator('.monaco-editor').last()).toContainText('green');
     expect(external).toEqual([]);
   });
 });
