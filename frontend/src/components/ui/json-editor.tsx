@@ -135,6 +135,8 @@ export function JsonEditor({
             scrollBeyondLastLine: false,
             wordWrap: 'on',
             formatOnPaste: true,
+            // Typing over a selected value replaces it, instead of wrapping it in the typed bracket or quote
+            autoSurround: 'never',
             fontSize: 14,
             fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
             tabSize: 2,
