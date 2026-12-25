@@ -93,6 +93,7 @@ if enabled {
 <dependency>
     <groupId>dev.yipada</groupId>
     <artifactId>yipada-sdk</artifactId>
+    <version>0.1.0</version>
 </dependency>`,
       initialize: `import dev.yipada.YipadaProvider;
 import dev.openfeature.sdk.OpenFeatureAPI;

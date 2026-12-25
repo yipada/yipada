@@ -1,40 +1,90 @@
 name: Publish JavaScript SDK
 
 # Publish a GitHub release tagged sdks/javascript/v1.2.3
+# Started by hand, or by a pull request that changes this file, it's a trial run that publishes nothing
 on:
   release:
     types: [published]
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/javascript-sdk-publish.yml'
+      - '.github/actions/release-version/**'
 
 permissions:
   contents: read
-  id-token: write # npm provenance and trusted publishing
 
 jobs:
-  publish:
-    name: Publish to npm
-    if: startsWith(github.event.release.tag_name, 'sdks/javascript/v')
+  build:
+    name: Build and check
+    if: github.event_name != 'release' || startsWith(github.event.release.tag_name, 'sdks/javascript/v')
     runs-on: ubuntu-latest
-    environment: npm
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: sdks/javascript
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/release-version
+        id: release
+        with:
+          prefix: sdks/javascript/v
       - uses: actions/setup-node@v7
         with:
-          node-version: 'lts/*'
-          registry-url: 'https://registry.npmjs.org'
+          node-version: '24'
       - run: npm ci
       # Set before the build, because the version is compiled into the packages
       - name: Set version
+        if: steps.release.outputs.version != ''
         env:
-          TAG: ${{ github.event.release.tag_name }}
-        run: npm version "${TAG#sdks/javascript/v}" --no-git-tag-version --workspace packages/web --workspace packages/server
+          VERSION: ${{ steps.release.outputs.version }}
+        run: npm version "$VERSION" --allow-same-version --no-git-tag-version --workspace packages/web --workspace packages/server
       - run: npm run build
       - run: npm run typecheck
       - run: npm test
-      - name: Publish
+      - name: Pack
         run: |
-          TAG=latest
-          case "$(node -p "require('./packages/web/package.json').version")" in *-*) TAG=next ;; esac
-          npm publish --access public --provenance --tag "$TAG" --workspace packages/web --workspace packages/server
+          mkdir dist
+          npm pack --pack-destination dist --workspace packages/web --workspace packages/server
+      - name: Install the built packages in an empty project
+        run: |
+          mkdir "$RUNNER_TEMP/empty" && cp dist/*.tgz "$RUNNER_TEMP/empty" && cd "$RUNNER_TEMP/empty"
+          npm init -y > /dev/null
+          npm install ./*.tgz @openfeature/web-sdk @openfeature/server-sdk
+          node -e "require('@yipada/web-provider').YipadaWebProvider.name; require('@yipada/server-provider').YipadaServerProvider.name"
+          node --input-type=module -e "import { YipadaWebProvider } from '@yipada/web-provider'; import { YipadaServerProvider } from '@yipada/server-provider';"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: javascript-sdk
+          path: sdks/javascript/dist
+          if-no-files-found: error
+
+  publish:
+    name: Publish to npm
+    needs: build
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: npm
+    permissions:
+      id-token: write # npm trusted publishing, which also adds the provenance
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: javascript-sdk
+          path: dist
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+      - name: Publish
+        env:
+          RELEASE: ${{ github.event.release.tag_name }}
+        run: |
+          tag=latest
+          case "$RELEASE" in *-*) tag=next ;; esac
+          for package in ./dist/*.tgz; do
+            npm publish "$package" --access public --tag "$tag"
+          done

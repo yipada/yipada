@@ -1,35 +1,71 @@
 name: Publish Python SDK
 
 # Publish a GitHub release tagged sdks/python/v1.2.3
+# Started by hand, or by a pull request that changes this file, it's a trial run that publishes nothing
 on:
   release:
     types: [published]
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/python-sdk-publish.yml'
+      - '.github/actions/release-version/**'
 
 permissions:
   contents: read
-  id-token: write # PyPI trusted publishing
 
 jobs:
-  publish:
-    name: Publish to PyPI
-    if: startsWith(github.event.release.tag_name, 'sdks/python/v')
+  build:
+    name: Build and check
+    if: github.event_name != 'release' || startsWith(github.event.release.tag_name, 'sdks/python/v')
     runs-on: ubuntu-latest
-    environment: pypi
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: sdks/python
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/release-version
+        id: release
+        with:
+          prefix: sdks/python/v
       - uses: actions/setup-python@v6
         with:
           python-version: '3.14'
       - name: Set version
+        if: steps.release.outputs.version != ''
         env:
-          TAG: ${{ github.event.release.tag_name }}
-        run: sed -i "s/^version = \".*\"/version = \"${TAG#sdks/python/v}\"/" pyproject.toml
-      - run: pip install build -e ".[dev]"
+          VERSION: ${{ steps.release.outputs.version }}
+        run: sed -i "s/^version = \".*\"/version = \"$VERSION\"/" pyproject.toml
+      - run: pip install build twine -e ".[dev]"
       - run: pytest
       - run: python -m build
-      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+      - run: twine check --strict dist/*
+      - name: Install the built package in an empty environment
+        run: |
+          python -m venv "$RUNNER_TEMP/empty"
+          "$RUNNER_TEMP/empty/bin/pip" install dist/*.whl
+          cd "$RUNNER_TEMP" && empty/bin/python -c "from yipada import YipadaProvider"
+      - uses: actions/upload-artifact@v7
         with:
-          packages-dir: sdks/python/dist
+          name: python-sdk
+          path: sdks/python/dist
+          if-no-files-found: error
+
+  publish:
+    name: Publish to PyPI
+    needs: build
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: pypi
+    permissions:
+      id-token: write # PyPI trusted publishing
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: python-sdk
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
