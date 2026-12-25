@@ -13,7 +13,7 @@ No limits, no paid tier. Single sign-on, roles, audit log, unlimited projects an
 
 ## Status
 
-There is no release yet. You can run Yipada from source with the quick start below. The SDKs are not on npm, PyPI or Maven Central yet, and the APIs can change before version 1.0.
+The [JavaScript, Python, Java and Go SDKs](https://docs.yipada.dev/docs/sdks) are released. The server has no release yet, so you build it from source with the quick start below. The APIs can change before version 1.0.
 
 ## Features
 
