@@ -104,6 +104,6 @@ This is automatically run during `npm run build`.
 
 ## Deployment
 
-`docs.yipada.dev` is deployed by Cloudflare Workers Builds (root directory `docs`, build command `npm ci && npm run build`, deploy command `npx wrangler deploy`, build variable `NODE_VERSION=24`). The configuration is in `wrangler.jsonc`.
+`docs.yipada.dev` is deployed by Cloudflare Workers Builds (root directory `docs`, build command `npm run build`, since Cloudflare installs the packages itself, deploy command `npx wrangler deploy`, build variable `NODE_VERSION=24`). The configuration is in `wrangler.jsonc`.
 
 The docs site is a static export (`output: 'export'`, written to `out/`). Serve the `out/` directory with any static host. Redirects live in `public/_redirects` and response headers in `public/_headers`; translate them to your host's format if needed. Search uses a static index (`/api/search`) that is queried in the browser.
