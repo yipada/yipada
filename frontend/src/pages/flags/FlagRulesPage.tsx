@@ -28,6 +28,7 @@ import { ApiError } from '@/api/client';
 import type { FeatureFlag, Environment, FlagRules, FlagRulesVersion, MatchRule, MatchCondition, MatchType, Segment } from '@/api/types';
 import { getDefaultValueForType } from '@/lib/flag-defaults';
 import { Plus, Trash2, Save, ArrowLeft, Pencil, X, Percent, Flag, Goal, GripVertical, Copy, Check, History, RotateCcw, ChevronRight, ChevronDown, Info, ArrowDown } from 'lucide-react';
+import { copyText } from '@/lib/copy-text';
 import { cn } from '@/lib/utils';
 import { formatRelativeTime, formatDateTime } from '@/lib/date';
 import {
@@ -804,7 +805,10 @@ export function FlagRulesPage() {
 
   const handleCopyKey = async () => {
     if (!flag) return;
-    await navigator.clipboard.writeText(flag.data.key);
+    if (!await copyText(flag.data.key)) {
+      toast({ title: 'Could not copy', description: 'Select the flag key and copy it by hand.', variant: 'destructive' });
+      return;
+    }
     setCopiedKey(true);
     toast({ title: 'Copied to clipboard', variant: 'success' });
     setTimeout(() => { setCopiedKey(false); }, 2000);

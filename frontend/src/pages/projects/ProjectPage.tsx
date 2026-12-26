@@ -45,6 +45,7 @@ import { ProjectWebhooksCard } from '@/components/projects/ProjectWebhooksCard';
 import { ProjectWebhookCreateDialog } from '@/components/projects/ProjectWebhookCreateDialog';
 import { Plus, Flag, Layers, Users, History, Trash2, Blocks, Settings, GripVertical, Pencil, Copy, Check, RefreshCw, ChevronRight, ChevronDown, ChevronLeft, Eye, EyeOff, Goal, Percent, Search, RotateCcw, Key } from 'lucide-react';
 import { InfoTooltip } from '@/components/ui/info-tooltip';
+import { copyText } from '@/lib/copy-text';
 import { cn } from '@/lib/utils';
 import { NavMark } from '@/components/layout/NavMark';
 import { nameToKey, sanitizeKey, keyPlaceholder, FLAG_KEY_STYLES } from '@/lib/key-styles';
@@ -404,9 +405,20 @@ export function ProjectPage() {
   const isSlackEditPage = /\/integrations\/slack\/\d+\/edit$/.test(location.pathname);
   const parsedSlackId = slackId != null ? Number(slackId) : undefined;
 
+  const handleCopyApiKey = async (apiKey: string) => {
+    if (await copyText(apiKey)) {
+      toast({ title: 'Copied', description: 'API key copied to clipboard', variant: 'success' });
+    } else {
+      toast({ title: 'Could not copy', description: 'Show the API key, select it and copy it by hand.', variant: 'destructive' });
+    }
+  };
+
   const handleCopyFlagKey = async (key: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    await navigator.clipboard.writeText(key);
+    if (!await copyText(key)) {
+      toast({ title: 'Could not copy', description: 'Select the flag key and copy it by hand.', variant: 'destructive' });
+      return;
+    }
     setCopiedFlagKey(key);
     toast({ title: 'Copied to clipboard', variant: 'success' });
     setTimeout(() => { setCopiedFlagKey(null); }, 2000);
@@ -1740,10 +1752,7 @@ export function ProjectPage() {
                                       variant="outline"
                                       size="icon"
                                       className="shrink-0"
-                                      onClick={() => {
-                                        void navigator.clipboard.writeText(newlyRotatedToken.newToken);
-                                        toast({ title: 'Copied', description: 'New API key copied to clipboard', variant: 'success' });
-                                      }}
+                                      onClick={() => { void handleCopyApiKey(newlyRotatedToken.newToken); }}
                                       title="Copy token"
                                     >
                                       <Copy className="w-4 h-4" />
@@ -1769,10 +1778,7 @@ export function ProjectPage() {
                                 {isTokenVisible ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                               </button>
                               <button
-                                onClick={() => {
-                                  void navigator.clipboard.writeText(apiKeyStatus.token);
-                                  toast({ title: 'Copied', description: 'API key copied to clipboard', variant: 'success' });
-                                }}
+                                onClick={() => { void handleCopyApiKey(apiKeyStatus.token); }}
                                 className="p-1 hover:bg-muted rounded text-muted-foreground hover:text-foreground shrink-0"
                                 title="Copy token"
                               >

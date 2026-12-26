@@ -3,86 +3,43 @@ title: Audit Logs
 description: Track who changed what and when
 ---
 
-import { Callout } from 'fumadocs-ui/components/callout';
+Every project has an audit log of the changes to its flags, rules and configuration: who did what, when, and the values before and after.
 
-Yipada logs all changes to flags, rules, and configuration. See who did what, when, and what changed.
+## What's logged
 
-## What's Logged
-
-Every significant action creates an audit log entry. Logged entity types:
-
-| Entity Type | Example Actions |
-|-------------|-----------------|
+| Entity type | Logged changes |
+|-------------|----------------|
 | Flag | Created, updated, deleted |
-| FlagRules | Flag enabled/disabled, targeting rules changed, rollout updated |
+| FlagRules | Turned on or off, targeting rules or rollout changed, rolled back to an earlier version |
 | Environment | Created, updated, deleted |
 | Segment | Created, updated, deleted |
-| ApiKey | Created (auto-created with environment), rotated, rotation aborted, rotation completed |
-| Project | Created, updated, deleted |
-| Organization | Updated |
+| ApiKey | Created with its environment, rotated, rotation aborted or completed |
+| Project | Created, updated |
 
-Each entry captures before and after values, so you can see exactly what changed.
+Changes to webhooks, Slack integrations, groups and members are not logged.
 
-## Viewing Audit Logs
+Changes to organizations, deleted projects and deleted users are recorded in the `audit_log` table in PostgreSQL, but the dashboard doesn't show them.
 
-Navigate to **Project** > **Audit Log** to see all changes for a project.
+## Viewing the audit log
 
-Each entry shows:
+Open a project and go to **Audit Log**. The newest changes are at the top, and older ones load as you scroll. Each entry shows when the change happened, who made it, the action (Create, Update or Delete), the entity type and what was changed.
 
-- **Timestamp** - When the change happened
-- **User** - Who made the change
-- **Action** - Create, Update, or Delete
-- **Entity type** - Flag, FlagRules, Environment, Segment, ApiKey, Project, or Organization
-- **Before/After values** - The state before and after the change
+Click an entry to see the values before and after the change.
 
-## Filtering
+You see the audit log if one of your [groups](/docs/teams-and-permissions/groups) has the **View Audit Log** permission for the project.
 
-Filter audit logs by:
+## Filtering and exporting
 
-- **Date range** - Last 24 hours, 7 days, 30 days, or custom
-- **User** - See all changes by a specific user
-- **Flag** - See all changes to a specific flag
-- **Action type** - Only show flag toggles, rule changes, etc.
+The dashboard shows all changes in one list, without filters or an export. To find or export specific changes, query the `audit_log` table. This lists the last 100 changes to flags and their rules:
 
-## Entry Details
-
-Click on an audit log entry to see full details:
-
-```json
-{
-  "id": 123,
-  "timestamp": "2024-01-15T10:30:42Z",
-  "user": {
-    "firstName": "Alice",
-    "lastName": "Smith",
-    "email": "alice@company.com"
-  },
-  "action": "Update",
-  "entityType": "FlagRules",
-  "entityId": 789,
-  "beforeValue": "{\"enabled\": false}",
-  "afterValue": "{\"enabled\": true}"
-}
+```bash
+docker compose exec -T postgres psql -U yipada -d yipada --csv -c "
+  select a.timestamp, u.email, a.action, a.entity_type, a.entity_id, a.before_value, a.after_value
+  from audit_log a left join users u on u.id = a.user_id
+  where a.entity_type in ('Flag', 'FlagRules')
+  order by a.timestamp desc limit 100"
 ```
-
-The `beforeValue` and `afterValue` fields contain JSON-encoded snapshots showing the state before and after the change.
-
-## Use Cases
-
-**Debugging.** Something changed and broke production? Check the audit log to see what was modified and by whom.
-
-**Compliance.** Need to demonstrate who has access to production flag changes? Export audit logs for compliance reports.
-
-**Accountability.** Know who enabled that flag at 2am on Saturday.
 
 ## Retention
 
-Audit logs are kept until you delete them. Yipada does not expire entries automatically, so retention is up to you. If you need to trim the table, run your own scheduled job against the `audit_log` table in PostgreSQL.
-
-## Best Practices
-
-**Check before major changes.** Before enabling a flag in production, review recent changes to understand current state.
-
-**Set up alerts.** Use the API to monitor for unexpected changes and alert your team.
-
-**Regular reviews.** Periodically review audit logs to ensure access patterns are appropriate.
+Entries don't expire. They are deleted together with their project or organization. If you need to trim the table, run your own scheduled job against `audit_log`.

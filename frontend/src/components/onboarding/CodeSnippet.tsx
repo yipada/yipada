@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { copyText } from '@/lib/copy-text';
 import { cn } from '@/lib/utils';
 import { Check, Copy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -108,13 +109,9 @@ export function CodeSnippet({ code, language, title, className }: CodeSnippetPro
   }, [code, normalizedLanguage]);
 
   const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Clipboard API not available
-    }
+    if (!await copyText(code)) return;
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   return (
