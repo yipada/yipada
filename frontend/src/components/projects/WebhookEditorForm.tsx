@@ -29,6 +29,7 @@ import {
   parseHeadersInput,
   parsePositiveInt,
 } from './webhook-utils';
+import { copyText } from '@/lib/copy-text';
 import { formatCountdown, formatDateTime } from '@/lib/date';
 
 export interface SigningSecretState {
@@ -207,7 +208,7 @@ export function WebhookEditorForm({
 
   const handleCopySecret = async () => {
     if (!signingSecret) return;
-    await navigator.clipboard.writeText(signingSecret);
+    if (!await copyText(signingSecret)) return;
     setSecretCopied(true);
     setTimeout(() => setSecretCopied(false), 1500);
   };
