@@ -5148,6 +5148,13 @@ paths:
       responses:
         '200':
           description: ''
+          headers:
+            Set-Cookie:
+              required: false
+              schema:
+                type: array
+                items:
+                  type: string
           content:
             application/json:
               schema:
@@ -5279,6 +5286,11 @@ paths:
       - name: state
         in: query
         required: true
+        schema:
+          type: string
+      - name: slack_binding
+        in: cookie
+        required: false
         schema:
           type: string
       responses:

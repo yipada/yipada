@@ -3,6 +3,7 @@ package yipada.admin.http.endpoints
 import io.circe.Codec
 import io.circe.generic.semiauto.deriveCodec
 import sttp.model.StatusCode
+import sttp.model.headers.CookieValueWithMeta
 import sttp.tapir.*
 import sttp.tapir.generic.auto.*
 import sttp.tapir.json.circe.*
@@ -15,6 +16,9 @@ import yipada.core.model.{EnvId, OrgId, ProjectId}
 import java.time.Instant
 
 object SlackEndpoints {
+
+  /** Short-lived httpOnly cookie binding the install state to the browser that started the flow. */
+  val bindingCookieName = "slack_binding"
 
   case class UpdateSlackIntegrationRequest(
       name: String,
@@ -74,18 +78,21 @@ object SlackEndpoints {
       .summary("Get Slack integration")
       .description("Get a Slack incoming webhook destination by ID")
 
-  val installSlackIntegration: Endpoint[String, (OrgId, ProjectId), ErrorResponse, SlackInstallUrlResponse, Any] =
+  val installSlackIntegration
+      : Endpoint[String, (OrgId, ProjectId), ErrorResponse, (SlackInstallUrlResponse, CookieValueWithMeta), Any] =
     slackBase.post
       .in("install")
       .out(jsonBody[SlackInstallUrlResponse])
+      .out(setCookie(bindingCookieName))
       .summary("Get Slack OAuth install URL")
       .description("Returns a Slack OAuth authorization URL to initiate the Add to Slack flow")
 
-  val slackOAuthCallback: Endpoint[Unit, (String, String), ErrorResponse, (StatusCode, String), Any] =
+  val slackOAuthCallback: Endpoint[Unit, (String, String, Option[String]), ErrorResponse, (StatusCode, String), Any] =
     endpoint.get
       .in("api" / "v1" / "slack" / "oauth" / "callback")
       .in(query[String]("code"))
       .in(query[String]("state"))
+      .in(cookie[Option[String]](bindingCookieName))
       .out(statusCode)
       .out(header[String]("Location"))
       .errorOut(errorOutput)

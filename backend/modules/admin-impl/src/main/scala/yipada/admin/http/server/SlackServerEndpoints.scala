@@ -9,6 +9,7 @@ import io.circe.syntax.*
 import org.typelevel.doobie.ConnectionIO
 import org.typelevel.log4cats.Logger
 import sttp.model.StatusCode
+import sttp.model.headers.CookieValueWithMeta
 import sttp.tapir.server.ServerEndpoint
 import yipada.admin.auth.{Action, AuthenticatedUser, OAuthStateService, SlackOAuthService}
 import yipada.admin.db.{
@@ -47,6 +48,7 @@ class SlackServerEndpoints[F[_]: Async: UUIDGen: Logger](
     slackOAuthService: Option[SlackOAuthService[F]],
     oauthStateService: OAuthStateService[F],
     frontendUrl: String,
+    bindingCookie: String => CookieValueWithMeta,
 ) {
 
   private val logger = Logger[F]
@@ -103,8 +105,8 @@ class SlackServerEndpoints[F[_]: Async: UUIDGen: Logger](
                 "project_id" -> projectId.value.toString,
                 "user_id"    -> user.id.value.toString,
               )
-              oauthStateService.generateState(payload).map { state =>
-                Right(SlackInstallUrlResponse(service.generateAuthUrl(state)))
+              oauthStateService.generateBoundState(payload).map { case (state, binding) =>
+                Right((SlackInstallUrlResponse(service.generateAuthUrl(state)), bindingCookie(binding)))
               }
           }
         }
@@ -112,9 +114,9 @@ class SlackServerEndpoints[F[_]: Async: UUIDGen: Logger](
 
   val slackOAuthCallback: Option[ServerEndpoint[Any, F]] =
     slackOAuthService.map { service =>
-      SlackEndpoints.slackOAuthCallback.serverLogic { case (code, state) =>
+      SlackEndpoints.slackOAuthCallback.serverLogic { case (code, state, binding) =>
         (for {
-          payloadOpt <- oauthStateService.validateStateWithPayload(state)
+          payloadOpt <- oauthStateService.validateBoundState(state, binding)
           payload    <- payloadOpt match {
             case Some(p) => Async[F].pure(p)
             case None    => Async[F].raiseError[Map[String, String]](new Exception("Invalid or expired state"))

@@ -6,6 +6,7 @@ import org.http4s.client.Client
 import org.http4s.{HttpRoutes, ResponseCookie, SameSite}
 import org.typelevel.doobie.ConnectionIO
 import org.typelevel.log4cats.Logger
+import sttp.model.headers.{Cookie, CookieValueWithMeta}
 import sttp.tapir.server.http4s.{Http4sServerInterpreter, Http4sServerOptions}
 import yipada.admin.auth.*
 import yipada.admin.db.psql.*
@@ -295,6 +296,16 @@ object AdminRouteBuilder {
       slackOAuthServiceOpt,
       oauthStateService,
       cfg.slack.map(_.frontendUrl).getOrElse(cfg.email.frontendUrl),
+      bindingValue =>
+        CookieValueWithMeta.unsafeApply(
+          value = bindingValue,
+          maxAge = Some(5.minutes.toSeconds),
+          domain = refreshTokenConfig.cookieDomain,
+          path = Some("/api/v1/slack/oauth"),
+          secure = refreshTokenConfig.secure,
+          httpOnly = true,
+          sameSite = Some(Cookie.SameSite.Lax),
+        ),
     ).all
 
     val featureFlagEndpoints = new FeatureFlagServerEndpoints[IO](
