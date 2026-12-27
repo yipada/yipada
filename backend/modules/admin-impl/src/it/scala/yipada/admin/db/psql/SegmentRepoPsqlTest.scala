@@ -106,6 +106,28 @@ class SegmentRepoPsqlTest extends RepoTest {
     }
   }
 
+  it should "return false when the segment to update is not in the project" in {
+    val changed = segment1.copy(name = "Changed", rules = Seq.empty)
+
+    val test = for {
+      org    <- orgRepo.insert(org1).orError
+      proj   <- projRepo.insert(org, project1).orRepoError
+      siblingProj  <- projRepo.insert(org, project2).orRepoError
+      otherOrg  <- orgRepo.insert(org2).orError
+      otherOrgProj <- projRepo.insert(otherOrg, project1).orRepoError
+      id           <- repo.insert(org, proj, segment1).orError
+      inOtherOrg   <- repo.update(otherOrg, otherOrgProj, id, changed)
+      inSibling    <- repo.update(org, siblingProj, id, changed)
+      segment      <- repo.getById(org, proj, id)
+    } yield (inOtherOrg, inSibling, segment)
+
+    test.transact(transactor).asserting { case (inOtherOrg, inSibling, segment) =>
+      inOtherOrg shouldBe Right(false)
+      inSibling shouldBe Right(false)
+      segment.value.data shouldBe segment1
+    }
+  }
+
   it should "delete a segment" in {
     val test = for {
       ids     <- setupProject

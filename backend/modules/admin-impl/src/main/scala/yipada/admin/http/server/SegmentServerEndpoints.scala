@@ -139,7 +139,7 @@ class SegmentServerEndpoints[F[_]: Async: UUIDGen](
                   before <- repo.getById(orgId, projectId, segmentId)
                   result <- repo.update(orgId, projectId, segmentId, segmentData)
                   _      <- result match {
-                    case Right(_) =>
+                    case Right(true) =>
                       for {
                         names <- resolveNames(orgId, projectId)
                         (orgName, projectName) = names
@@ -174,13 +174,14 @@ class SegmentServerEndpoints[F[_]: Async: UUIDGen](
                           ),
                         )
                       } yield ()
-                    case Left(_) => ().pure[ConnectionIO]
+                    case _ => ().pure[ConnectionIO]
                   }
                 } yield result
               }
             } yield result match {
-              case Right(_) => Right(())
-              case Left(_)  => Left(ErrorResponse(s"Segment with name '${segmentData.name}' already exists"))
+              case Right(true)  => Right(())
+              case Right(false) => Left(ErrorResponse("Segment not found"))
+              case Left(_)      => Left(ErrorResponse(s"Segment with name '${segmentData.name}' already exists"))
             }
         }
       }

@@ -1,6 +1,7 @@
 package yipada.admin.db.psql
 
 import cats.effect.Clock
+import cats.syntax.applicative.*
 import cats.syntax.apply.*
 import cats.syntax.functor.*
 import cats.syntax.traverse.*
@@ -66,20 +67,20 @@ class SegmentRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
       projectId: ProjectId,
       id: SegmentId,
       data: SegmentData,
-  ): ConnectionIO[Either[String, SegmentId]] =
+  ): ConnectionIO[Either[String, Boolean]] =
     clock.realTimeInstant.flatMap { ts =>
-      (sql"""UPDATE segments s
+      sql"""UPDATE segments s
             |SET name = ${data.name}, description = ${data.description}, updated_at = $ts
             |FROM projects p
             |WHERE s.id = $id
             |  AND s.project_id = $projectId
             |  AND s.project_id = p.id
             |  AND p.organization_id = $orgId
-      """.stripMargin.update.run *>
-        deleteRules(id) *>
-        insertRules(id, data.rules))
-        .map(_ => id)
-        .attemptSql
+      """.stripMargin.update.run.flatMap {
+        // Only replace the rules when the segment was updated
+        case 0 => false.pure[ConnectionIO]
+        case _ => (deleteRules(id) *> insertRules(id, data.rules)).as(true)
+      }.attemptSql
         .map(_.left.map(_.toString))
     }
 
