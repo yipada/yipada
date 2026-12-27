@@ -41,5 +41,17 @@ jobs:
           COMPOSE_FILE="$COMPOSE_FILE:docker/compose.ci.yml" docker compose build
       - run: docker compose up -d --no-build --wait --wait-timeout 120
       - run: docker/smoke-test.sh
+      - name: Sign in with the single sign-on example
+        env:
+          COMPOSE_FILE: examples/oidc-keycloak/compose.yml
+          YIPADA_VERSION: ci # only exists here, so that the example can't use a published image
+        run: |
+          for name in admin-server api-server frontend; do
+            docker tag "yipada-$name" "ghcr.io/yipada/yipada-$name:$YIPADA_VERSION"
+          done
+          docker compose up -d --wait --wait-timeout 120
+          examples/oidc-keycloak/test.sh
       - if: failure()
-        run: docker compose logs --tail 200
+        run: |
+          docker compose logs --tail 200
+          docker compose -f examples/oidc-keycloak/compose.yml logs --tail 200

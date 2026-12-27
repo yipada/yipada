@@ -1,4 +1,4 @@
 {
   "title": "Self-Hosting",
-  "pages": ["index", "configuration"]
+  "pages": ["index", "configuration", "single-sign-on"]
 }

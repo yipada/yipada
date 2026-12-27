@@ -1,0 +1,49 @@
+# Added to the docker-compose.yml in the root of the repository by compose.yml
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4
+    command: start-dev --import-realm
+    environment:
+      # The address in the browser and in Yipada's OIDC_ISSUER_URL. They have to be the same.
+      KC_HOSTNAME: http://keycloak.localhost:8180
+      KC_HTTP_PORT: 8180
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    volumes:
+      - ./realm.json:/opt/keycloak/data/import/realm.json:ro
+    ports:
+      - "127.0.0.1:8180:8180"
+    networks:
+      default:
+        # Browsers find *.localhost on your own computer. This makes the same address work for Yipada's containers.
+        aliases:
+          - keycloak.localhost
+    healthcheck:
+      # The image has no curl or wget
+      test:
+        - CMD
+        - bash
+        - -c
+        - exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\r\n\r\n' >&3 && grep -q '"UP"' <&3
+      interval: 5s
+      start_period: 2m
+
+  # The same settings go in .env in a normal installation
+  admin-server:
+    environment:
+      AUTH_MODE: oidc
+      OIDC_ISSUER_URL: http://keycloak.localhost:8180/realms/example
+      OIDC_CLIENT_ID: yipada
+      OIDC_CLIENT_SECRET: example-client-secret
+      # Becomes a system administrator when signing in
+      OIDC_ADMIN_EMAILS: alice@example.com
+      # Where everyone else ends up the first time they sign in. Alice creates both.
+      OIDC_DEFAULT_ORG: Example
+      OIDC_DEFAULT_GROUP: Developers
+
+  # Makes "docker compose up -d" return when you can sign in
+  frontend:
+    depends_on:
+      keycloak:
+        condition: service_healthy

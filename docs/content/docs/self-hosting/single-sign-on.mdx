@@ -1,0 +1,108 @@
+---
+title: Single Sign-On
+description: Let everyone sign in through your identity provider with OpenID Connect
+---
+
+import { Callout } from 'fumadocs-ui/components/callout';
+
+Yipada can use any OpenID Connect provider, such as Keycloak, Authentik, Entra ID, Okta or Google Workspace. It's set for the whole instance: when it's on, everyone signs in through your provider, and signing in with a password is turned off.
+
+## Try it with Keycloak
+
+The repository has a [complete example](https://github.com/yipada/yipada/tree/main/examples/oidc-keycloak) that runs on your own computer, with Keycloak already set up and two users to sign in as:
+
+```bash
+git clone https://github.com/yipada/yipada.git
+cd yipada/examples/oidc-keycloak
+docker compose up -d
+```
+
+## Set it up
+
+### 1. Register Yipada at your provider
+
+Create a confidential client, which some providers call a web application. It has to use the authorization code flow, and sign ID tokens with RS256, which is the usual default. Set the redirect address to:
+
+```
+https://<your-yipada-host>/api/v1/auth/oidc/callback
+```
+
+Your provider gives you a client ID and a client secret.
+
+### 2. Add the settings
+
+With Docker Compose, add these to `.env`:
+
+```bash
+AUTH_MODE=oidc
+OIDC_ISSUER_URL=https://idp.example.com/realms/main
+OIDC_CLIENT_ID=yipada
+OIDC_CLIENT_SECRET=...
+# Your own email address, so that you become an administrator
+OIDC_ADMIN_EMAILS=you@example.com
+```
+
+`YIPADA_URL` has to be the address that people use, because the redirect address is made from it. Then run `docker compose up -d`.
+
+### 3. Sign in
+
+Open Yipada, choose **Sign in with SSO** and create your organization.
+
+<Callout type="warn">
+Everyone who can sign in to this client at your provider can sign in to Yipada. Someone who isn't in an organization yet can create one of their own, but can't see yours. To decide who gets in at all, limit who can use the client at your provider.
+</Callout>
+
+## Give people access
+
+Users are created in Yipada the first time they sign in. There are two ways to give them access to your organization:
+
+- **Everyone gets the same start:** set `OIDC_DEFAULT_ORG` and `OIDC_DEFAULT_GROUP`. New users join that organization and [group](/docs/teams-and-permissions/groups), and the group's permissions decide what they can do. Create both before people sign in, because this only happens the first time.
+- **Invite people:** [invite them](/docs/teams-and-permissions/invitations) with the email address they have at your provider. The invitation is accepted when they sign in.
+
+Yipada doesn't read groups or roles from your provider.
+
+## Verified email addresses
+
+Yipada only trusts an email address if the provider says it's verified, with `email_verified` in the ID token. Otherwise:
+
+- `OIDC_ADMIN_EMAILS` has no effect for that user.
+- Invitations aren't accepted automatically. The user has to open the invitation link.
+- The user has to confirm the address through a link from Yipada before they can use the dashboard. It's sent by [email](/docs/self-hosting/configuration#email), or written to the `admin-server` log if email isn't set up.
+
+Entra ID doesn't send `email_verified`. Authentik says that addresses aren't verified by default since version 2025.10, and its documentation shows [how to change that](https://docs.goauthentik.io/add-secure-apps/providers/oauth2/verify-email-address/).
+
+## Settings
+
+These are for the admin server:
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `OIDC_ISSUER_URL` | required | Issuer URL of your provider, for example `https://idp.example.com/realms/main`. It has to match the `issuer` in the provider's configuration exactly, including a slash at the end |
+| `OIDC_CLIENT_ID` | required | Client id registered at the provider |
+| `OIDC_CLIENT_SECRET` | required | Client secret registered at the provider |
+| `OIDC_REDIRECT_URL` | required | Public URL of the admin server's callback: `https://<api-host>/api/v1/auth/oidc/callback`. With Docker Compose, this is set from `YIPADA_URL` |
+| `OIDC_SCOPES` | `openid email profile` | Scopes to request |
+| `OIDC_ADMIN_EMAILS` | unset | Comma separated emails that become system admins when they sign in. This is how you get the first administrator in. The provider must report the email as verified |
+| `OIDC_DEFAULT_ORG` | unset | Name of an existing organization that new users join on their first sign-in |
+| `OIDC_DEFAULT_GROUP` | unset | Name of a group in that organization new users are added to. The group's permissions decide what they can do |
+
+## Removing access
+
+Yipada does not ask your identity provider whether a user is still active once they have signed in. Disabling someone at the identity provider stops new sign-ins, but an existing session keeps working until its refresh token expires (`REFRESH_TOKEN_TTL`, 7 days by default). To cut access sooner, also remove the user from your organizations in Yipada, and consider a shorter `REFRESH_TOKEN_TTL`.
+
+## Problems
+
+When signing in fails, the reason is in the log:
+
+```bash
+docker compose logs --tail 50 admin-server
+```
+
+| Problem | What to check |
+|---------|---------------|
+| The provider says that the redirect address is wrong | The address registered at the provider has to be the same as `OIDC_REDIRECT_URL`, including `http` or `https` and the port |
+| `OIDC issuer mismatch` or `Invalid issuer` | Copy `issuer` from the provider's `/.well-known/openid-configuration` to `OIDC_ISSUER_URL`, including a slash at the end |
+| `Token endpoint returned 401` | The client ID or client secret is wrong |
+| Choosing **Sign in with SSO** gives an error | The admin server can't reach `OIDC_ISSUER_URL`. Inside a container, `localhost` means the container itself, so the provider needs an address that works both there and in the browser |
+| You're not an administrator | Your address has to be in `OIDC_ADMIN_EMAILS`, and be [verified](#verified-email-addresses). Sign in again after changing the setting |
+| Someone signed in but has no access | They signed in before `OIDC_DEFAULT_ORG` or `OIDC_DEFAULT_GROUP` existed. Add them to a group yourself, or invite them |

@@ -1,0 +1,13 @@
+# Yipada with single sign-on through Keycloak, to try out on your own computer. See README.md.
+#
+#   docker compose up -d
+
+# Its own name, so that it gets its own database and never touches another Yipada on this computer
+name: yipada-oidc-example
+
+include:
+  - path:
+      - ../../docker-compose.yml
+      - compose.keycloak.yml
+    project_directory: .
+    env_file: example.env
