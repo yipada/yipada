@@ -10,14 +10,14 @@ class NoOpMetrics[F[_]: Applicative] extends Metrics[F] {
       project: String,
       env: String,
       flagKey: String,
-      result: String
+      result: String,
   ): F[Unit] = unit
   override def flagEvaluationDuration(
       org: String,
       project: String,
       env: String,
       flagKey: String,
-      durationSeconds: Double
+      durationSeconds: Double,
   ): F[Unit]                                                                           = unit
   override def flagCacheHit: F[Unit]                                                   = unit
   override def flagCacheMiss: F[Unit]                                                  = unit

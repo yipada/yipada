@@ -26,7 +26,7 @@ ThisBuild / Test / wartremover.WartRemover.autoImport.wartremoverWarnings := Nil
 lazy val excludedWarts = Seq(
   // After careful consideration: Add warts to exclude here
   Wart.Any,
-  Wart.DefaultArguments
+  Wart.DefaultArguments,
 )
 lazy val warts               = Warts.unsafe.filterNot(excludedWarts.contains)
 lazy val wartRemoverSettings = Seq(
@@ -35,7 +35,7 @@ lazy val wartRemoverSettings = Seq(
   // Managed sources are excluded from wartremover checks
   wartremoverExcluded ++= Seq(
     sourceManaged.value
-  )
+  ),
 )
 
 lazy val ItTest = config("it").extend(Test)
@@ -44,7 +44,7 @@ val commonSettings = Seq(
   organization := "yipada",
   scalacOptions ++= Seq(
     "-Wunused:all",
-    "-no-indent"
+    "-no-indent",
   ),
   Test / scalacOptions ++= Seq(
     "-Wconf:id=E176:s" // Suppress "unused explicit parameter" in test destructuring patterns
@@ -60,7 +60,7 @@ val commonSettings = Seq(
       Bundles.ciris ++
       Bundles.catsEffect ++
       Bundles.flyway ++
-      Bundles.iron
+      Bundles.iron,
 ) ++ wartRemoverSettings ++ inConfig(ItTest)(Defaults.testSettings)
 
 val core = project
@@ -81,7 +81,7 @@ val core = project
         Bundles.http4sServer ++
         Bundles.httpClient ++
         Seq(Bundles.tapirServer) ++
-        Seq(Bundles.prometheusClient)
+        Seq(Bundles.prometheusClient),
   )
 
 val `flag-api` = project
@@ -149,7 +149,7 @@ val `admin-server` = project
     Universal / packageName := "admin-server",
     libraryDependencies ++=
       Bundles.http4s ++
-        Seq(Bundles.tapirPrometheusMetrics, Bundles.prometheusJvmMetrics)
+        Seq(Bundles.tapirPrometheusMetrics, Bundles.prometheusJvmMetrics),
   )
   .dependsOn(`admin-api`, `admin-impl`)
 
@@ -163,7 +163,7 @@ val `api-server` = project
     libraryDependencies ++=
       Bundles.http4s ++
         Bundles.circe ++
-        Bundles.tapir
+        Bundles.tapir,
   )
   .dependsOn(`core`, `flag-api`, `flag-impl`)
 
@@ -237,6 +237,6 @@ val root = project
         }
         log.info("OpenAPI specifications are up to date")
       }
-    }.value)
+    }.value),
   )
   .aggregate(modules, apps)

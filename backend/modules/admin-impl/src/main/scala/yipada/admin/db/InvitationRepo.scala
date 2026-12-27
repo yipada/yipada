@@ -16,7 +16,7 @@ trait InvitationRepo[F[_]] {
       email: Email,
       groupIds: List[GroupId],
       invitedBy: UserId,
-      expiresAt: Instant
+      expiresAt: Instant,
   ): F[Either[String, (InvitationId, String)]]
 
   def getById(id: InvitationId): F[Option[Invitation]]

@@ -10,7 +10,7 @@ import yipada.admin.model.{
   FlagKeyStyle,
   FlagRulesVersion,
   GroupSummary,
-  OrgMemberInfo
+  OrgMemberInfo,
 }
 import yipada.core.model.{*, given}
 

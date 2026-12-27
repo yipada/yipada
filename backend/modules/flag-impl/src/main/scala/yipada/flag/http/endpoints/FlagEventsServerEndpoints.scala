@@ -26,7 +26,7 @@ case class SseMetricsCallbacks[F[_]](
     onEvent: Environment => F[Unit], // env => unit (for flag change events)
     onHeartbeat: (Environment, Int) => F[
       Unit
-    ] // (env, connectionId) => unit (for heartbeats, also accumulates connection seconds)
+    ], // (env, connectionId) => unit (for heartbeats, also accumulates connection seconds)
 )
 
 /** Helper to parse telemetry headers into SdkTelemetry model with client type detection */
@@ -68,7 +68,7 @@ private object TelemetryParser {
               runtimeVersion = headers.runtime,
               os = os,
               arch = arch,
-              features = features
+              features = features,
             )
           case _ =>
             // Malformed SDK header, treat as unknown but preserve what we can
@@ -79,7 +79,7 @@ private object TelemetryParser {
               runtimeVersion = headers.runtime,
               os = os,
               arch = arch,
-              features = features
+              features = features,
             )
         }
 
@@ -92,7 +92,7 @@ private object TelemetryParser {
           runtimeVersion = None,
           os = None,
           arch = None,
-          features = None
+          features = None,
         )
     }
   }
@@ -104,7 +104,7 @@ class FlagEventsServerEndpoints[F[_]: Temporal: Logger](
     flagCache: FlagCache[F],
     envLoader: String => F[Option[Environment]],
     metricsCallbacks: SseMetricsCallbacks[F],
-    heartbeatInterval: FiniteDuration = 15.seconds // Shorter interval for faster disconnection detection
+    heartbeatInterval: FiniteDuration = 15.seconds, // Shorter interval for faster disconnection detection
 ) {
 
   private val logger = Logger[F]
@@ -116,12 +116,12 @@ class FlagEventsServerEndpoints[F[_]: Temporal: Logger](
           io.circe.Json
             .obj(
               "flagKey"   -> io.circe.Json.fromString(flagKey),
-              "timestamp" -> io.circe.Json.fromString(timestamp.toString)
+              "timestamp" -> io.circe.Json.fromString(timestamp.toString),
             )
             .noSpaces
         ),
         eventType = Some("flag-updated"),
-        id = Some(timestamp.toEpochMilli.toString)
+        id = Some(timestamp.toEpochMilli.toString),
       )
     case ConfigUpdatedEvent(_, reason, timestamp) =>
       ServerSentEvent(
@@ -129,32 +129,32 @@ class FlagEventsServerEndpoints[F[_]: Temporal: Logger](
           io.circe.Json
             .obj(
               "reason"    -> io.circe.Json.fromString(reason.toString),
-              "timestamp" -> io.circe.Json.fromString(timestamp.toString)
+              "timestamp" -> io.circe.Json.fromString(timestamp.toString),
             )
             .noSpaces
         ),
         eventType = Some("config-updated"),
-        id = Some(timestamp.toEpochMilli.toString)
+        id = Some(timestamp.toEpochMilli.toString),
       )
     case ApiKeyRotatedEvent(_, validUntil, timestamp) =>
       val validUntilJson = validUntil.map(v => s""""validUntil":"$v",""").getOrElse("")
       ServerSentEvent(
         data = Some(s"""{${validUntilJson}"timestamp":"$timestamp"}"""),
         eventType = Some("api-key-rotated"),
-        id = Some(timestamp.toEpochMilli.toString)
+        id = Some(timestamp.toEpochMilli.toString),
       )
   }
 
   private val heartbeat: ServerSentEvent =
     ServerSentEvent(
       data = Some("{}"),
-      eventType = Some("heartbeat")
+      eventType = Some("heartbeat"),
     )
 
   private val connected: ServerSentEvent =
     ServerSentEvent(
       data = Some("{}"),
-      eventType = Some("connected")
+      eventType = Some("connected"),
     )
 
   private def getEnvironment(apiKey: String): F[Option[Environment]] = {
@@ -233,7 +233,7 @@ object FlagEventsServerEndpoints {
       flagCache: FlagCache[F],
       envLoader: String => F[Option[Environment]],
       metricsCallbacks: SseMetricsCallbacks[F],
-      heartbeatInterval: FiniteDuration = 15.seconds
+      heartbeatInterval: FiniteDuration = 15.seconds,
   ): FlagEventsServerEndpoints[F] =
     new FlagEventsServerEndpoints[F](broadcaster, flagCache, envLoader, metricsCallbacks, heartbeatInterval)
 }

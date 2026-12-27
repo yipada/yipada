@@ -101,7 +101,7 @@ object PermissionScope {
  */
 case class ResolvedPermission private (
     action: Action,
-    scope: PermissionScope
+    scope: PermissionScope,
 )
 object ResolvedPermission {
   // Org actions - only at org scope

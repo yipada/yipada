@@ -15,7 +15,7 @@ import yipada.admin.db.{
   FeatureFlagRepo,
   FlagRulesRepo,
   FlagRulesVersionRepo,
-  SegmentRepo
+  SegmentRepo,
 }
 import yipada.admin.events.{EventType, EventTypes}
 import yipada.admin.http.Codecs.given
@@ -31,7 +31,7 @@ import yipada.core.model.{
   OrgId,
   ProjectId,
   RuleCondition,
-  given
+  given,
 }
 
 class FlagRulesServerEndpoints[F[_]: Async: UUIDGen](
@@ -46,7 +46,7 @@ class FlagRulesServerEndpoints[F[_]: Async: UUIDGen](
     transact: ConnectionIO ~> F,
     resolveRuleContextNames: (OrgId, ProjectId, EnvId) => ConnectionIO[
       (Option[String], Option[String], Option[String])
-    ] = (_, _, _) => (none[String], none[String], none[String]).pure[ConnectionIO]
+    ] = (_, _, _) => (none[String], none[String], none[String]).pure[ConnectionIO],
 ) {
 
   private def validateJsonObject(value: String, fieldName: String): Either[ErrorResponse, Unit] =
@@ -64,7 +64,7 @@ class FlagRulesServerEndpoints[F[_]: Async: UUIDGen](
       _ <- Either.cond(
         !flagRules.matchRules.exists(_.flagValue.trim.isEmpty),
         (),
-        ErrorResponse("All rules must have a return value set")
+        ErrorResponse("All rules must have a return value set"),
       )
       _ <- Either.cond(
         !flagRules.matchRules.exists { rule =>
@@ -75,7 +75,7 @@ class FlagRulesServerEndpoints[F[_]: Async: UUIDGen](
           }
         },
         (),
-        ErrorResponse("All rule conditions must have a trait key and value set")
+        ErrorResponse("All rule conditions must have a trait key and value set"),
       )
       _ <- Either.cond(
         !flagRules.matchRules.exists { rule =>
@@ -86,7 +86,7 @@ class FlagRulesServerEndpoints[F[_]: Async: UUIDGen](
           }
         },
         (),
-        ErrorResponse("A rule condition has an invalid regular expression")
+        ErrorResponse("A rule condition has an invalid regular expression"),
       )
       _ <- validateVariants(flagRules)
     } yield ()
@@ -115,7 +115,7 @@ class FlagRulesServerEndpoints[F[_]: Async: UUIDGen](
 
   private def validateVariantJsonValues(
       flagRules: FlagRules,
-      flagValueType: FlagValueType
+      flagValueType: FlagValueType,
   ): Either[ErrorResponse, Unit] =
     if (flagValueType != FlagValueType.Object) Right(())
     else {
@@ -163,7 +163,7 @@ class FlagRulesServerEndpoints[F[_]: Async: UUIDGen](
           user,
           orgId,
           projectId,
-          envId
+          envId,
         )(Action.Env.FlagRuleManage) {
           transact(flagRepo.getById(orgId, projectId, flagId)).flatMap {
             case None       => Async[F].pure(Left(ErrorResponse("Flag not found")))
@@ -199,7 +199,7 @@ class FlagRulesServerEndpoints[F[_]: Async: UUIDGen](
                           entityType = EntityType.FlagRules,
                           entityId = id,
                           beforeValue = before.map(_.asJson.noSpaces),
-                          afterValue = Some(correctedRules.asJson.noSpaces)
+                          afterValue = Some(correctedRules.asJson.noSpaces),
                         )
                         _ <- versionRepo.insert(flagId, envId, correctedRules, user.id)
                         _ <- enqueueFlagEvent(
@@ -219,8 +219,8 @@ class FlagRulesServerEndpoints[F[_]: Async: UUIDGen](
                               .flagJson(flagId, Some(flag.data.key.toString), Some(flag.data.name)),
                             "before"   -> before.asJson,
                             "after"    -> correctedRules.asJson,
-                            "segments" -> segmentsMap.asJson
-                          )
+                            "segments" -> segmentsMap.asJson,
+                          ),
                         )
                       } yield ()
                     }
@@ -244,7 +244,7 @@ class FlagRulesServerEndpoints[F[_]: Async: UUIDGen](
   val all: List[ServerEndpoint[Any, F]] = List(
     getFlagRules,
     upsertFlagRules,
-    getEnabledStatus
+    getEnabledStatus,
   )
 
   private def enqueueFlagEvent(
@@ -259,7 +259,7 @@ class FlagRulesServerEndpoints[F[_]: Async: UUIDGen](
       orgName: Option[String],
       projectName: Option[String],
       envName: Option[String],
-      payload: Json
+      payload: Json,
   ): ConnectionIO[Unit] =
     OutboxEventHelper.enqueueFlagEvent(
       outboxRepo,
@@ -274,7 +274,7 @@ class FlagRulesServerEndpoints[F[_]: Async: UUIDGen](
       orgName = orgName,
       projectName = projectName,
       envName = envName,
-      payload = payload
+      payload = payload,
     )
 
 }

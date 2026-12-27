@@ -22,7 +22,7 @@ object PermissionResult {
  */
 class PermissionChecks[F[_]: Async](
     permissionService: PermissionService[F],
-    scopeVerifier: ScopeVerifier[F]
+    scopeVerifier: ScopeVerifier[F],
 ) {
 
   // ==================== Generic action check ====================
@@ -31,7 +31,7 @@ class PermissionChecks[F[_]: Async](
   private def requireAction[A](
       user: AuthenticatedUser,
       action: Action,
-      scope: PermissionScope
+      scope: PermissionScope,
   )(onAllowed: => F[Either[ErrorResponse, A]]): F[Either[ErrorResponse, A]] =
     checkAction(user, action, scope).flatMap {
       case PermissionResult.Allowed   => onAllowed
@@ -72,7 +72,7 @@ class PermissionChecks[F[_]: Async](
       user: AuthenticatedUser,
       orgId: OrgId,
       projectId: ProjectId,
-      envId: EnvId
+      envId: EnvId,
   )(action: Action.Env)(
       onAllowed: => F[Either[ErrorResponse, A]]
   ): F[Either[ErrorResponse, A]] =

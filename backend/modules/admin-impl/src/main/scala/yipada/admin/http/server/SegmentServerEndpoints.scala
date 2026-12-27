@@ -25,7 +25,7 @@ class SegmentServerEndpoints[F[_]: Async: UUIDGen](
     securityLogic: String => F[Either[ErrorResponse, AuthenticatedUser]],
     transact: ConnectionIO ~> F,
     resolveNames: (OrgId, ProjectId) => ConnectionIO[(Option[String], Option[String])] = (_, _) =>
-      (none[String], none[String]).pure[ConnectionIO]
+      (none[String], none[String]).pure[ConnectionIO],
 ) {
 
   private def hasInvalidRegex(segmentData: SegmentData): Boolean =
@@ -89,7 +89,7 @@ class SegmentServerEndpoints[F[_]: Async: UUIDGen](
                           entityType = EntityType.Segment,
                           entityId = segmentId.value,
                           beforeValue = None,
-                          afterValue = Some(segmentData.asJson.noSpaces)
+                          afterValue = Some(segmentData.asJson.noSpaces),
                         )
                         _ <- OutboxEventHelper.enqueueEvent(
                           outboxRepo = outboxRepo,
@@ -106,8 +106,8 @@ class SegmentServerEndpoints[F[_]: Async: UUIDGen](
                           projectName = projectName,
                           payload = Json.obj(
                             "segment" -> OutboxEventHelper.namedEntityJson(segmentId, Some(segmentData.name)),
-                            "after"   -> segmentData.asJson
-                          )
+                            "after"   -> segmentData.asJson,
+                          ),
                         )
                       } yield ()
                     case Left(_) => ().pure[ConnectionIO]
@@ -151,7 +151,7 @@ class SegmentServerEndpoints[F[_]: Async: UUIDGen](
                           entityType = EntityType.Segment,
                           entityId = segmentId.value,
                           beforeValue = before.map(_.data.asJson.noSpaces),
-                          afterValue = Some(segmentData.asJson.noSpaces)
+                          afterValue = Some(segmentData.asJson.noSpaces),
                         )
                         _ <- OutboxEventHelper.enqueueEvent(
                           outboxRepo = outboxRepo,
@@ -170,8 +170,8 @@ class SegmentServerEndpoints[F[_]: Async: UUIDGen](
                             "segment" -> OutboxEventHelper
                               .namedEntityJson(segmentId, before.map(_.data.name).orElse(Some(segmentData.name))),
                             "before" -> before.map(_.data).asJson,
-                            "after"  -> segmentData.asJson
-                          )
+                            "after"  -> segmentData.asJson,
+                          ),
                         )
                       } yield ()
                     case Left(_) => ().pure[ConnectionIO]
@@ -212,7 +212,7 @@ class SegmentServerEndpoints[F[_]: Async: UUIDGen](
                         entityType = EntityType.Segment,
                         entityId = segmentId.value,
                         beforeValue = before.map(_.data.asJson.noSpaces),
-                        afterValue = None
+                        afterValue = None,
                       )
                       _ <- OutboxEventHelper.enqueueEvent(
                         outboxRepo = outboxRepo,
@@ -230,8 +230,8 @@ class SegmentServerEndpoints[F[_]: Async: UUIDGen](
                         payload = Json.obj(
                           "segment" -> OutboxEventHelper
                             .namedEntityJson(segmentId, before.map(_.data.name)),
-                          "before" -> before.map(_.data).asJson
-                        )
+                          "before" -> before.map(_.data).asJson,
+                        ),
                       )
                     } yield ()
                   else ().pure[ConnectionIO]
@@ -246,6 +246,6 @@ class SegmentServerEndpoints[F[_]: Async: UUIDGen](
     getSegment,
     createSegment,
     updateSegment,
-    deleteSegment
+    deleteSegment,
   )
 }

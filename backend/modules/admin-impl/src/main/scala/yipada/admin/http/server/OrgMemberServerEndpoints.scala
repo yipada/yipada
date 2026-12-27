@@ -18,7 +18,7 @@ class OrgMemberServerEndpoints[F[_]: Async](
     permissionChecks: PermissionChecks[F],
     permissionService: PermissionService[F],
     securityLogic: String => F[Either[ErrorResponse, AuthenticatedUser]],
-    transact: ConnectionIO ~> F
+    transact: ConnectionIO ~> F,
 ) {
 
   val listMembers: ServerEndpoint[Any, F] =
@@ -65,7 +65,7 @@ class OrgMemberServerEndpoints[F[_]: Async](
   private def removeMemberFromOrg(
       orgId: OrgId,
       targetUserId: UserId,
-      groupIds: List[GroupId]
+      groupIds: List[GroupId],
   ): F[Either[ErrorResponse, Unit]] =
     // Remove user from all groups in this org and from org_members
     transact {
@@ -113,7 +113,7 @@ class OrgMemberServerEndpoints[F[_]: Async](
       orgId: OrgId,
       targetUserId: UserId,
       currentGroupIds: Set[GroupId],
-      newGroupIds: Set[GroupId]
+      newGroupIds: Set[GroupId],
   ): F[Either[ErrorResponse, Unit]] = {
     val toRemove = currentGroupIds -- newGroupIds
     val toAdd    = newGroupIds -- currentGroupIds
@@ -129,6 +129,6 @@ class OrgMemberServerEndpoints[F[_]: Async](
   val all: List[ServerEndpoint[Any, F]] = List(
     listMembers,
     removeMember,
-    updateMemberGroups
+    updateMemberGroups,
   )
 }

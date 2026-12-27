@@ -15,7 +15,7 @@ enum EmailError {
 /** Data for password reset emails. */
 case class PasswordResetEmailData(
     recipientEmail: String,
-    resetUrl: String
+    resetUrl: String,
 )
 
 /** Data for invitation emails. */
@@ -24,14 +24,14 @@ case class InvitationEmailData(
     inviteUrl: String,
     organizationName: String,
     inviterFirstName: String,
-    inviterLastName: String
+    inviterLastName: String,
 )
 
 /** Data for email confirmation emails. */
 case class EmailConfirmationData(
     recipientEmail: String,
     confirmUrl: String,
-    firstName: String
+    firstName: String,
 )
 
 /**

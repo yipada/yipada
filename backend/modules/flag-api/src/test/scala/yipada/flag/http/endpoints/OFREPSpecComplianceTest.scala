@@ -32,13 +32,13 @@ class OFREPSpecComplianceTest extends AnyFlatSpec with Matchers with OptionValue
     OpenAPIDocsInterpreter().toOpenAPI(
       OFREPEndpoints.all,
       "Yipada OFREP",
-      "1.0.0"
+      "1.0.0",
     )
 
   // Status codes that are optional features or handled at infrastructure level
   private val optionalStatusCodes = Set(
     ResponsesCodeKey(429), // Rate limiting - typically handled by API gateway
-    ResponsesCodeKey(500)  // Internal errors - typically a catch-all at server level
+    ResponsesCodeKey(500), // Internal errors - typically a catch-all at server level
   )
 
   "OFREP endpoints" should "match the official spec paths" in {
@@ -61,7 +61,7 @@ class OFREPSpecComplianceTest extends AnyFlatSpec with Matchers with OptionValue
       path: String,
       method: String,
       official: Option[Operation],
-      ours: Option[Operation]
+      ours: Option[Operation],
   ): Unit =
     (official, ours) match {
       case (None, None) =>
@@ -80,7 +80,7 @@ class OFREPSpecComplianceTest extends AnyFlatSpec with Matchers with OptionValue
       path: String,
       method: String,
       official: Operation,
-      ours: Operation
+      ours: Operation,
   ): Unit = {
     val officialPathParams = official.parameters.flatMap { paramRef =>
       paramRef.fold(_ => None, p => Option.when(p.in == ParameterIn.Path)(p.name))
@@ -99,7 +99,7 @@ class OFREPSpecComplianceTest extends AnyFlatSpec with Matchers with OptionValue
       path: String,
       method: String,
       official: Operation,
-      ours: Operation
+      ours: Operation,
   ): Unit =
     (official.requestBody, ours.requestBody) match {
       case (None, _)       => // Official doesn't require request body - OK
@@ -121,7 +121,7 @@ class OFREPSpecComplianceTest extends AnyFlatSpec with Matchers with OptionValue
       path: String,
       method: String,
       official: RequestBody,
-      ours: RequestBody
+      ours: RequestBody,
   ): Unit = {
     // Check that we support the same content types
     val officialContentTypes = official.content.keys.toSet
@@ -151,7 +151,7 @@ class OFREPSpecComplianceTest extends AnyFlatSpec with Matchers with OptionValue
       method: String,
       contentType: String,
       official: SchemaLike,
-      ours: SchemaLike
+      ours: SchemaLike,
   ): Unit = {
     // Resolve schemas (handle both inline and referenced)
     val officialSchema = resolveSchema(official, officialSpec)
@@ -193,7 +193,7 @@ class OFREPSpecComplianceTest extends AnyFlatSpec with Matchers with OptionValue
       path: String,
       method: String,
       official: Operation,
-      ours: Operation
+      ours: Operation,
   ): Unit = {
     val officialStatusCodes = official.responses.responses.keys.toSet
     val requiredStatusCodes = officialStatusCodes -- optionalStatusCodes

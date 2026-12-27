@@ -20,7 +20,7 @@ enum AuthMode {
 class UnifiedAuth[F[_]: Async](
     sessionService: SessionTokenService[F],
     userRepo: UserRepo[ConnectionIO],
-    transact: ConnectionIO ~> F
+    transact: ConnectionIO ~> F,
 ) {
 
   /** Security logic function for use with Tapir serverSecurityLogic. */
@@ -48,7 +48,7 @@ class UnifiedAuth[F[_]: Async](
                 email = user.data.details.email.value,
                 firstName = user.data.details.firstName,
                 lastName = user.data.details.lastName,
-                authMethod = user.data.authMethod
+                authMethod = user.data.authMethod,
               )
             )
         }
@@ -61,6 +61,6 @@ object UnifiedAuth {
   def apply[F[_]: Async](
       sessionService: SessionTokenService[F],
       userRepo: UserRepo[ConnectionIO],
-      transact: ConnectionIO ~> F
+      transact: ConnectionIO ~> F,
   ): UnifiedAuth[F] = new UnifiedAuth(sessionService, userRepo, transact)
 }

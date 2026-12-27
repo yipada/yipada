@@ -16,7 +16,7 @@ class SetupServerEndpoints[F[_]: Async](
     passwordAuth: PasswordAuth[F],
     authMode: AuthMode,
     emailEnabled: Boolean,
-    transact: ConnectionIO ~> F
+    transact: ConnectionIO ~> F,
 ) {
 
   // Password setup creates the first admin. With OIDC the first admin is named in OIDC_ADMIN_EMAILS instead.
@@ -39,7 +39,7 @@ class SetupServerEndpoints[F[_]: Async](
               case AuthMode.Oidc   => "oidc"
               case AuthMode.Simple => "password"
             },
-            emailEnabled = emailEnabled
+            emailEnabled = emailEnabled,
           )
         )
       }
@@ -63,7 +63,7 @@ class SetupServerEndpoints[F[_]: Async](
                       request.email,
                       hash,
                       request.firstName,
-                      request.lastName
+                      request.lastName,
                     )
                     finalResult <- userIdEither match {
                       case Left(error) =>
@@ -74,7 +74,7 @@ class SetupServerEndpoints[F[_]: Async](
                           systemAdminRepo.addSystemAdmin(userId)).as(
                           SetupResponse(
                             userId = userId,
-                            message = "User created successfully. You can now log in and create your organization."
+                            message = "User created successfully. You can now log in and create your organization.",
                           ).asRight[String]
                         )
                     }

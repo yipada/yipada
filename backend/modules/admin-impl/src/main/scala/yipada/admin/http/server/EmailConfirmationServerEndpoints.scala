@@ -21,7 +21,7 @@ class EmailConfirmationServerEndpoints[F[_]: Async: Logger](
     emailService: EmailService[F],
     securityLogic: String => F[Either[ErrorResponse, AuthenticatedUser]],
     transact: ConnectionIO ~> F,
-    baseUrl: String = ""
+    baseUrl: String = "",
 ) {
 
   private val logger          = Logger[F]
@@ -54,7 +54,7 @@ class EmailConfirmationServerEndpoints[F[_]: Async: Logger](
                     val emailData = EmailConfirmationData(
                       recipientEmail = userRecord.data.details.email.value,
                       confirmUrl = confirmUrl,
-                      firstName = userRecord.data.details.firstName
+                      firstName = userRecord.data.details.firstName,
                     )
                     emailService
                       .sendEmailConfirmation(emailData)
@@ -97,7 +97,7 @@ class EmailConfirmationServerEndpoints[F[_]: Async: Logger](
               EmailConfirmationInfoResponse(
                 email = confirmToken.email,
                 expired = confirmToken.isExpired(ts),
-                confirmed = confirmToken.isConfirmed
+                confirmed = confirmToken.isConfirmed,
               )
             )
         }
@@ -135,6 +135,6 @@ class EmailConfirmationServerEndpoints[F[_]: Async: Logger](
     requestConfirmation,
     getVerificationStatus,
     getConfirmationInfo,
-    confirmEmail
+    confirmEmail,
   )
 }

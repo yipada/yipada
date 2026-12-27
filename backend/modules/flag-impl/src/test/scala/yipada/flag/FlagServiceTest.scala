@@ -21,7 +21,7 @@ import yipada.flag.model.{
   OFREPError,
   Reason,
   SdkTelemetry,
-  Segment
+  Segment,
 }
 import yipada.metrics.Metrics
 
@@ -50,7 +50,7 @@ class FlagServiceTest extends AnyFlatSpec with Matchers with OptionValues {
         project: String,
         env: String,
         flagKey: String,
-        durationSeconds: Double
+        durationSeconds: Double,
     ): Id[Unit]                                                                  = ()
     def flagCacheHit: Id[Unit]                                                   = ()
     def flagCacheMiss: Id[Unit]                                                  = ()
@@ -79,14 +79,14 @@ class FlagServiceTest extends AnyFlatSpec with Matchers with OptionValues {
       defaultValue: String = "default",
       rules: Seq[FlagRule] = Seq.empty,
       variants: Option[Variants] = None,
-      enabled: Boolean = true
+      enabled: Boolean = true,
   ): ReadFlag = ReadFlag(
     key = key,
     valueType = FlagValueType.String,
     defaultValue = defaultValue,
     rules = rules,
     variants = variants,
-    enabled = enabled
+    enabled = enabled,
   )
 
   private def mkEnv(flags: Seq[ReadFlag], segments: Seq[Segment] = Seq.empty): Environment =
@@ -98,7 +98,7 @@ class FlagServiceTest extends AnyFlatSpec with Matchers with OptionValues {
       name = testEnvName,
       apiKeys = Seq(testApiKey),
       flags = flags,
-      segments = segments
+      segments = segments,
     )
 
   // Helper to create a condition-based FlagRule

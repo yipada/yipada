@@ -27,7 +27,7 @@ class FeatureFlagServerEndpoints[F[_]: Async: UUIDGen](
     securityLogic: String => F[Either[ErrorResponse, AuthenticatedUser]],
     transact: ConnectionIO ~> F,
     resolveProjectNames: (OrgId, ProjectId) => ConnectionIO[(Option[String], Option[String])] = (_, _) =>
-      (none[String], none[String]).pure[ConnectionIO]
+      (none[String], none[String]).pure[ConnectionIO],
 ) {
 
   val listFlags: ServerEndpoint[Any, F] =
@@ -78,7 +78,7 @@ class FeatureFlagServerEndpoints[F[_]: Async: UUIDGen](
                           entityType = EntityType.Flag,
                           entityId = flagId.value,
                           beforeValue = None,
-                          afterValue = Some(flagData.asJson.noSpaces)
+                          afterValue = Some(flagData.asJson.noSpaces),
                         )
                         .void
                       _ <- enqueueFlagEvent(
@@ -94,8 +94,8 @@ class FeatureFlagServerEndpoints[F[_]: Async: UUIDGen](
                         payload = Json.obj(
                           "flag" -> OutboxEventHelper
                             .flagJson(flagId, Some(flagData.key.toString), Some(flagData.name)),
-                          "after" -> flagData.asJson
-                        )
+                          "after" -> flagData.asJson,
+                        ),
                       )
                     } yield ()
                   case Left(_) => ().pure[ConnectionIO]
@@ -143,7 +143,7 @@ class FeatureFlagServerEndpoints[F[_]: Async: UUIDGen](
                                 entityType = EntityType.Flag,
                                 entityId = flagId.value,
                                 beforeValue = Some(existing.data.asJson.noSpaces),
-                                afterValue = Some(flagData.asJson.noSpaces)
+                                afterValue = Some(flagData.asJson.noSpaces),
                               )
                               .void
                             _ <- enqueueFlagEvent(
@@ -160,8 +160,8 @@ class FeatureFlagServerEndpoints[F[_]: Async: UUIDGen](
                                 "flag" -> OutboxEventHelper
                                   .flagJson(flagId, Some(flagData.key.toString), Some(flagData.name)),
                                 "before" -> existing.data.asJson,
-                                "after"  -> flagData.asJson
-                              )
+                                "after"  -> flagData.asJson,
+                              ),
                             )
                           } yield ()
                         case Left(_) => ().pure[ConnectionIO]
@@ -202,7 +202,7 @@ class FeatureFlagServerEndpoints[F[_]: Async: UUIDGen](
                           entityType = EntityType.Flag,
                           entityId = flagId.value,
                           beforeValue = before.map(_.data.asJson.noSpaces),
-                          afterValue = None
+                          afterValue = None,
                         )
                         .void
                       _ <- enqueueFlagEvent(
@@ -218,8 +218,8 @@ class FeatureFlagServerEndpoints[F[_]: Async: UUIDGen](
                         payload = Json.obj(
                           "flag" -> OutboxEventHelper
                             .flagJson(flagId, before.map(_.data.key.toString), before.map(_.data.name)),
-                          "before" -> before.map(_.data).asJson
-                        )
+                          "before" -> before.map(_.data).asJson,
+                        ),
                       )
                     } yield ()
                   else ().pure[ConnectionIO]
@@ -263,7 +263,7 @@ class FeatureFlagServerEndpoints[F[_]: Async: UUIDGen](
                       entityType = EntityType.Flag,
                       entityId = flagId.value,
                       beforeValue = None,
-                      afterValue = flagOpt.map(_.data.asJson.noSpaces)
+                      afterValue = flagOpt.map(_.data.asJson.noSpaces),
                     )
                     _ <- enqueueFlagEvent(
                       orgId = orgId,
@@ -278,8 +278,8 @@ class FeatureFlagServerEndpoints[F[_]: Async: UUIDGen](
                       payload = Json.obj(
                         "flag" -> OutboxEventHelper
                           .flagJson(flagId, flagOpt.map(_.data.key.toString), flagOpt.map(_.data.name)),
-                        "after" -> flagOpt.map(_.data).asJson
-                      )
+                        "after" -> flagOpt.map(_.data).asJson,
+                      ),
                     )
                   } yield ok
                 case other => other.pure[ConnectionIO]
@@ -302,7 +302,7 @@ class FeatureFlagServerEndpoints[F[_]: Async: UUIDGen](
     createFlag,
     updateFlag,
     deleteFlag,
-    restoreFlag
+    restoreFlag,
   )
 
   private def enqueueFlagEvent(
@@ -315,7 +315,7 @@ class FeatureFlagServerEndpoints[F[_]: Async: UUIDGen](
       occurredAt: java.time.Instant,
       orgName: Option[String],
       projectName: Option[String],
-      payload: Json
+      payload: Json,
   ): ConnectionIO[Unit] =
     OutboxEventHelper.enqueueFlagEvent(
       outboxRepo,
@@ -329,7 +329,7 @@ class FeatureFlagServerEndpoints[F[_]: Async: UUIDGen](
       occurredAt,
       orgName = orgName,
       projectName = projectName,
-      payload = payload
+      payload = payload,
     )
 
 }

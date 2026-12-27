@@ -71,7 +71,7 @@ class FlagRulesRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
       projectId: ProjectId,
       envId: EnvId,
       flagId: FeatureFlagId,
-      data: FlagRules
+      data: FlagRules,
   ): org.typelevel.doobie.ConnectionIO[Int] = {
     val variantsAttribute = data.variants.map(_.attribute).getOrElse("user_id")
     val enabled           = data.enabled
@@ -105,7 +105,7 @@ class FlagRulesRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
       orgId: OrgId,
       projectId: ProjectId,
       envId: EnvId,
-      flagId: FeatureFlagId
+      flagId: FeatureFlagId,
   ): org.typelevel.doobie.ConnectionIO[Option[FlagRules]] =
     OptionT {
       sql"""
@@ -186,7 +186,7 @@ class FlagRulesRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
             Some(
               Variants(
                 variants = variantRows.map(v => Variant(v.name, v.value, v.percentage)),
-                attribute = variantsAttribute
+                attribute = variantsAttribute,
               )
             )
           else None

@@ -19,7 +19,7 @@ import scala.concurrent.duration.*
 case class AdminRoutesConfig(
     auth: AdminRoutesConfig.AuthConfig,
     email: AdminRoutesConfig.EmailConfig,
-    slack: Option[SlackOAuthConfig] = None
+    slack: Option[SlackOAuthConfig] = None,
 )
 
 object AdminRoutesConfig {
@@ -30,7 +30,7 @@ object AdminRoutesConfig {
       refreshTokenTtl: scala.concurrent.duration.FiniteDuration,
       secureCookies: Boolean,
       cookieDomain: Option[String],
-      oidc: Option[OidcConfig]
+      oidc: Option[OidcConfig],
   )
 
   case class EmailConfig(
@@ -61,7 +61,7 @@ object AdminRouteBuilder {
       serverOptions: Http4sServerOptions[IO],
       usageMetricsRepoAdmin: yipada.admin.db.UsageMetricsRepo[ConnectionIO],
       allowLocalUrls: Boolean = false,
-      encryptionService: EncryptionService
+      encryptionService: EncryptionService,
   )(using Logger[IO]): HttpRoutes[IO] = {
     // Repositories
     val userRepo                  = UserRepoPsql()
@@ -91,12 +91,12 @@ object AdminRouteBuilder {
     val sessionService = SessionTokenService[IO](
       cfg.auth.jwtSecret,
       cfg.auth.sessionTtl,
-      payload => transact(sessionInvalidationRepo.getInvalidBefore(payload.userId)).map(_.forall(payload.isIssuedAfter))
+      payload => transact(sessionInvalidationRepo.getInvalidBefore(payload.userId)).map(_.forall(payload.isIssuedAfter)),
     )
     val refreshTokenConfig = RefreshTokenConfig(
       ttl = cfg.auth.refreshTokenTtl,
       secure = cfg.auth.secureCookies,
-      cookieDomain = cfg.auth.cookieDomain
+      cookieDomain = cfg.auth.cookieDomain,
     )
     val refreshTokenService = RefreshTokenService[IO](refreshTokenRepo, transact, refreshTokenConfig)
     val passwordAuth        = PasswordAuth[IO]
@@ -117,7 +117,7 @@ object AdminRouteBuilder {
       passwordAuth,
       cfg.auth.mode,
       emailService.isEnabled,
-      transact
+      transact,
     ).all
 
     // Shared deletion flow used by both self-delete and admin-delete
@@ -129,7 +129,7 @@ object AdminRouteBuilder {
       auditLogRepo,
       refreshTokenService,
       permissionService,
-      transact
+      transact,
     )
 
     // Auth endpoints (login, refresh, logout, me, permissionsMe)
@@ -145,7 +145,7 @@ object AdminRouteBuilder {
       permissionService,
       unifiedAuth,
       transact,
-      userDeletionService
+      userDeletionService,
     ).all
 
     // Device authorization endpoints (CLI login flow)
@@ -155,7 +155,7 @@ object AdminRouteBuilder {
       sessionService,
       refreshTokenService,
       transact,
-      cfg.email.frontendUrl
+      cfg.email.frontendUrl,
     ).all
 
     // Organization endpoints
@@ -168,7 +168,7 @@ object AdminRouteBuilder {
       permissionChecks,
       permissionService,
       securityLogic,
-      transact
+      transact,
     ).all
 
     val orgMemberEndpoints = new OrgMemberServerEndpoints[IO](
@@ -178,7 +178,7 @@ object AdminRouteBuilder {
       permissionChecks,
       permissionService,
       securityLogic,
-      transact
+      transact,
     ).all
 
     val invitationEndpoints = new InvitationServerEndpoints[IO](
@@ -193,7 +193,7 @@ object AdminRouteBuilder {
       permissionService,
       securityLogic,
       transact,
-      cfg.email.frontendUrl
+      cfg.email.frontendUrl,
     ).all
 
     val passwordResetEndpoints = new PasswordResetServerEndpoints[IO](
@@ -204,7 +204,7 @@ object AdminRouteBuilder {
       refreshTokenService,
       sessionInvalidationRepo,
       transact,
-      cfg.email.frontendUrl
+      cfg.email.frontendUrl,
     ).all
 
     val emailConfirmationEndpoints = new EmailConfirmationServerEndpoints[IO](
@@ -213,7 +213,7 @@ object AdminRouteBuilder {
       emailService,
       securityLogic,
       transact,
-      cfg.email.frontendUrl
+      cfg.email.frontendUrl,
     ).all
 
     val groupEndpoints = new GroupServerEndpoints[IO](
@@ -223,7 +223,7 @@ object AdminRouteBuilder {
       permissionService,
       scopeVerifier,
       securityLogic,
-      transact
+      transact,
     ).all
 
     // Resource endpoints
@@ -239,7 +239,7 @@ object AdminRouteBuilder {
           org     <- organizationRepo.getById(orgId)
           project <- projectRepo.getById(orgId, projectId)
           env     <- environmentRepo.getById(orgId, projectId, envId)
-        } yield (org.map(_.data.name), project.map(_.data.name), env.map(_.data.name))
+        } yield (org.map(_.data.name), project.map(_.data.name), env.map(_.data.name)),
     )
 
     val projectEndpoints = new ProjectServerEndpoints[IO](
@@ -252,7 +252,7 @@ object AdminRouteBuilder {
       permissionService,
       securityLogic,
       transact,
-      orgId => organizationRepo.getById(orgId).map(_.map(_.data.name))
+      orgId => organizationRepo.getById(orgId).map(_.map(_.data.name)),
     ).all
 
     val environmentEndpoints = new EnvironmentServerEndpoints[IO](
@@ -267,7 +267,7 @@ object AdminRouteBuilder {
         for {
           org     <- organizationRepo.getById(orgId)
           project <- projectRepo.getById(orgId, projectId)
-        } yield (org.map(_.data.name), project.map(_.data.name))
+        } yield (org.map(_.data.name), project.map(_.data.name)),
     ).all
 
     val eventDeliveryRepo = EventDeliveryRepoPsql(encryptionService)
@@ -280,7 +280,7 @@ object AdminRouteBuilder {
       permissionChecks,
       securityLogic,
       transact,
-      allowLocalUrls = allowLocalUrls
+      allowLocalUrls = allowLocalUrls,
     ).all
 
     val slackOAuthServiceOpt = cfg.slack.map(c => SlackOAuthService[IO](httpClient, c))
@@ -293,7 +293,7 @@ object AdminRouteBuilder {
       transact,
       slackOAuthServiceOpt,
       oauthStateService,
-      cfg.slack.map(_.frontendUrl).getOrElse(cfg.email.frontendUrl)
+      cfg.slack.map(_.frontendUrl).getOrElse(cfg.email.frontendUrl),
     ).all
 
     val featureFlagEndpoints = new FeatureFlagServerEndpoints[IO](
@@ -307,7 +307,7 @@ object AdminRouteBuilder {
         for {
           org     <- organizationRepo.getById(orgId)
           project <- projectRepo.getById(orgId, projectId)
-        } yield (org.map(_.data.name), project.map(_.data.name))
+        } yield (org.map(_.data.name), project.map(_.data.name)),
     ).all
 
     val flagRulesVersionRepo = FlagRulesVersionRepoPsql()
@@ -327,7 +327,7 @@ object AdminRouteBuilder {
           org     <- organizationRepo.getById(orgId)
           project <- projectRepo.getById(orgId, projectId)
           env     <- environmentRepo.getById(orgId, projectId, envId)
-        } yield (org.map(_.data.name), project.map(_.data.name), env.map(_.data.name))
+        } yield (org.map(_.data.name), project.map(_.data.name), env.map(_.data.name)),
     ).all
 
     val flagVersionEndpoints = new FlagVersionServerEndpoints[IO](
@@ -347,7 +347,7 @@ object AdminRouteBuilder {
       (orgId, projectId, flagId) =>
         featureFlagRepo
           .getById(orgId, projectId, flagId)
-          .map(_.map(flag => (flag.data.key.toString, flag.data.name)))
+          .map(_.map(flag => (flag.data.key.toString, flag.data.name))),
     ).all
 
     val segmentEndpoints = new SegmentServerEndpoints[IO](
@@ -361,14 +361,14 @@ object AdminRouteBuilder {
         for {
           org     <- organizationRepo.getById(orgId)
           project <- projectRepo.getById(orgId, projectId)
-        } yield (org.map(_.data.name), project.map(_.data.name))
+        } yield (org.map(_.data.name), project.map(_.data.name)),
     ).all
 
     val contextKeyEndpoints = new ContextKeyServerEndpoints[IO](
       contextKeySuggestionsRepo,
       permissionChecks,
       securityLogic,
-      transact
+      transact,
     ).all
 
     val sdkTelemetryRepo   = SdkTelemetryRepoPsql()
@@ -376,7 +376,7 @@ object AdminRouteBuilder {
       sdkTelemetryRepo,
       permissionChecks,
       securityLogic,
-      transact
+      transact,
     ).all
 
     val usageEndpoints = new UsageServerEndpoints[IO](
@@ -384,7 +384,7 @@ object AdminRouteBuilder {
       environmentRepo,
       permissionChecks,
       securityLogic,
-      transact
+      transact,
     ).all
 
     val apiKeyEndpointsList = apiKeyEndpoints.all
@@ -393,7 +393,7 @@ object AdminRouteBuilder {
       auditLogRepo,
       permissionChecks,
       securityLogic,
-      transact
+      transact,
     ).all
 
     // System admin endpoints (cross-org visibility)
@@ -406,7 +406,7 @@ object AdminRouteBuilder {
       passwordResetRepo,
       securityLogic,
       transact,
-      cfg.email.frontendUrl
+      cfg.email.frontendUrl,
     ).all
 
     // Organization analytics endpoints (org-scoped, permission-gated)
@@ -414,7 +414,7 @@ object AdminRouteBuilder {
       systemRepo,
       permissionChecks,
       securityLogic,
-      transact
+      transact,
     ).all
 
     // Build info endpoints (version + build time, system admin only)
@@ -434,7 +434,7 @@ object AdminRouteBuilder {
           orgMemberRepo,
           groupRepo,
           invitationRepo,
-          transact
+          transact,
         )
         new OidcServerEndpoints[IO](
           oidcConfig,
@@ -450,8 +450,8 @@ object AdminRouteBuilder {
               maxAge = Some(5.minutes.toSeconds),
               secure = refreshTokenConfig.secure,
               httpOnly = true,
-              sameSite = Some(SameSite.Lax)
-            )
+              sameSite = Some(SameSite.Lax),
+            ),
         ).all
       case (AuthMode.Oidc, None) => sys.error("AUTH_MODE=oidc requires the OIDC_* settings")
       case _                     => Nil

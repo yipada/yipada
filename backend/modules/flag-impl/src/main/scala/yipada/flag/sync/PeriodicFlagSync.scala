@@ -22,7 +22,7 @@ class PeriodicFlagSync[F[_]: Async: Logger](
     flagCache: FlagCache[F],
     xa: Transactor[F],
     syncHealth: CacheSyncHealth[F],
-    interval: FiniteDuration = 1.minute
+    interval: FiniteDuration = 1.minute,
 ) {
   private val logger = Logger[F]
 
@@ -48,7 +48,7 @@ object PeriodicFlagSync {
       readModelRepo: FlagRepo[ConnectionIO],
       flagCache: FlagCache[F],
       xa: Transactor[F],
-      syncHealth: CacheSyncHealth[F]
+      syncHealth: CacheSyncHealth[F],
   ): PeriodicFlagSync[F] =
     new PeriodicFlagSync(readModelRepo, flagCache, xa, syncHealth)
 }

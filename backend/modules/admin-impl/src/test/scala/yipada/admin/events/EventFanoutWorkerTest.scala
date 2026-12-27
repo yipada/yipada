@@ -41,7 +41,7 @@ class EventFanoutWorkerTest extends AsyncFlatSpec with AsyncIOSpec with Matchers
     status = EventOutboxStatus.FanoutInProgress,
     fanoutAttempts = 1,
     nextAttemptAt = None,
-    lastError = None
+    lastError = None,
   )
 
   private def destination(id: Int): EventDestination = EventDestination(
@@ -56,7 +56,7 @@ class EventFanoutWorkerTest extends AsyncFlatSpec with AsyncIOSpec with Matchers
     secretCurrent = "secret",
     secretPrevious = None,
     timeoutMs = 5000,
-    maxAttempts = Some(10)
+    maxAttempts = Some(10),
   )
 
   private class RecordingOutboxRepo(events: List[OutboxEvent]) extends EventOutboxRepo[ConnectionIO] {
@@ -82,7 +82,7 @@ class EventFanoutWorkerTest extends AsyncFlatSpec with AsyncIOSpec with Matchers
         orgId: OrgId,
         projectId: ProjectId,
         environmentId: Option[EnvId],
-        eventType: EventType
+        eventType: EventType,
     ): ConnectionIO[List[EventDestination]] = destinations.pure[ConnectionIO]
 
     override def listProjectWebhooks(orgId: OrgId, projectId: ProjectId) = throw new UnsupportedOperationException
@@ -94,7 +94,7 @@ class EventFanoutWorkerTest extends AsyncFlatSpec with AsyncIOSpec with Matchers
         orgId: OrgId,
         projectId: ProjectId,
         destinationId: Int,
-        write: ProjectWebhookWrite
+        write: ProjectWebhookWrite,
     ) =
       throw new UnsupportedOperationException
     override def rotateProjectWebhookSecret(
@@ -102,7 +102,7 @@ class EventFanoutWorkerTest extends AsyncFlatSpec with AsyncIOSpec with Matchers
         projectId: ProjectId,
         destinationId: Int,
         newSecret: String,
-        leewayHours: Int
+        leewayHours: Int,
     ) =
       throw new UnsupportedOperationException
     override def completeProjectWebhookSecretRotation(orgId: OrgId, projectId: ProjectId, destinationId: Int) =
@@ -121,7 +121,7 @@ class EventFanoutWorkerTest extends AsyncFlatSpec with AsyncIOSpec with Matchers
         orgId: OrgId,
         projectId: ProjectId,
         destinationId: Int,
-        update: yipada.admin.db.SlackDestinationUpdate
+        update: yipada.admin.db.SlackDestinationUpdate,
     ) =
       throw new UnsupportedOperationException
     override def deleteSlackDestination(orgId: OrgId, projectId: ProjectId, destinationId: Int) =
@@ -160,7 +160,7 @@ class EventFanoutWorkerTest extends AsyncFlatSpec with AsyncIOSpec with Matchers
     override def autoDisableDestinationIfNeeded(
         destinationId: Int,
         terminalStatusCode: Option[Int],
-        isPermanentFailure: Boolean
+        isPermanentFailure: Boolean,
     ) =
       throw new UnsupportedOperationException
     override def listDeliveriesForDestination(destinationId: Int, limit: Int, offset: Int) =

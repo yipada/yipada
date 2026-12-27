@@ -12,7 +12,7 @@ object SensitiveHeaders {
     CIString("Proxy-Authorization"),
     CIString("Cookie"),
     CIString("Set-Cookie"),
-    CIString("X-API-Key")
+    CIString("X-API-Key"),
   )
 
   def isSensitive(name: CIString): Boolean =

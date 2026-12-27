@@ -20,14 +20,14 @@ object FlagEventsEndpoints {
         StatusCode.BadRequest,
         stringBody
           .description("Missing X-API-Key header. The API key must be provided to establish an SSE connection.")
-          .map[MissingApiKey.type](_ => MissingApiKey)(_ => "Missing X-API-Key header")
+          .map[MissingApiKey.type](_ => MissingApiKey)(_ => "Missing X-API-Key header"),
       ),
       oneOfVariant(
         StatusCode.Forbidden,
         stringBody
           .description("Invalid or revoked API key. Verify that the API key is correct and has not been revoked.")
-          .map[InvalidApiKey.type](_ => InvalidApiKey)(_ => "Invalid API key")
-      )
+          .map[InvalidApiKey.type](_ => InvalidApiKey)(_ => "Invalid API key"),
+      ),
     )
 
   /**

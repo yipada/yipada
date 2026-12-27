@@ -42,7 +42,7 @@ class DeviceAuthServerEndpointsTest
   private val testUserData = UserData(
     externalId = None,
     authMethod = AuthMethod.Password,
-    details = UserDetails(email = testEmail, firstName = "Test", lastName = "User")
+    details = UserDetails(email = testEmail, firstName = "Test", lastName = "User"),
   )
   private val passwordUser = User(id = testUser.id, data = testUserData)
 
@@ -80,19 +80,19 @@ class DeviceAuthServerEndpointsTest
     createdAt = Instant.now(),
     expiresAt = Instant.now().plusSeconds(900),
     authorizedAt = None,
-    polledAt = None
+    polledAt = None,
   )
 
   // Create an authorized device code
   private val authorizedDeviceCode = pendingDeviceCode.copy(
     userId = Some(testUser.id),
-    authorizedAt = Some(Instant.now())
+    authorizedAt = Some(Instant.now()),
   )
 
   // Create an authorized device code without user (edge case)
   private val authorizedNoUserDeviceCode = pendingDeviceCode.copy(
     userId = None,
-    authorizedAt = Some(Instant.now())
+    authorizedAt = Some(Instant.now()),
   )
 
   // Helper to create endpoints
@@ -101,7 +101,7 @@ class DeviceAuthServerEndpointsTest
       userRepo: UserRepo[ConnectionIO],
       sessionService: SessionTokenService[IO] = mockSessionService,
       refreshTokenService: RefreshTokenService[IO] = mockRefreshTokenService,
-      baseUrl: String = "http://test"
+      baseUrl: String = "http://test",
   ): DeviceAuthServerEndpoints[IO] =
     new DeviceAuthServerEndpoints[IO](
       deviceCodeRepo,
@@ -109,7 +109,7 @@ class DeviceAuthServerEndpointsTest
       sessionService,
       refreshTokenService,
       testTransact,
-      baseUrl
+      baseUrl,
     )
 
   // ==================== deviceAuth tests ====================

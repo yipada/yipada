@@ -16,7 +16,7 @@ import yipada.admin.db.{
   DeliveryTask,
   DestinationType,
   EventDeliveryRepo,
-  EventDeliveryWrite
+  EventDeliveryWrite,
 }
 import yipada.test.TestSupport
 
@@ -46,7 +46,7 @@ class EventDeliveryWorkerTest extends AsyncFlatSpec with AsyncIOSpec with Matche
       oldSecretValidUntil = None,
       timeoutMs = 5000,
       maxAttempts = maxAttempts,
-      attemptCount = attemptCount
+      attemptCount = attemptCount,
     )
 
   private final class RecordingDeliveryRepo(task: DeliveryTask, autoDisableResult: Option[String])
@@ -66,7 +66,7 @@ class EventDeliveryWorkerTest extends AsyncFlatSpec with AsyncIOSpec with Matche
         id: Long,
         nextAttemptAt: Instant,
         statusCode: Option[Int],
-        error: String
+        error: String,
     ): ConnectionIO[Unit] =
       ().pure[ConnectionIO]
 
@@ -87,7 +87,7 @@ class EventDeliveryWorkerTest extends AsyncFlatSpec with AsyncIOSpec with Matche
     override def autoDisableDestinationIfNeeded(
         destinationId: Int,
         terminalStatusCode: Option[Int],
-        isPermanentFailure: Boolean
+        isPermanentFailure: Boolean,
     ): ConnectionIO[Option[String]] = {
       autoDisableCalls = autoDisableCalls :+ (destinationId, terminalStatusCode, isPermanentFailure)
       autoDisableResult.pure[ConnectionIO]
@@ -96,12 +96,12 @@ class EventDeliveryWorkerTest extends AsyncFlatSpec with AsyncIOSpec with Matche
     override def listDeliveriesForDestination(
         destinationId: Int,
         limit: Int,
-        offset: Int
+        offset: Int,
     ): ConnectionIO[(List[DeliveryLogEntry], Int)] = (List.empty, 0).pure[ConnectionIO]
 
     override def listAttemptsForDelivery(
         deliveryId: Long,
-        destinationId: Int
+        destinationId: Int,
     ): ConnectionIO[List[DeliveryAttemptEntry]] =
       List.empty.pure[ConnectionIO]
   }

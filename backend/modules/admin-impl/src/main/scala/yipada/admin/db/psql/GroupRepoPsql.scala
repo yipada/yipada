@@ -18,7 +18,7 @@ class GroupRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO]) extends Gr
   override def insert(
       orgId: OrgId,
       data: GroupData,
-      isProtected: Boolean
+      isProtected: Boolean,
   ): ConnectionIO[Either[String, GroupId]] =
     clock.realTimeInstant.flatMap { ts =>
       sql"""INSERT INTO groups (organization_id, name, description, is_protected, created_at, updated_at)
@@ -118,7 +118,7 @@ class GroupRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO]) extends Gr
       groupId: GroupId,
       search: Option[String],
       limit: Int,
-      offset: Int
+      offset: Int,
   ): ConnectionIO[(List[GroupMember], Int)] = {
     val baseWhere = fr"""FROM group_members gm
                         JOIN users u ON u.id = gm.user_id

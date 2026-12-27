@@ -27,7 +27,7 @@ class FlagEventsServerEndpointsTest extends AsyncFlatSpec with AsyncIOSpec with 
     defaultValue = "false",
     rules = Seq.empty,
     variants = None,
-    enabled = true
+    enabled = true,
   )
 
   private val testEnvironment = Environment(
@@ -38,7 +38,7 @@ class FlagEventsServerEndpointsTest extends AsyncFlatSpec with AsyncIOSpec with 
     name = "Development",
     apiKeys = Seq("hashed-test-key"),
     flags = Seq(testFlag),
-    segments = Seq.empty
+    segments = Seq.empty,
   )
 
   // Mock FlagCache
@@ -67,7 +67,7 @@ class FlagEventsServerEndpointsTest extends AsyncFlatSpec with AsyncIOSpec with 
     onConnect = (_: Environment, _: String, _: SdkTelemetry, _: Option[String]) => IO.pure(0),
     onDisconnect = (_: Int) => IO.unit,
     onEvent = (_: Environment) => IO.unit,
-    onHeartbeat = (_: Environment, _: Int) => IO.unit
+    onHeartbeat = (_: Environment, _: Int) => IO.unit,
   )
 
   // Create broadcaster and routes for testing
@@ -172,7 +172,7 @@ class FlagEventsServerEndpointsTest extends AsyncFlatSpec with AsyncIOSpec with 
         cache,
         noopLoader,
         noopMetricsCallbacks,
-        heartbeatInterval = scala.concurrent.duration.DurationInt(50).millis
+        heartbeatInterval = scala.concurrent.duration.DurationInt(50).millis,
       )
       routes  = Http4sServerInterpreter[IO]().toRoutes(endpoints.all)
       request = Request[IO](Method.GET, uri"/api/v1/flags/events").putHeaders(

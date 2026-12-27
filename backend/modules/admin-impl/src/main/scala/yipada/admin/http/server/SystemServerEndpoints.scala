@@ -24,7 +24,7 @@ class SystemServerEndpoints[F[_]: Async](
     passwordResetRepo: PasswordResetRepo[ConnectionIO],
     securityLogic: String => F[Either[ErrorResponse, AuthenticatedUser]],
     transact: ConnectionIO ~> F,
-    baseUrl: String
+    baseUrl: String,
 ) {
 
   private def requireSystemAdmin[A](
@@ -48,7 +48,7 @@ class SystemServerEndpoints[F[_]: Async](
                 totalFlags = stats.totalFlags,
                 totalEnvironments = stats.totalEnvironments,
                 totalUsers = stats.totalUsers,
-                activeSseConnections = stats.activeSseConnections
+                activeSseConnections = stats.activeSseConnections,
               )
             )
           }
@@ -72,10 +72,10 @@ class SystemServerEndpoints[F[_]: Async](
                     authMethod = u.authMethod,
                     createdAt = u.createdAt,
                     organizationCount = u.organizationCount,
-                    lastActiveAt = u.lastActiveAt
+                    lastActiveAt = u.lastActiveAt,
                   )
                 },
-                total = result.total
+                total = result.total,
               )
             )
           }
@@ -96,10 +96,10 @@ class SystemServerEndpoints[F[_]: Async](
                     name = o.name,
                     projectCount = o.projectCount,
                     userCount = o.userCount,
-                    createdAt = o.createdAt
+                    createdAt = o.createdAt,
                   )
                 },
-                total = result.total
+                total = result.total,
               )
             )
           }
@@ -126,10 +126,10 @@ class SystemServerEndpoints[F[_]: Async](
                     sdkName = c.sdkName,
                     sdkVersion = c.sdkVersion,
                     connectedAt = c.connectedAt,
-                    ipAddress = c.ipAddress
+                    ipAddress = c.ipAddress,
                   )
                 },
-                total = result.total
+                total = result.total,
               )
             )
           }
@@ -168,7 +168,7 @@ class SystemServerEndpoints[F[_]: Async](
                     bulkFlagRequests = current.bulkFlagRequests,
                     completedSseSessions = current.completedSseSessions,
                     sseConnectionHours = BigDecimal(current.sseConnectionSeconds) / 3600,
-                    sseEvents = current.sseEvents
+                    sseEvents = current.sseEvents,
                   ),
                   previousMonths = previous.map { row =>
                     MonthlyUsageDetail(
@@ -178,10 +178,10 @@ class SystemServerEndpoints[F[_]: Async](
                       bulkFlagRequests = row.bulkFlagRequests,
                       completedSseSessions = row.completedSseSessions,
                       sseConnectionHours = BigDecimal(row.sseConnectionSeconds) / 3600,
-                      sseEvents = row.sseEvents
+                      sseEvents = row.sseEvents,
                     )
                   },
-                  activeConnections = activeConns
+                  activeConnections = activeConns,
                 )
               )
           }
@@ -212,17 +212,17 @@ class SystemServerEndpoints[F[_]: Async](
                       clientType = row.clientType,
                       requestCount = row.requestCount,
                       firstSeenAt = row.firstSeenAt,
-                      lastSeenAt = row.lastSeenAt
+                      lastSeenAt = row.lastSeenAt,
                     )
                   },
                   platforms = platforms.map { row =>
                     PlatformSummary(
                       os = row.os,
                       arch = row.arch,
-                      count = row.count
+                      count = row.count,
                     )
                   },
-                  totalRequestCount = totalRequests
+                  totalRequestCount = totalRequests,
                 )
               )
           }
@@ -261,7 +261,7 @@ class SystemServerEndpoints[F[_]: Async](
                   totalFlags = stats.totalFlags,
                   totalEnvironments = stats.totalEnvironments,
                   totalUsers = stats.totalUsers,
-                  activeSseConnections = stats.activeSseConnections
+                  activeSseConnections = stats.activeSseConnections,
                 ),
                 usage = UsageTrendsSection(
                   requestsToday = usage.requestsToday,
@@ -271,7 +271,7 @@ class SystemServerEndpoints[F[_]: Async](
                   weekOverWeekChangePercent = weekOverWeekChange,
                   dailyRequests = daily.map(d => DailyRequestCount(d.date, d.requestCount)),
                   peakConnectionsToday = activeConnections,
-                  peakConnectionsThisWeek = activeConnections
+                  peakConnectionsThisWeek = activeConnections,
                 ),
                 growth = GrowthMetricsSection(
                   newOrgsThisMonth = growth.newOrgsThisMonth,
@@ -279,19 +279,19 @@ class SystemServerEndpoints[F[_]: Async](
                   newUsersThisMonth = growth.newUsersThisMonth,
                   newUsersLastMonth = growth.newUsersLastMonth,
                   newFlagsThisMonth = growth.newFlagsThisMonth,
-                  newFlagsLastMonth = growth.newFlagsLastMonth
+                  newFlagsLastMonth = growth.newFlagsLastMonth,
                 ),
                 topLists = TopListsSection(
                   topOrgsByRequests =
                     topOrgs.map(o => OrgRequestCount(o.organizationId, o.organizationName, o.requestCount)),
                   topProjectsByRequests = topProjects
-                    .map(p => ProjectRequestCount(p.projectId, p.projectName, p.organizationName, p.requestCount))
+                    .map(p => ProjectRequestCount(p.projectId, p.projectName, p.organizationName, p.requestCount)),
                 ),
                 sdkInsights = SdkInsightsSection(
                   sdkDistribution =
                     sdkInsights.distribution.map(s => SdkDistributionEntry(s.sdkName, s.requestCount, s.percentage)),
-                  uniqueSdkVersionCount = sdkInsights.uniqueVersionCount
-                )
+                  uniqueSdkVersionCount = sdkInsights.uniqueVersionCount,
+                ),
               )
             )
           }
@@ -335,7 +335,7 @@ class SystemServerEndpoints[F[_]: Async](
                         "firstName"  -> target.data.details.firstName.asJson,
                         "lastName"   -> target.data.details.lastName.asJson,
                         "authMethod" -> target.data.authMethod.toString.asJson,
-                        "externalId" -> target.data.externalId.asJson
+                        "externalId" -> target.data.externalId.asJson,
                       )
                       .noSpaces
                     userDeletionService
@@ -385,6 +385,6 @@ class SystemServerEndpoints[F[_]: Async](
       getDashboard,
       deletionPreview,
       deleteUser,
-      createPasswordResetLink
+      createPasswordResetLink,
     )
 }

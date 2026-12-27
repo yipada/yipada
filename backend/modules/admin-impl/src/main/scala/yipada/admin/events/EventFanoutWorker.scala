@@ -15,7 +15,7 @@ class EventFanoutWorker[F[_]: Temporal: UUIDGen](
     destinationRepo: EventDestinationRepo[ConnectionIO],
     deliveryRepo: EventDeliveryRepo[ConnectionIO],
     transact: ConnectionIO ~> F,
-    retryDelay: FiniteDuration = 30.seconds
+    retryDelay: FiniteDuration = 30.seconds,
 )(using logger: Logger[F]) {
 
   def runOnce(batchSize: Int = 100): F[Int] =
@@ -35,7 +35,7 @@ class EventFanoutWorker[F[_]: Temporal: UUIDGen](
           deliveryId = id,
           eventOutboxId = event.id,
           eventId = event.eventId,
-          destinationId = destination.id
+          destinationId = destination.id,
         )
       }
       // Compose enqueue + markFannedOut in a single transaction for atomicity

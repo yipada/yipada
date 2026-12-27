@@ -42,7 +42,7 @@ class PermissionServiceTest
   private def createService(
       repo: GroupPermissionRepo[ConnectionIO],
       orgMemberRepo: OrgMemberRepo[ConnectionIO] = noopOrgMemberRepo,
-      cacheTtl: FiniteDuration = 30.seconds
+      cacheTtl: FiniteDuration = 30.seconds,
   ): IO[PermissionService[IO]] =
     PermissionService[IO](repo, orgMemberRepo, testTransact, cacheTtl)
 

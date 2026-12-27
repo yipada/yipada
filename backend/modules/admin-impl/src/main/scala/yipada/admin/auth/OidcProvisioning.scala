@@ -24,7 +24,7 @@ class OidcProvisioning[F[_]: Async: Logger](
     orgMemberRepo: OrgMemberRepo[ConnectionIO],
     groupRepo: GroupRepo[ConnectionIO],
     invitationRepo: InvitationRepo[ConnectionIO],
-    transact: ConnectionIO ~> F
+    transact: ConnectionIO ~> F,
 ) {
 
   def provision(oidcUser: OidcUser): F[UserId] = {

@@ -52,13 +52,13 @@ class PasswordResetServerEndpointsTest
     createdBy = testUser.id,
     createdAt = now,
     expiresAt = expiresAt,
-    usedAt = None
+    usedAt = None,
   )
 
   private val targetUserData = UserData(
     externalId = None,
     authMethod = AuthMethod.Password,
-    details = UserDetails(email = Email.fromStringUnsafe("target@example.com"), firstName = "Target", lastName = "User")
+    details = UserDetails(email = Email.fromStringUnsafe("target@example.com"), firstName = "Target", lastName = "User"),
   )
   private val targetUser = User(id = targetUserId, data = targetUserData)
 
@@ -67,8 +67,8 @@ class PasswordResetServerEndpointsTest
     data = UserData(
       externalId = Some("oidc-id-123"),
       authMethod = AuthMethod.Oidc,
-      details = UserDetails(email = Email.fromStringUnsafe("oidc@example.com"), firstName = "OIDC", lastName = "User")
-    )
+      details = UserDetails(email = Email.fromStringUnsafe("oidc@example.com"), firstName = "OIDC", lastName = "User"),
+    ),
   )
 
   // Mock PasswordAuth
@@ -92,7 +92,7 @@ class PasswordResetServerEndpointsTest
       passwordAuth: PasswordAuth[IO] = mockPasswordAuth,
       emailService: EmailService[IO] = mockEmailService,
       refreshTokenService: RefreshTokenService[IO] = mock[RefreshTokenService[IO]],
-      sessionInvalidationRepo: SessionInvalidationRepo[ConnectionIO] = mock[SessionInvalidationRepo[ConnectionIO]]
+      sessionInvalidationRepo: SessionInvalidationRepo[ConnectionIO] = mock[SessionInvalidationRepo[ConnectionIO]],
   ): PasswordResetServerEndpoints[IO] =
     PasswordResetServerEndpoints(
       passwordResetRepo,
@@ -101,7 +101,7 @@ class PasswordResetServerEndpointsTest
       emailService,
       refreshTokenService,
       sessionInvalidationRepo,
-      testTransact
+      testTransact,
     )
 
   // ==================== requestPasswordReset tests ====================
@@ -340,7 +340,7 @@ class PasswordResetServerEndpointsTest
       passwordResetRepo,
       userRepo,
       refreshTokenService = refreshTokenService,
-      sessionInvalidationRepo = sessionInvalidationRepo
+      sessionInvalidationRepo = sessionInvalidationRepo,
     )
     val backend = TapirStubInterpreter(SttpBackendStub(implicitly[MonadError[IO]]))
       .whenServerEndpointRunLogic(endpoints.setPassword)

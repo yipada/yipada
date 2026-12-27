@@ -37,7 +37,7 @@ class ContextKeyServerEndpointsTest
       permissions: PermissionChecks[IO] = allowAllPermissions,
       security: String => IO[Either[ErrorResponse, _root_.yipada.admin.auth.AuthenticatedUser]] = authenticatedAs(
         testUser
-      )
+      ),
   ): ContextKeyServerEndpoints[IO] =
     ContextKeyServerEndpoints(repo, permissions, security, testTransact)
 

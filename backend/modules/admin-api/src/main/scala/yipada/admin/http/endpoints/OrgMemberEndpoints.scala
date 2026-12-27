@@ -30,7 +30,7 @@ object OrgMemberEndpoints {
     (OrgId, Option[String], Option[Int], Option[Int]),
     ErrorResponse,
     PaginatedMembersResponse,
-    Any
+    Any,
   ] =
     membersBase.get
       .in(query[Option[String]]("search"))

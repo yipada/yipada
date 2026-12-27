@@ -18,7 +18,7 @@ class OidcLoginServiceTest extends AsyncFlatSpec with AsyncIOSpec with Matchers 
     "issuer"                 -> Json.fromString(idp),
     "authorization_endpoint" -> Json.fromString(s"$idp/authorize"),
     "token_endpoint"         -> Json.fromString(s"$idp/token"),
-    "jwks_uri"               -> Json.fromString(s"$idp/jwks")
+    "jwks_uri"               -> Json.fromString(s"$idp/jwks"),
   )
 
   /** A fake identity provider; `idToken` is what the token endpoint hands out. */

@@ -24,7 +24,7 @@ class PermissionChecksTest extends AsyncFlatSpec with AsyncIOSpec with Matchers 
   // Mock ScopeVerifier that tracks verification calls
   class MockScopeVerifier(
       projectOrgMap: Map[ProjectId, OrgId] = Map.empty,
-      envProjectMap: Map[EnvId, ProjectId] = Map.empty
+      envProjectMap: Map[EnvId, ProjectId] = Map.empty,
   ) extends ScopeVerifier[IO] {
     var projectVerifications: List[(OrgId, ProjectId)]    = List.empty
     var envVerifications: List[(OrgId, ProjectId, EnvId)] = List.empty
@@ -46,7 +46,7 @@ class PermissionChecksTest extends AsyncFlatSpec with AsyncIOSpec with Matchers 
   // Mock PermissionService that can be configured
   class MockPermissionService(
       allowedScopes: Set[PermissionScope] = Set.empty,
-      hasOrgAccessResult: Boolean = true
+      hasOrgAccessResult: Boolean = true,
   ) extends PermissionService[IO] {
     var permissionChecks: List[(UserId, Action, PermissionScope)] = List.empty
 
@@ -186,7 +186,7 @@ class PermissionChecksTest extends AsyncFlatSpec with AsyncIOSpec with Matchers 
   "requireEnvPermission" should "return NotFound when project doesn't belong to org" in {
     val scopeVerifier = new MockScopeVerifier(
       projectOrgMap = Map(testProjectId -> otherOrgId), // project belongs to different org
-      envProjectMap = Map(testEnvId -> testProjectId)
+      envProjectMap = Map(testEnvId -> testProjectId),
     )
     val permissionService = new MockPermissionService()
     val permissionChecks  = new PermissionChecks[IO](permissionService, scopeVerifier)
@@ -204,7 +204,7 @@ class PermissionChecksTest extends AsyncFlatSpec with AsyncIOSpec with Matchers 
   it should "return NotFound when env doesn't belong to project" in {
     val scopeVerifier = new MockScopeVerifier(
       projectOrgMap = Map(testProjectId -> testOrgId),
-      envProjectMap = Map(testEnvId -> otherProjectId) // env belongs to different project
+      envProjectMap = Map(testEnvId -> otherProjectId), // env belongs to different project
     )
     val permissionService = new MockPermissionService()
     val permissionChecks  = new PermissionChecks[IO](permissionService, scopeVerifier)
@@ -222,7 +222,7 @@ class PermissionChecksTest extends AsyncFlatSpec with AsyncIOSpec with Matchers 
   it should "return NotFound when env doesn't exist" in {
     val scopeVerifier = new MockScopeVerifier(
       projectOrgMap = Map(testProjectId -> testOrgId),
-      envProjectMap = Map.empty // env doesn't exist
+      envProjectMap = Map.empty, // env doesn't exist
     )
     val permissionService = new MockPermissionService()
     val permissionChecks  = new PermissionChecks[IO](permissionService, scopeVerifier)
@@ -240,7 +240,7 @@ class PermissionChecksTest extends AsyncFlatSpec with AsyncIOSpec with Matchers 
     val envScope      = PermissionScope.Environment(testOrgId, testProjectId, testEnvId)
     val scopeVerifier = new MockScopeVerifier(
       projectOrgMap = Map(testProjectId -> testOrgId),
-      envProjectMap = Map(testEnvId -> testProjectId)
+      envProjectMap = Map(testEnvId -> testProjectId),
     )
     val permissionService = new MockPermissionService(allowedScopes = Set(envScope))
     val permissionChecks  = new PermissionChecks[IO](permissionService, scopeVerifier)
@@ -257,7 +257,7 @@ class PermissionChecksTest extends AsyncFlatSpec with AsyncIOSpec with Matchers 
   it should "return Forbidden when hierarchy is valid but user lacks permission" in {
     val scopeVerifier = new MockScopeVerifier(
       projectOrgMap = Map(testProjectId -> testOrgId),
-      envProjectMap = Map(testEnvId -> testProjectId)
+      envProjectMap = Map(testEnvId -> testProjectId),
     )
     val permissionService = new MockPermissionService(allowedScopes = Set.empty)
     val permissionChecks  = new PermissionChecks[IO](permissionService, scopeVerifier)

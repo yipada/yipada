@@ -19,7 +19,7 @@ case class EventDeliveryConfig(
     fanoutBatchSize: Int,
     deliveryBatchSize: Int,
     deliveryLeaseSeconds: Int,
-    deliveryMaxParallelism: Int
+    deliveryMaxParallelism: Int,
 )
 
 case class AdminServerConfig(
@@ -34,7 +34,7 @@ case class AdminServerConfig(
     webhooksAllowLocalUrls: Boolean,
     slack: Option[SlackOAuthConfig],
     encryptionKey: String,
-    smtp: Option[SmtpConfig]
+    smtp: Option[SmtpConfig],
 )
 
 object Config {
@@ -47,7 +47,7 @@ object Config {
     } yield RateLimitConfig(
       enabled = enabled,
       adminMaxTokens = adminMax,
-      adminRefillRate = adminRefill
+      adminRefillRate = adminRefill,
     )
 
   val eventDeliveryConfig: ConfigValue[Effect, EventDeliveryConfig] =
@@ -66,7 +66,7 @@ object Config {
       fanoutBatchSize = fanoutBatchSize,
       deliveryBatchSize = deliveryBatchSize,
       deliveryLeaseSeconds = deliveryLeaseSecs,
-      deliveryMaxParallelism = math.max(1, deliveryParallelism)
+      deliveryMaxParallelism = math.max(1, deliveryParallelism),
     )
 
   val appConfig: ConfigValue[Effect, AdminServerConfig] =
@@ -95,6 +95,6 @@ object Config {
       webhooksAllowLocalUrls,
       slack,
       encryptionKey,
-      smtp
+      smtp,
     )
 }

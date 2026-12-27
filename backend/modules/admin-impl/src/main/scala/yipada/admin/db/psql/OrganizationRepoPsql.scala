@@ -107,7 +107,7 @@ class OrganizationRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
         firstName = firstName,
         lastName = lastName,
         authMethod = authMethod,
-        groups = groupsByUser.getOrElse(userId, List.empty)
+        groups = groupsByUser.getOrElse(userId, List.empty),
       )
     }
 
@@ -115,7 +115,7 @@ class OrganizationRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
       orgId: OrgId,
       search: Option[String],
       limit: Int,
-      offset: Int
+      offset: Int,
   ): ConnectionIO[(List[OrgMemberInfo], Int)] = {
     val baseWhere = fr"""FROM users u
                         |JOIN org_members om ON om.user_id = u.id
@@ -157,10 +157,10 @@ class OrganizationRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
           firstName = firstName,
           lastName = lastName,
           authMethod = authMethod,
-          groups = groupsByUser.getOrElse(userId, List.empty)
+          groups = groupsByUser.getOrElse(userId, List.empty),
         )
       },
-      total
+      total,
     )
   }
 }

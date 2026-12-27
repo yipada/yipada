@@ -22,7 +22,7 @@ case class SmtpConfig(
     password: Option[Secret[String]],
     from: String,
     startTls: Boolean,
-    ssl: Boolean
+    ssl: Boolean,
 )
 
 /** Sends transactional emails (password reset, invitation, email confirmation) over SMTP. */
@@ -51,7 +51,7 @@ class SmtpEmailService[F[_]: Async: Logger](config: SmtpConfig) extends EmailSer
           new Authenticator {
             override protected def getPasswordAuthentication: PasswordAuthentication =
               new PasswordAuthentication(user, pass)
-          }
+          },
         )
       case None => Session.getInstance(props)
     }
@@ -65,7 +65,7 @@ class SmtpEmailService[F[_]: Async: Logger](config: SmtpConfig) extends EmailSer
            |
            |Reset it here: ${data.resetUrl}
            |
-           |If you did not request this, you can ignore this email.""".stripMargin
+           |If you did not request this, you can ignore this email.""".stripMargin,
     )
 
   def sendInvitation(data: InvitationEmailData): F[Either[EmailError, Unit]] =
@@ -74,7 +74,7 @@ class SmtpEmailService[F[_]: Async: Logger](config: SmtpConfig) extends EmailSer
       subject = s"${data.inviterFirstName} ${data.inviterLastName} invited you to ${data.organizationName}",
       body = s"""${data.inviterFirstName} ${data.inviterLastName} invited you to join ${data.organizationName}.
            |
-           |Accept the invitation: ${data.inviteUrl}""".stripMargin
+           |Accept the invitation: ${data.inviteUrl}""".stripMargin,
     )
 
   def sendEmailConfirmation(data: EmailConfirmationData): F[Either[EmailError, Unit]] =
@@ -83,7 +83,7 @@ class SmtpEmailService[F[_]: Async: Logger](config: SmtpConfig) extends EmailSer
       subject = "Confirm your email address",
       body = s"""Hi ${data.firstName},
            |
-           |Confirm your email address here: ${data.confirmUrl}""".stripMargin
+           |Confirm your email address here: ${data.confirmUrl}""".stripMargin,
     )
 
   private def send(to: String, subject: String, body: String): F[Either[EmailError, Unit]] =

@@ -40,7 +40,7 @@ class GroupServerEndpointsTest
     userId = userId(2),
     email = "member@example.com",
     firstName = "Test",
-    lastName = "Member"
+    lastName = "Member",
   )
 
   // Mock PermissionService
@@ -59,7 +59,7 @@ class GroupServerEndpointsTest
       permissions: PermissionChecks[IO] = allowAllPermissions,
       permissionService: PermissionService[IO] = noopPermissionService,
       scopeVerifier: ScopeVerifier[IO] = ScopeVerifier.allowAll[IO],
-      security: String => IO[Either[ErrorResponse, AuthenticatedUser]] = authenticatedAs(testUser)
+      security: String => IO[Either[ErrorResponse, AuthenticatedUser]] = authenticatedAs(testUser),
   ): GroupServerEndpoints[IO] =
     GroupServerEndpoints(
       groupRepo,
@@ -68,7 +68,7 @@ class GroupServerEndpointsTest
       permissionService,
       scopeVerifier,
       security,
-      testTransact
+      testTransact,
     )
 
   // ==================== listGroups tests ====================

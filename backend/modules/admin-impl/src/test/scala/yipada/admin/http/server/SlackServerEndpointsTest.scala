@@ -41,7 +41,7 @@ class SlackServerEndpointsTest
       testTransact,
       slackOAuthService = None,
       new OAuthStateService[IO]("test-secret-that-is-long-enough-for-hmac"),
-      "http://localhost"
+      "http://localhost",
     )
     val backend = TapirStubInterpreter(SttpBackendStub(implicitly[MonadError[IO]]))
       .whenServerEndpointsRunLogic(endpoints.all)

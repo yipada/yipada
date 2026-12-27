@@ -14,7 +14,7 @@ class ContextKeyServerEndpoints[F[_]: Async](
     repo: ContextKeySuggestionsRepo[ConnectionIO],
     permissionChecks: PermissionChecks[F],
     securityLogic: String => F[Either[ErrorResponse, AuthenticatedUser]],
-    transact: ConnectionIO ~> F
+    transact: ConnectionIO ~> F,
 ) {
 
   val listSuggestions: ServerEndpoint[Any, F] =

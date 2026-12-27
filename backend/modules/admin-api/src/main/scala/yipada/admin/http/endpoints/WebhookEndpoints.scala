@@ -24,7 +24,7 @@ object WebhookEndpoints {
       environmentId: Option[EnvId],
       enabled: Option[Boolean],
       timeoutMs: Option[Int],
-      maxAttempts: Option[Int]
+      maxAttempts: Option[Int],
   )
   object CreateWebhookRequest {
     given Codec[CreateWebhookRequest] = deriveCodec
@@ -39,7 +39,7 @@ object WebhookEndpoints {
       enabled: Option[Boolean],
       timeoutMs: Option[Int],
       maxAttempts: Option[Int],
-      signingSecret: Option[String]
+      signingSecret: Option[String],
   )
   object UpdateWebhookRequest {
     given Codec[UpdateWebhookRequest] = deriveCodec
@@ -57,7 +57,7 @@ object WebhookEndpoints {
       disabledReason: Option[String],
       disabledAt: Option[Instant],
       timeoutMs: Int,
-      maxAttempts: Option[Int]
+      maxAttempts: Option[Int],
   )
   object WebhookResponse {
     given Codec[WebhookResponse] = deriveCodec
@@ -72,7 +72,7 @@ object WebhookEndpoints {
 
   case class WebhookSecretResponse(
       signingSecret: String,
-      rotation: Option[WebhookSecretRotationStatus]
+      rotation: Option[WebhookSecretRotationStatus],
   )
   object WebhookSecretResponse {
     given Codec[WebhookSecretResponse] = deriveCodec
@@ -103,7 +103,7 @@ object WebhookEndpoints {
       success: Boolean,
       statusCode: Option[Int],
       result: String,
-      message: String
+      message: String,
   )
   object WebhookTestResponse {
     given Codec[WebhookTestResponse] = deriveCodec
@@ -113,7 +113,7 @@ object WebhookEndpoints {
       url: String,
       headers: Option[Map[String, String]],
       timeoutMs: Option[Int],
-      signingSecret: Option[String]
+      signingSecret: Option[String],
   )
   object WebhookDraftTestRequest {
     given Codec[WebhookDraftTestRequest] = deriveCodec
@@ -129,7 +129,7 @@ object WebhookEndpoints {
       lastHttpStatus: Option[Int],
       lastError: Option[String],
       createdAt: Instant,
-      updatedAt: Instant
+      updatedAt: Instant,
   )
   object DeliveryLogEntryResponse {
     given Codec[DeliveryLogEntryResponse] = deriveCodec
@@ -137,7 +137,7 @@ object WebhookEndpoints {
 
   case class PaginatedDeliveryLogResponse(
       items: List[DeliveryLogEntryResponse],
-      total: Int
+      total: Int,
   )
   object PaginatedDeliveryLogResponse {
     given Codec[PaginatedDeliveryLogResponse] = deriveCodec
@@ -151,7 +151,7 @@ object WebhookEndpoints {
       durationMs: Option[Int],
       responseStatus: Option[Int],
       errorClass: Option[String],
-      errorMessage: Option[String]
+      errorMessage: Option[String],
   )
   object DeliveryAttemptResponse {
     given Codec[DeliveryAttemptResponse] = deriveCodec
@@ -200,7 +200,7 @@ object WebhookEndpoints {
     (OrgId, ProjectId, Int, RotateWebhookSecretRequest),
     ErrorResponse,
     WebhookSecretResponse,
-    Any
+    Any,
   ] =
     webhooksBase.post
       .in(path[Int]("webhookId") / "signing-secret" / "rotate")
@@ -253,7 +253,7 @@ object WebhookEndpoints {
     (OrgId, ProjectId, Int, Option[Int], Option[Int]),
     ErrorResponse,
     PaginatedDeliveryLogResponse,
-    Any
+    Any,
   ] =
     webhooksBase.get
       .in(path[Int]("webhookId") / "deliveries")
@@ -268,7 +268,7 @@ object WebhookEndpoints {
     (OrgId, ProjectId, Int, Long),
     ErrorResponse,
     List[DeliveryAttemptResponse],
-    Any
+    Any,
   ] =
     webhooksBase.get
       .in(path[Int]("webhookId") / "deliveries" / path[Long]("deliveryId") / "attempts")
@@ -290,6 +290,6 @@ object WebhookEndpoints {
       testProjectWebhook,
       testProjectWebhookDraft,
       listWebhookDeliveries,
-      listWebhookDeliveryAttempts
+      listWebhookDeliveryAttempts,
     )
 }

@@ -15,7 +15,7 @@ case class FlagServerConfig(
     // Dedicated connection for PostgreSQL LISTEN; see DatabaseConfig.listenerFromEnv.
     listenDatabase: DatabaseConfig,
     sentry: SentryConfig,
-    rateLimit: RateLimitConfig
+    rateLimit: RateLimitConfig,
 )
 
 object Config {
@@ -31,7 +31,7 @@ object Config {
     } yield RateLimitConfig(
       enabled = enabled,
       flagEvalMaxTokens = flagMax,
-      flagEvalRefillRate = flagRefill
+      flagEvalRefillRate = flagRefill,
     )
 
   val appConfig: ConfigValue[Effect, FlagServerConfig] =

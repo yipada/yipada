@@ -42,7 +42,7 @@ object SystemEndpoints {
       totalFlags: Int,
       totalEnvironments: Int,
       totalUsers: Int,
-      activeSseConnections: Int
+      activeSseConnections: Int,
   )
 
   object SystemStatsResponse {
@@ -57,7 +57,7 @@ object SystemEndpoints {
       authMethod: String,
       createdAt: Instant,
       organizationCount: Int,
-      lastActiveAt: Option[Instant]
+      lastActiveAt: Option[Instant],
   )
 
   object SystemUserResponse {
@@ -66,7 +66,7 @@ object SystemEndpoints {
 
   case class PaginatedUsersResponse(
       items: List[SystemUserResponse],
-      total: Int
+      total: Int,
   )
 
   object PaginatedUsersResponse {
@@ -78,7 +78,7 @@ object SystemEndpoints {
       name: String,
       projectCount: Int,
       userCount: Int,
-      createdAt: Instant
+      createdAt: Instant,
   )
 
   object SystemOrganizationResponse {
@@ -87,7 +87,7 @@ object SystemEndpoints {
 
   case class PaginatedOrganizationsResponse(
       items: List[SystemOrganizationResponse],
-      total: Int
+      total: Int,
   )
 
   object PaginatedOrganizationsResponse {
@@ -105,7 +105,7 @@ object SystemEndpoints {
       sdkName: Option[String],
       sdkVersion: Option[String],
       connectedAt: Instant,
-      ipAddress: Option[String]
+      ipAddress: Option[String],
   )
 
   object SystemConnectionResponse {
@@ -114,7 +114,7 @@ object SystemEndpoints {
 
   case class PaginatedConnectionsResponse(
       items: List[SystemConnectionResponse],
-      total: Int
+      total: Int,
   )
 
   object PaginatedConnectionsResponse {
@@ -129,7 +129,7 @@ object SystemEndpoints {
       bulkFlagRequests: Long,
       completedSseSessions: Long,
       sseConnectionHours: BigDecimal,
-      sseEvents: Long
+      sseEvents: Long,
   )
 
   object MonthlyUsageDetail {
@@ -142,7 +142,7 @@ object SystemEndpoints {
       organizationName: String,
       currentMonth: MonthlyUsageDetail,
       previousMonths: List[MonthlyUsageDetail],
-      activeConnections: Int
+      activeConnections: Int,
   )
 
   object OrgUsageResponse {
@@ -156,7 +156,7 @@ object SystemEndpoints {
       clientType: String,
       requestCount: Long,
       firstSeenAt: Instant,
-      lastSeenAt: Instant
+      lastSeenAt: Instant,
   )
 
   object SdkSummary {
@@ -167,7 +167,7 @@ object SystemEndpoints {
   case class PlatformSummary(
       os: String,
       arch: String,
-      count: Int
+      count: Int,
   )
 
   object PlatformSummary {
@@ -180,7 +180,7 @@ object SystemEndpoints {
       organizationName: String,
       sdks: List[SdkSummary],
       platforms: List[PlatformSummary],
-      totalRequestCount: Long
+      totalRequestCount: Long,
   )
 
   object OrgTelemetryResponse {
@@ -252,7 +252,7 @@ object SystemEndpoints {
       weekOverWeekChangePercent: Option[Double],
       dailyRequests: List[DailyRequestCount],
       peakConnectionsToday: Int,
-      peakConnectionsThisWeek: Int
+      peakConnectionsThisWeek: Int,
   )
   object UsageTrendsSection {
     given Codec[UsageTrendsSection] = deriveCodec
@@ -264,7 +264,7 @@ object SystemEndpoints {
       newUsersThisMonth: Int,
       newUsersLastMonth: Int,
       newFlagsThisMonth: Int,
-      newFlagsLastMonth: Int
+      newFlagsLastMonth: Int,
   )
   object GrowthMetricsSection {
     given Codec[GrowthMetricsSection] = deriveCodec
@@ -279,7 +279,7 @@ object SystemEndpoints {
       projectId: Int,
       projectName: String,
       organizationName: String,
-      requestCount: Long
+      requestCount: Long,
   )
   object ProjectRequestCount {
     given Codec[ProjectRequestCount] = deriveCodec
@@ -287,7 +287,7 @@ object SystemEndpoints {
 
   case class TopListsSection(
       topOrgsByRequests: List[OrgRequestCount],
-      topProjectsByRequests: List[ProjectRequestCount]
+      topProjectsByRequests: List[ProjectRequestCount],
   )
   object TopListsSection {
     given Codec[TopListsSection] = deriveCodec
@@ -300,7 +300,7 @@ object SystemEndpoints {
 
   case class SdkInsightsSection(
       sdkDistribution: List[SdkDistributionEntry],
-      uniqueSdkVersionCount: Int
+      uniqueSdkVersionCount: Int,
   )
   object SdkInsightsSection {
     given Codec[SdkInsightsSection] = deriveCodec
@@ -311,7 +311,7 @@ object SystemEndpoints {
       usage: UsageTrendsSection,
       growth: GrowthMetricsSection,
       topLists: TopListsSection,
-      sdkInsights: SdkInsightsSection
+      sdkInsights: SdkInsightsSection,
   )
   object SystemDashboardResponse {
     given Codec[SystemDashboardResponse] = deriveCodec
@@ -374,6 +374,6 @@ object SystemEndpoints {
     getDashboard,
     deletionPreview,
     deleteUser,
-    createPasswordResetLink
+    createPasswordResetLink,
   )
 }

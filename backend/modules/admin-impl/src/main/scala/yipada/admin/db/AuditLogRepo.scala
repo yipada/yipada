@@ -12,7 +12,7 @@ trait AuditLogRepo[F[_]] {
       entityType: EntityType,
       entityId: Int,
       beforeValue: Option[String],
-      afterValue: Option[String]
+      afterValue: Option[String],
   ): F[AuditEntryId]
 
   def listByProject(orgId: OrgId, projectId: ProjectId, limit: Int, offset: Int): F[List[AuditEntry]]

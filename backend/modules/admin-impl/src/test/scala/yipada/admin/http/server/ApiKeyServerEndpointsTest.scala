@@ -41,7 +41,7 @@ class ApiKeyServerEndpointsTest
     "old-token-456",
     false,
     Some(Instant.parse("2026-01-21T00:00:00Z")),
-    Some(Instant.parse("2026-01-20T10:00:00Z"))
+    Some(Instant.parse("2026-01-20T10:00:00Z")),
   )
   private val rotatingOutKey = ApiKey(apiKeyId(2), rotatingOutKeyData)
 
@@ -50,7 +50,7 @@ class ApiKeyServerEndpointsTest
       apiKeyRepo: ApiKeyRepo[ConnectionIO],
       auditRepo: AuditLogRepo[ConnectionIO] = mock[AuditLogRepo[ConnectionIO]],
       permissions: PermissionChecks[IO] = allowAllPermissions,
-      security: String => IO[Either[ErrorResponse, AuthenticatedUser]] = authenticatedAs(testUser)
+      security: String => IO[Either[ErrorResponse, AuthenticatedUser]] = authenticatedAs(testUser),
   ): ApiKeyServerEndpoints[IO] =
     ApiKeyServerEndpoints(apiKeyRepo, auditRepo, noopOutboxRepo, permissions, security, testTransact)
 

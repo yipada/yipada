@@ -11,7 +11,7 @@ import yipada.core.model.{
   OrgId,
   PasswordResetTokenId,
   ProjectId,
-  UserId
+  UserId,
 }
 
 import java.time.Instant
@@ -28,24 +28,24 @@ enum Theme {
 
 case class UserPreferences(
     userId: UserId,
-    theme: Theme
+    theme: Theme,
 )
 
 case class UserDetails(
     email: Email,
     firstName: String,
-    lastName: String
+    lastName: String,
 )
 
 case class UserData(
     externalId: Option[String],
     authMethod: AuthMethod,
-    details: UserDetails
+    details: UserDetails,
 )
 
 case class User(
     id: UserId,
-    data: UserData
+    data: UserData,
 )
 
 case class OrganizationData(
@@ -54,7 +54,7 @@ case class OrganizationData(
 
 case class Organization(
     id: OrgId,
-    data: OrganizationData
+    data: OrganizationData,
 )
 
 /** Member info with group memberships */
@@ -64,44 +64,44 @@ case class OrgMemberInfo(
     firstName: String,
     lastName: String,
     authMethod: AuthMethod,
-    groups: List[GroupSummary]
+    groups: List[GroupSummary],
 )
 
 case class GroupSummary(
     id: GroupId,
-    name: String
+    name: String,
 )
 
 case class ProjectData(
     name: String,
     color: String,
-    flagKeyStyle: FlagKeyStyle
+    flagKeyStyle: FlagKeyStyle,
 )
 
 case class CreateProjectRequest(
     name: String,
     color: String,
     flagKeyStyle: FlagKeyStyle,
-    environments: Option[List[EnvironmentData]]
+    environments: Option[List[EnvironmentData]],
 ) {
   def toProjectData: ProjectData = ProjectData(name, color, flagKeyStyle)
 }
 
 case class Project(
     id: ProjectId,
-    data: ProjectData
+    data: ProjectData,
 )
 
 case class EnvironmentData(
     name: String,
     description: Option[String],
     color: String,
-    sortOrder: Int = 0
+    sortOrder: Int = 0,
 )
 
 case class Environment(
     id: EnvId,
-    data: EnvironmentData
+    data: EnvironmentData,
 )
 
 enum AuditAction {
@@ -131,13 +131,13 @@ case class AuditEntry(
     organizationId: Option[OrgId],
     projectId: Option[ProjectId],
     beforeValue: Option[String],
-    afterValue: Option[String]
+    afterValue: Option[String],
 )
 
 case class AuditUser(
     firstName: String,
     lastName: String,
-    email: String
+    email: String,
 )
 
 case class AuditEntryWithUser(
@@ -148,7 +148,7 @@ case class AuditEntryWithUser(
     entityType: EntityType,
     entityId: Int,
     beforeValue: Option[String],
-    afterValue: Option[String]
+    afterValue: Option[String],
 )
 
 case class Invitation(
@@ -161,7 +161,7 @@ case class Invitation(
     createdAt: Instant,
     expiresAt: Instant,
     acceptedAt: Option[Instant],
-    acceptedBy: Option[UserId]
+    acceptedBy: Option[UserId],
 ) {
   def isExpired(time: Instant): Boolean = time.isAfter(expiresAt)
   def isAccepted: Boolean               = acceptedAt.isDefined
@@ -175,7 +175,7 @@ case class PasswordResetToken(
     createdBy: UserId,
     createdAt: Instant,
     expiresAt: Instant,
-    usedAt: Option[Instant]
+    usedAt: Option[Instant],
 ) {
   def isExpired(time: Instant): Boolean = time.isAfter(expiresAt)
   def isUsed: Boolean                   = usedAt.isDefined
@@ -187,12 +187,12 @@ case class ApiKeyData(
     token: String,
     isPrimary: Boolean,
     validUntil: Option[Instant],
-    lastUsedAt: Option[Instant]
+    lastUsedAt: Option[Instant],
 )
 
 case class ApiKey(
     id: ApiKeyId,
-    data: ApiKeyData
+    data: ApiKeyData,
 )
 
 /**
@@ -200,7 +200,7 @@ case class ApiKey(
  */
 case class GroupData(
     name: String,
-    description: Option[String]
+    description: Option[String],
 )
 
 /**
@@ -213,7 +213,7 @@ case class Group(
     organizationId: OrgId,
     name: String,
     description: Option[String],
-    isProtected: Boolean = false
+    isProtected: Boolean = false,
 )
 
 /**
@@ -223,7 +223,7 @@ case class GroupMember(
     userId: UserId,
     email: String,
     firstName: String,
-    lastName: String
+    lastName: String,
 )
 
 /**
@@ -236,7 +236,7 @@ case class EmailConfirmationToken(
     token: String,
     createdAt: Instant,
     expiresAt: Instant,
-    confirmedAt: Option[Instant]
+    confirmedAt: Option[Instant],
 ) {
   def isExpired(time: Instant): Boolean = time.isAfter(expiresAt)
   def isConfirmed: Boolean              = confirmedAt.isDefined
@@ -263,7 +263,7 @@ case class FlagRulesVersion(
     version: Int,
     snapshot: yipada.core.model.FlagRules,
     user: Option[AuditUser],
-    createdAt: Instant
+    createdAt: Instant,
 )
 
 /**
@@ -273,5 +273,5 @@ case class DeletedFeatureFlag(
     id: yipada.core.model.FeatureFlagId,
     data: yipada.core.model.FeatureFlagData,
     deletedAt: Instant,
-    deletedBy: Option[AuditUser]
+    deletedBy: Option[AuditUser],
 )

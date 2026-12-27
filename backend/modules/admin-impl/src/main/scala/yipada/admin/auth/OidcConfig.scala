@@ -37,7 +37,7 @@ case class OidcConfig(
     adminEmails: Set[String] = Set.empty,
     defaultOrg: Option[String] = None,
     defaultGroup: Option[String] = None,
-    trustEmail: Boolean = false
+    trustEmail: Boolean = false,
 ) {
   def audience: Option[String] = Some(clientId)
 }

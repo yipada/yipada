@@ -9,7 +9,7 @@ import java.time.Instant
 
 class EventOutboxRepoPsql(
     defaultFanoutWorkerId: String = "event-fanout-worker",
-    defaultFanoutLeaseSecs: Int = 60
+    defaultFanoutLeaseSecs: Int = 60,
 ) extends EventOutboxRepo[ConnectionIO]
     with DoobieOps {
 

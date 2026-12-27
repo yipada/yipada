@@ -16,7 +16,7 @@ class EnvironmentRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
   override def insert(
       orgId: OrgId,
       projectId: ProjectId,
-      data: EnvironmentData
+      data: EnvironmentData,
   ): ConnectionIO[Either[RepositoryError, EnvId]] =
     for {
       ts       <- clock.realTimeInstant
@@ -36,7 +36,7 @@ class EnvironmentRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
       orgId: OrgId,
       projectId: ProjectId,
       id: EnvId,
-      data: EnvironmentData
+      data: EnvironmentData,
   ): ConnectionIO[Either[RepositoryError, Int]] =
     clock.realTimeInstant.flatMap { ts =>
       sql"""UPDATE environments e
@@ -60,7 +60,7 @@ class EnvironmentRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
   override def getById(
       orgId: OrgId,
       projectId: ProjectId,
-      id: EnvId
+      id: EnvId,
   ): org.typelevel.doobie.ConnectionIO[Option[Environment]] =
     sql"""SELECT e.id, e.name, e.description, e.color, e.sort_order
          |FROM environments e

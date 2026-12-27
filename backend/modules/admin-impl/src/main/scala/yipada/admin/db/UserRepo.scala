@@ -18,7 +18,7 @@ trait UserRepo[F[_]] {
       email: Email,
       passwordHash: String,
       firstName: String,
-      lastName: String
+      lastName: String,
   ): F[Either[String, UserId]]
   def getPasswordHash(userId: UserId): F[Option[String]]
   def setPasswordHash(userId: UserId, passwordHash: String): F[Boolean]

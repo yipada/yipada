@@ -35,7 +35,7 @@ case class OidcUser(
     firstName: String,
     lastName: String,
     emailVerified: Boolean,
-    nonce: Option[String] = None
+    nonce: Option[String] = None,
 )
 
 case class JwkKey(
@@ -44,7 +44,7 @@ case class JwkKey(
     use: Option[String],
     n: String,
     e: String,
-    alg: Option[String]
+    alg: Option[String],
 )
 
 object JwkKey {
@@ -67,7 +67,7 @@ class JwtValidator[F[_]: Async](
     jwksUri: F[String],
     jwksCacheTtl: FiniteDuration = 1.hour,
     // An unknown kid triggers at most one refetch per this interval (the IdP may have rotated its keys).
-    minRefetchInterval: FiniteDuration = 1.minute
+    minRefetchInterval: FiniteDuration = 1.minute,
 ) {
   private val UnknownKeyPrefix = "Unknown key id: "
 
@@ -203,7 +203,7 @@ class JwtValidator[F[_]: Async](
             firstName = firstName,
             lastName = lastName,
             emailVerified = emailVerified,
-            nonce = cursor.get[String]("nonce").toOption
+            nonce = cursor.get[String]("nonce").toOption,
           )
         }.leftMap(e => JwtError.MissingClaims(s"Failed to extract user claims: ${e.getMessage}"))
       }

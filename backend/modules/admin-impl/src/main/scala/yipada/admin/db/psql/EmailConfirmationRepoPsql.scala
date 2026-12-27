@@ -24,7 +24,7 @@ class EmailConfirmationRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO]
   override def create(
       userId: UserId,
       email: String,
-      expiresAt: Instant
+      expiresAt: Instant,
   ): ConnectionIO[Either[String, (EmailConfirmationTokenId, String)]] =
     clock.realTimeInstant.flatMap { ts =>
       val token = generateToken()

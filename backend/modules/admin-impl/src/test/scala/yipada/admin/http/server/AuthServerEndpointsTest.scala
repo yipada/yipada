@@ -23,7 +23,7 @@ import yipada.admin.db.{
   SessionInvalidationRepo,
   SystemAdminRepo,
   UserPreferencesRepo,
-  UserRepo
+  UserRepo,
 }
 import yipada.admin.http.Codecs.given
 import yipada.admin.http.SessionTokenResponse
@@ -41,7 +41,7 @@ import yipada.admin.model.{
   User,
   UserData,
   UserDetails,
-  UserPreferences
+  UserPreferences,
 }
 import yipada.core.model.{AuditEntryId, Email, OrgId, ProjectId, UserId}
 import yipada.test.TestSupport
@@ -65,14 +65,14 @@ class AuthServerEndpointsTest
   private val testUserData = UserData(
     externalId = None,
     authMethod = AuthMethod.Password,
-    details = UserDetails(email = testEmail, firstName = "Test", lastName = "User")
+    details = UserDetails(email = testEmail, firstName = "Test", lastName = "User"),
   )
   private val passwordUser = User(id = testUser.id, data = testUserData)
 
   private val oidcUserData = UserData(
     externalId = Some("oidc-id-123"),
     authMethod = AuthMethod.Oidc,
-    details = UserDetails(email = Email.fromStringUnsafe("oidc@example.com"), firstName = "OIDC", lastName = "User")
+    details = UserDetails(email = Email.fromStringUnsafe("oidc@example.com"), firstName = "OIDC", lastName = "User"),
   )
   private val oidcUser = User(id = userId(2), data = oidcUserData)
 
@@ -84,13 +84,13 @@ class AuthServerEndpointsTest
     path = Some("/"),
     httpOnly = true,
     secure = true,
-    sameSite = Some(SameSite.Strict)
+    sameSite = Some(SameSite.Strict),
   )
   private val testClearCookie = ResponseCookie(
     name = "refresh_token",
     content = "",
     maxAge = Some(0),
-    path = Some("/")
+    path = Some("/"),
   )
 
   private val testSessionPayload = SessionPayload(testUser.id, testEmail.value, "password")
@@ -175,7 +175,7 @@ class AuthServerEndpointsTest
         entityType: EntityType,
         entityId: Int,
         beforeValue: Option[String],
-        afterValue: Option[String]
+        afterValue: Option[String],
     ): ConnectionIO[AuditEntryId]                                                           = connPure(AuditEntryId(1))
     override def listByProject(orgId: OrgId, projectId: ProjectId, limit: Int, offset: Int) =
       connPure(List.empty[AuditEntry])
@@ -198,7 +198,7 @@ class AuthServerEndpointsTest
       refreshTokenService: RefreshTokenService[IO] = mockRefreshTokenService,
       sessionInvalidationRepo: SessionInvalidationRepo[ConnectionIO] = noopSessionInvalidationRepo,
       permissionService: PermissionService[IO] = noopPermissionService,
-      auditLogRepo: AuditLogRepo[ConnectionIO] = noopAuditLogRepo
+      auditLogRepo: AuditLogRepo[ConnectionIO] = noopAuditLogRepo,
   ): AuthServerEndpoints[IO] = {
     val unifiedAuth         = UnifiedAuth(sessionService, userRepo, testTransact)
     val userDeletionService = new UserDeletionServiceImpl[IO](
@@ -209,7 +209,7 @@ class AuthServerEndpointsTest
       auditLogRepo,
       refreshTokenService,
       permissionService,
-      testTransact
+      testTransact,
     )
     AuthServerEndpoints(
       userRepo,
@@ -223,7 +223,7 @@ class AuthServerEndpointsTest
       permissionService,
       unifiedAuth,
       testTransact,
-      userDeletionService
+      userDeletionService,
     )
   }
 
@@ -882,7 +882,7 @@ class AuthServerEndpointsTest
     val projectScope: PermissionScope.Project  = PermissionScope.Project(testOrgId, testProjectId)
     val permissions                            = Set(
       ResolvedPermission(Action.Org.Read, orgScope),
-      ResolvedPermission(Action.Project.Read, projectScope)
+      ResolvedPermission(Action.Project.Read, projectScope),
     )
 
     val permissionServiceWithPerms: PermissionService[IO] = new PermissionService[IO] {
@@ -974,7 +974,7 @@ class AuthServerEndpointsTest
         userRepo,
         groupRepo = groupRepo,
         organizationRepo = organizationRepo,
-        orgMemberRepo = orgMemberRepo
+        orgMemberRepo = orgMemberRepo,
       )
     val backend = TapirStubInterpreter(SttpBackendStub(implicitly[MonadError[IO]]))
       .whenServerEndpointRunLogic(endpoints.deletionPreview)
@@ -1126,7 +1126,7 @@ class AuthServerEndpointsTest
       userRepo,
       groupRepo = groupRepo,
       organizationRepo = organizationRepo,
-      sessionService = oidcSessionService
+      sessionService = oidcSessionService,
     )
     val backend = TapirStubInterpreter(SttpBackendStub(implicitly[MonadError[IO]]))
       .whenServerEndpointRunLogic(endpoints.deleteMe)
@@ -1165,7 +1165,7 @@ class AuthServerEndpointsTest
       userRepo,
       groupRepo = groupRepo,
       organizationRepo = organizationRepo,
-      sessionService = oidcSessionService
+      sessionService = oidcSessionService,
     )
     val backend = TapirStubInterpreter(SttpBackendStub(implicitly[MonadError[IO]]))
       .whenServerEndpointRunLogic(endpoints.deleteMe)
@@ -1235,7 +1235,7 @@ class AuthServerEndpointsTest
         userRepo,
         groupRepo = groupRepo,
         organizationRepo = organizationRepo,
-        orgMemberRepo = orgMemberRepo
+        orgMemberRepo = orgMemberRepo,
       )
     val backend = TapirStubInterpreter(SttpBackendStub(implicitly[MonadError[IO]]))
       .whenServerEndpointRunLogic(endpoints.deleteMe)
@@ -1294,7 +1294,7 @@ class AuthServerEndpointsTest
         userRepo,
         groupRepo = groupRepo,
         organizationRepo = organizationRepo,
-        orgMemberRepo = orgMemberRepo
+        orgMemberRepo = orgMemberRepo,
       )
     val backend = TapirStubInterpreter(SttpBackendStub(implicitly[MonadError[IO]]))
       .whenServerEndpointRunLogic(endpoints.deleteMe)

@@ -18,7 +18,7 @@ object SlackBlockKitFormatter {
 
   private case class ChangeDescription(
       summary: Option[String],
-      details: List[String]
+      details: List[String],
   )
 
   def format(task: DeliveryTask, frontendUrl: Option[String] = None): Json = {
@@ -67,8 +67,8 @@ object SlackBlockKitFormatter {
       "type" -> "section".asJson,
       "text" -> Json.obj(
         "type" -> "mrkdwn".asJson,
-        "text" -> firstLine.asJson
-      )
+        "text" -> firstLine.asJson,
+      ),
     )
 
     // Change description
@@ -80,8 +80,8 @@ object SlackBlockKitFormatter {
         "type" -> "section".asJson,
         "text" -> Json.obj(
           "type" -> "mrkdwn".asJson,
-          "text" -> summary.asJson
-        )
+          "text" -> summary.asJson,
+        ),
       )
     }
 
@@ -95,8 +95,8 @@ object SlackBlockKitFormatter {
         "type" -> "section".asJson,
         "text" -> Json.obj(
           "type" -> "mrkdwn".asJson,
-          "text" -> text.asJson
-        )
+          "text" -> text.asJson,
+        ),
       )
     }
 
@@ -112,9 +112,9 @@ object SlackBlockKitFormatter {
       "elements" -> Json.arr(
         Json.obj(
           "type" -> "mrkdwn".asJson,
-          "text" -> contextParts.result().mkString("  ·  ").asJson
+          "text" -> contextParts.result().mkString("  ·  ").asJson,
         )
-      )
+      ),
     )
 
     // Actions button (conditionally) -- no button for deleted/ping events
@@ -132,9 +132,9 @@ object SlackBlockKitFormatter {
           "text" -> Json.obj(
             "type"  -> "plain_text".asJson,
             "text"  -> btnText.asJson,
-            "emoji" -> true.asJson
+            "emoji" -> true.asJson,
           ),
-          "url" -> flagUrl.asJson
+          "url" -> flagUrl.asJson,
         )
         val styledButton = buttonStyle(task.eventType) match {
           case Some(style) => button.deepMerge(Json.obj("style" -> style.asJson))
@@ -142,7 +142,7 @@ object SlackBlockKitFormatter {
         }
         blocks += Json.obj(
           "type"     -> "actions".asJson,
-          "elements" -> Json.arr(styledButton)
+          "elements" -> Json.arr(styledButton),
         )
       }
 
@@ -154,7 +154,7 @@ object SlackBlockKitFormatter {
         Json.obj(
           "color"    -> color.asJson,
           "fallback" -> fallback.asJson,
-          "blocks"   -> Json.fromValues(blocks.result())
+          "blocks"   -> Json.fromValues(blocks.result()),
         )
       )
     )
@@ -203,7 +203,7 @@ object SlackBlockKitFormatter {
       eventLabel: String,
       flagKey: Option[String],
       envName: Option[String],
-      actorName: Option[String]
+      actorName: Option[String],
   ): String = {
     val envPrefix = envName.map(e => s"[$e] ").getOrElse("")
     val keyPart   = flagKey.map(k => s": $k").getOrElse("")
@@ -345,7 +345,7 @@ object SlackBlockKitFormatter {
   private def describeMatchRuleDiff(
       beforeRules: Vector[Json],
       afterRules: Vector[Json],
-      segmentNames: Map[String, String]
+      segmentNames: Map[String, String],
   ): (List[String], Int, Int, Int) = {
     val beforeByKey = beforeRules.groupBy(conditionKey)
     val afterByKey  = afterRules.groupBy(conditionKey)
@@ -363,14 +363,14 @@ object SlackBlockKitFormatter {
             lines :+ s"+ Added: ${formatConditionShort(a, segmentNames)} → ${truncateValue(flagValue)}",
             added + 1,
             removed,
-            modified
+            modified,
           )
         case (Some(b), None) =>
           (
             lines :+ s"- Removed: ${formatConditionShort(b, segmentNames)}",
             added,
             removed + 1,
-            modified
+            modified,
           )
         case (Some(b), Some(a)) =>
           val bVal = b.hcursor.get[String]("flagValue").toOption
@@ -381,7 +381,7 @@ object SlackBlockKitFormatter {
               lines :+ s"~ Updated: ${formatConditionShort(a, segmentNames)} → ${truncateValue(newValue)}",
               added,
               removed,
-              modified + 1
+              modified + 1,
             )
           } else (lines, added, removed, modified)
         case _ => (lines, added, removed, modified)
@@ -391,7 +391,7 @@ object SlackBlockKitFormatter {
 
   private def describeVariantsDiff(
       before: io.circe.ACursor,
-      after: io.circe.ACursor
+      after: io.circe.ACursor,
   ): (List[String], List[String]) = {
     val bVariants = before.downField("variants")
     val aVariants = after.downField("variants")
@@ -467,7 +467,7 @@ object SlackBlockKitFormatter {
 
   private def formatRulesFullState(
       rules: Vector[Json],
-      segmentNames: Map[String, String]
+      segmentNames: Map[String, String],
   ): List[String] =
     if rules.isEmpty then Nil
     else {
@@ -515,7 +515,7 @@ object SlackBlockKitFormatter {
       rulesRemoved: Int,
       rulesModified: Int,
       variantSummary: List[String],
-      defaultChanged: Boolean
+      defaultChanged: Boolean,
   ): String = {
     val parts = List.newBuilder[String]
 
@@ -540,7 +540,7 @@ object SlackBlockKitFormatter {
 
   private def buildCreationSummary(
       ruleCount: Int,
-      hasVariants: Boolean
+      hasVariants: Boolean,
   ): String = {
     val parts = List.newBuilder[String]
     if ruleCount > 0 then {
@@ -573,7 +573,7 @@ object SlackBlockKitFormatter {
         val vt      = after.get[String]("flagValueType").toOption
         val details = List(
           vt.map(t => s"Type: `$t`"),
-          desc.map(d => s"Description: $d")
+          desc.map(d => s"Description: $d"),
         ).flatten
         ChangeDescription(None, details)
 
@@ -619,7 +619,7 @@ object SlackBlockKitFormatter {
 
   private def describeRulesCreated(
       after: io.circe.ACursor,
-      segmentNames: Map[String, String]
+      segmentNames: Map[String, String],
   ): ChangeDescription = {
     val details = List.newBuilder[String]
 
@@ -655,7 +655,7 @@ object SlackBlockKitFormatter {
   private def describeRulesUpdated(
       before: io.circe.ACursor,
       after: io.circe.ACursor,
-      segmentNames: Map[String, String]
+      segmentNames: Map[String, String],
   ): ChangeDescription = {
     // Toggle change
     val bEnabled = before.get[Boolean]("enabled").toOption
@@ -707,8 +707,8 @@ object SlackBlockKitFormatter {
               List(
                 "",
                 "*Default Value:*",
-                s"~ ${truncateValue(bFormatted)} → ${truncateValue(aFormatted)}"
-              )
+                s"~ ${truncateValue(bFormatted)} → ${truncateValue(aFormatted)}",
+              ),
             )
           case _ =>
             (false, Nil)
@@ -720,7 +720,7 @@ object SlackBlockKitFormatter {
           modified,
           varSummary,
           hasDefaultChange,
-          offDetails ++ ruleDetails ++ variantDetails ++ defaultDetails
+          offDetails ++ ruleDetails ++ variantDetails ++ defaultDetails,
         )
       }
 
@@ -731,7 +731,7 @@ object SlackBlockKitFormatter {
       rulesRemoved,
       rulesModified,
       variantSummary,
-      defaultChanged
+      defaultChanged,
     )
 
     if details.isEmpty then ChangeDescription(Some(summary), List("Targeting rules updated"))

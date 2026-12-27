@@ -7,5 +7,5 @@ case class SlackOAuthConfig(
     callbackUrl: String,
     frontendUrl: String,
     authorizeUrl: String = "https://slack.com/oauth/v2/authorize",
-    tokenUrl: String = "https://slack.com/api/oauth.v2.access"
+    tokenUrl: String = "https://slack.com/api/oauth.v2.access",
 )

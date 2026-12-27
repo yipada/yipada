@@ -25,7 +25,7 @@ object TelemetryEndpoints {
       features: Option[Map[String, String]],
       firstSeenAt: Instant,
       lastSeenAt: Instant,
-      requestCount: Long
+      requestCount: Long,
   )
 
   object TelemetryRecord {
@@ -35,7 +35,7 @@ object TelemetryEndpoints {
   /** Summary of SDK usage by name */
   case class TelemetrySummary(
       sdkName: String,
-      totalRequests: Long
+      totalRequests: Long,
   )
 
   object TelemetrySummary {
@@ -45,7 +45,7 @@ object TelemetryEndpoints {
   /** Full telemetry response for a project */
   case class ProjectTelemetry(
       records: List[TelemetryRecord],
-      summary: List[TelemetrySummary]
+      summary: List[TelemetrySummary],
   )
 
   object ProjectTelemetry {

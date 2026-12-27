@@ -18,7 +18,7 @@ object SecurityHeadersMiddleware {
           org.http4s.Header.Raw(CIString("X-Content-Type-Options"), "nosniff"),
           org.http4s.Header.Raw(CIString("X-Frame-Options"), "DENY"),
           org.http4s.Header.Raw(CIString("Referrer-Policy"), "strict-origin-when-cross-origin"),
-          org.http4s.Header.Raw(CIString("Permissions-Policy"), "camera=(), microphone=(), geolocation=()")
+          org.http4s.Header.Raw(CIString("Permissions-Policy"), "camera=(), microphone=(), geolocation=()"),
         )
       }
     }

@@ -10,7 +10,7 @@ trait FeatureFlagRepo[F[_]] {
       orgId: OrgId,
       projectId: ProjectId,
       id: FeatureFlagId,
-      data: FeatureFlagData
+      data: FeatureFlagData,
   ): F[Either[RepositoryError, Int]]
   def delete(orgId: OrgId, projectId: ProjectId, id: FeatureFlagId, userId: UserId): F[Boolean]
   def restore(orgId: OrgId, projectId: ProjectId, id: FeatureFlagId): F[Either[RepositoryError, Boolean]]
@@ -21,7 +21,7 @@ trait FeatureFlagRepo[F[_]] {
       projectId: ProjectId,
       search: Option[String],
       limit: Int,
-      offset: Int
+      offset: Int,
   ): F[(List[FeatureFlag], Int)]
   def listDeletedByProjectId(orgId: OrgId, projectId: ProjectId): F[List[DeletedFeatureFlag]]
   def listDeletedByProjectIdPaginated(
@@ -29,7 +29,7 @@ trait FeatureFlagRepo[F[_]] {
       projectId: ProjectId,
       search: Option[String],
       limit: Int,
-      offset: Int
+      offset: Int,
   ): F[(List[DeletedFeatureFlag], Int)]
   def countByOrg(orgId: OrgId): F[Int]
 }

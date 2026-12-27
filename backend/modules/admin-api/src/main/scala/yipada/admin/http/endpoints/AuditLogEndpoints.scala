@@ -17,7 +17,7 @@ import scala.util.Try
 case class AuditLogUser(
     firstName: String,
     lastName: String,
-    email: String
+    email: String,
 )
 
 /** Audit log entry with user info for API response */
@@ -29,7 +29,7 @@ case class AuditLogEntry(
     entityType: EntityType,
     entityId: Int,
     beforeValue: Option[String],
-    afterValue: Option[String]
+    afterValue: Option[String],
 )
 
 /** Endpoint definitions for Audit Log (org-scoped) */
@@ -37,12 +37,12 @@ object AuditLogEndpoints {
 
   given auditActionCodec: Codec[AuditAction] = Codec.from(
     Decoder.decodeString.emap(str => Try(AuditAction.valueOf(str)).toEither.left.map(_ => s"Invalid action: $str")),
-    Encoder.encodeString.contramap(_.toString)
+    Encoder.encodeString.contramap(_.toString),
   )
 
   given entityTypeCodec: Codec[EntityType] = Codec.from(
     Decoder.decodeString.emap(str => Try(EntityType.valueOf(str)).toEither.left.map(_ => s"Invalid entity type: $str")),
-    Encoder.encodeString.contramap(_.toString)
+    Encoder.encodeString.contramap(_.toString),
   )
 
   given auditLogUserCodec: Codec[AuditLogUser]   = io.circe.generic.semiauto.deriveCodec

@@ -38,7 +38,7 @@ class UsageServerEndpointsTest
     totalRequests = 1000,
     totalCompletedSseSessions = 50,
     totalSseConnectionHours = BigDecimal(24.5),
-    totalSseEvents = 5000
+    totalSseEvents = 5000,
   )
   private val testConnection = SseConnectionRecord(
     id = 1,
@@ -47,7 +47,7 @@ class UsageServerEndpointsTest
     sdkName = Some("yipada-js"),
     sdkVersion = Some("1.0.0"),
     connectedAt = now,
-    ipAddress = Some("127.0.0.1")
+    ipAddress = Some("127.0.0.1"),
   )
   private val testEnvironment = Environment(envId(1), EnvironmentData("Production", Some("Prod env"), "#00ff00", 0))
 
@@ -57,7 +57,7 @@ class UsageServerEndpointsTest
       permissions: PermissionChecks[IO] = allowAllPermissions,
       security: String => IO[Either[ErrorResponse, _root_.yipada.admin.auth.AuthenticatedUser]] = authenticatedAs(
         testUser
-      )
+      ),
   ): UsageServerEndpoints[IO] =
     UsageServerEndpoints(usageMetricsRepo, environmentRepo, permissions, security, testTransact)
 

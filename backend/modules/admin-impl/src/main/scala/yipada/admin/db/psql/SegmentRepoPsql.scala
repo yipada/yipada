@@ -65,7 +65,7 @@ class SegmentRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
       orgId: OrgId,
       projectId: ProjectId,
       id: SegmentId,
-      data: SegmentData
+      data: SegmentData,
   ): ConnectionIO[Either[String, SegmentId]] =
     clock.realTimeInstant.flatMap { ts =>
       (sql"""UPDATE segments s
@@ -107,8 +107,8 @@ class SegmentRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
               SegmentData(
                 name = name,
                 description = description,
-                rules = rules
-              )
+                rules = rules,
+              ),
             )
           )
         }
@@ -130,8 +130,8 @@ class SegmentRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
             SegmentData(
               name = name,
               description = description,
-              rules = rules
-            )
+              rules = rules,
+            ),
           )
         }
       }

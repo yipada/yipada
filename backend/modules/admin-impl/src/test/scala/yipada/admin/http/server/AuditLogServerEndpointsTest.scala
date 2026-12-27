@@ -42,7 +42,7 @@ class AuditLogServerEndpointsTest
     entityType = EntityType.Flag,
     entityId = 1,
     beforeValue = None,
-    afterValue = Some("""{"name":"test-flag"}""")
+    afterValue = Some("""{"name":"test-flag"}"""),
   )
 
   // Expected API response entry
@@ -54,7 +54,7 @@ class AuditLogServerEndpointsTest
     entityType = EntityType.Flag,
     entityId = 1,
     beforeValue = None,
-    afterValue = Some("""{"name":"test-flag"}""")
+    afterValue = Some("""{"name":"test-flag"}"""),
   )
 
   // Import codecs for AuditLogEntry
@@ -64,7 +64,7 @@ class AuditLogServerEndpointsTest
   private def createEndpoints(
       auditRepo: AuditLogRepo[ConnectionIO],
       permissions: PermissionChecks[IO] = allowAllPermissions,
-      security: String => IO[Either[ErrorResponse, AuthenticatedUser]] = authenticatedAs(testUser)
+      security: String => IO[Either[ErrorResponse, AuthenticatedUser]] = authenticatedAs(testUser),
   ): AuditLogServerEndpoints[IO] =
     AuditLogServerEndpoints(auditRepo, permissions, security, testTransact)
 

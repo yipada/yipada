@@ -21,6 +21,6 @@ trait OrganizationRepo[F[_]] {
       orgId: OrgId,
       search: Option[String],
       limit: Int,
-      offset: Int
+      offset: Int,
   ): F[(List[OrgMemberInfo], Int)]
 }

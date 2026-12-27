@@ -21,7 +21,7 @@ class InMemoryFlagCacheTest extends AsyncFlatSpec with AsyncIOSpec with Matchers
     defaultValue = "false",
     rules = Seq.empty,
     variants = None,
-    enabled = true
+    enabled = true,
   )
 
   private val testEnvironment = Environment(
@@ -32,7 +32,7 @@ class InMemoryFlagCacheTest extends AsyncFlatSpec with AsyncIOSpec with Matchers
     name = testEnvName,
     apiKeys = Seq(testApiKey), // Clear text API key
     flags = Seq(testFlag),
-    segments = Seq.empty
+    segments = Seq.empty,
   )
 
   // ==================== storeAll / getEnvironmentByApiKey tests ====================
@@ -84,7 +84,7 @@ class InMemoryFlagCacheTest extends AsyncFlatSpec with AsyncIOSpec with Matchers
       name = "Production",
       apiKeys = Seq(apiKey2),
       flags = Seq.empty,
-      segments = Seq.empty
+      segments = Seq.empty,
     )
 
     for {

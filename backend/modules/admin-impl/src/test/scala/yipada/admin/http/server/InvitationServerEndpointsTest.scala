@@ -56,7 +56,7 @@ class InvitationServerEndpointsTest
     createdAt = now,
     expiresAt = expiresAt,
     acceptedAt = None,
-    acceptedBy = None
+    acceptedBy = None,
   )
 
   private val testGroup = Group(groupId(1), testOrgId, "Developers", None, isProtected = false)
@@ -68,8 +68,8 @@ class InvitationServerEndpointsTest
     data = UserData(
       externalId = None,
       authMethod = AuthMethod.Password,
-      details = UserDetails(email = Email.fromStringUnsafe("admin@example.com"), firstName = "Admin", lastName = "User")
-    )
+      details = UserDetails(email = Email.fromStringUnsafe("admin@example.com"), firstName = "Admin", lastName = "User"),
+    ),
   )
 
   // Mock PermissionService
@@ -118,7 +118,7 @@ class InvitationServerEndpointsTest
       emailService: EmailService[IO] = mockEmailService,
       permissions: PermissionChecks[IO] = allowAllPermissions,
       permissionService: PermissionService[IO] = noopPermissionService,
-      security: String => IO[Either[ErrorResponse, AuthenticatedUser]] = authenticatedAs(testUser)
+      security: String => IO[Either[ErrorResponse, AuthenticatedUser]] = authenticatedAs(testUser),
   ): InvitationServerEndpoints[IO] =
     InvitationServerEndpoints(
       invitationRepo,
@@ -131,7 +131,7 @@ class InvitationServerEndpointsTest
       permissions,
       permissionService,
       security,
-      testTransact
+      testTransact,
     )
 
   // ==================== createInvitation tests ====================
@@ -302,8 +302,8 @@ class InvitationServerEndpointsTest
       data = UserData(
         externalId = None,
         authMethod = AuthMethod.Password,
-        details = UserDetails(email = inviteeEmail, firstName = "Existing", lastName = "Member")
-      )
+        details = UserDetails(email = inviteeEmail, firstName = "Existing", lastName = "Member"),
+      ),
     )
 
     (groupRepo.getById)
@@ -350,8 +350,8 @@ class InvitationServerEndpointsTest
       data = UserData(
         externalId = None,
         authMethod = AuthMethod.Password,
-        details = UserDetails(email = inviteeEmail, firstName = "Existing", lastName = "NonMember")
-      )
+        details = UserDetails(email = inviteeEmail, firstName = "Existing", lastName = "NonMember"),
+      ),
     )
 
     (groupRepo.getById)
@@ -734,8 +734,8 @@ class InvitationServerEndpointsTest
       data = UserData(
         externalId = None,
         authMethod = AuthMethod.Password,
-        details = UserDetails(email = inviteeEmail, firstName = "Existing", lastName = "User")
-      )
+        details = UserDetails(email = inviteeEmail, firstName = "Existing", lastName = "User"),
+      ),
     )
 
     (invitationRepo.getByToken)
@@ -791,8 +791,8 @@ class InvitationServerEndpointsTest
       data = UserData(
         externalId = None,
         authMethod = AuthMethod.Password,
-        details = UserDetails(email = userEmail, firstName = "Test", lastName = "User")
-      )
+        details = UserDetails(email = userEmail, firstName = "Test", lastName = "User"),
+      ),
     )
 
     (invitationRepo.getByToken)
@@ -842,8 +842,8 @@ class InvitationServerEndpointsTest
         externalId = None,
         authMethod = AuthMethod.Password,
         details =
-          UserDetails(email = Email.fromStringUnsafe("different@example.com"), firstName = "Test", lastName = "User")
-      )
+          UserDetails(email = Email.fromStringUnsafe("different@example.com"), firstName = "Test", lastName = "User"),
+      ),
     )
 
     (invitationRepo.getByToken)

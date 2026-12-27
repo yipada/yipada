@@ -17,7 +17,7 @@ class FeatureFlagRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
   override def insert(
       orgId: OrgId,
       projectId: ProjectId,
-      data: FeatureFlagData
+      data: FeatureFlagData,
   ): ConnectionIO[Either[RepositoryError, FeatureFlagId]] =
     clock.realTimeInstant.flatMap { ts =>
       sql"""INSERT INTO feature_flags (project_id, key, name, description, flag_value_type, created_at, updated_at)
@@ -34,7 +34,7 @@ class FeatureFlagRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
       orgId: OrgId,
       projectId: ProjectId,
       id: FeatureFlagId,
-      data: FeatureFlagData
+      data: FeatureFlagData,
   ): ConnectionIO[Either[RepositoryError, Int]] =
     clock.realTimeInstant.flatMap { ts =>
       sql"""UPDATE feature_flags ff
@@ -64,7 +64,7 @@ class FeatureFlagRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
   override def restore(
       orgId: OrgId,
       projectId: ProjectId,
-      id: FeatureFlagId
+      id: FeatureFlagId,
   ): ConnectionIO[Either[RepositoryError, Boolean]] =
     sql"""UPDATE feature_flags ff
          |SET deleted_at = NULL, deleted_by = NULL
@@ -79,7 +79,7 @@ class FeatureFlagRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
   override def getById(
       orgId: OrgId,
       projectId: ProjectId,
-      id: FeatureFlagId
+      id: FeatureFlagId,
   ): org.typelevel.doobie.ConnectionIO[Option[FeatureFlag]] =
     sql"""SELECT ff.id, ff.key, ff.name, ff.description, ff.flag_value_type
          |FROM feature_flags ff
@@ -103,7 +103,7 @@ class FeatureFlagRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
       projectId: ProjectId,
       search: Option[String],
       limit: Int,
-      offset: Int
+      offset: Int,
   ): ConnectionIO[(List[FeatureFlag], Int)] = {
     val baseWhere = fr"""FROM feature_flags ff
                         |JOIN projects p ON ff.project_id = p.id
@@ -149,7 +149,7 @@ class FeatureFlagRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
       projectId: ProjectId,
       search: Option[String],
       limit: Int,
-      offset: Int
+      offset: Int,
   ): ConnectionIO[(List[DeletedFeatureFlag], Int)] = {
     val baseWhere = fr"""FROM feature_flags ff
                         |JOIN projects p ON ff.project_id = p.id
@@ -184,7 +184,7 @@ class FeatureFlagRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
               Instant,
               Option[String],
               Option[String],
-              Option[String]
+              Option[String],
           )
         ]
         .to[List]
@@ -202,7 +202,7 @@ class FeatureFlagRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
           Instant,
           Option[String],
           Option[String],
-          Option[String]
+          Option[String],
       )
   ): DeletedFeatureFlag = {
     val (id, key, name, description, flagValueType, deletedAt, firstName, lastName, email) = row
@@ -212,13 +212,13 @@ class FeatureFlagRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
         key = yipada.core.model.Key.applyUnsafe(key),
         name = name,
         description = description,
-        flagValueType = yipada.core.model.FlagValueType.valueOf(flagValueType)
+        flagValueType = yipada.core.model.FlagValueType.valueOf(flagValueType),
       ),
       deletedAt = deletedAt,
       deletedBy = (firstName, lastName, email) match {
         case (Some(fn), Some(ln), Some(e)) => Some(AuditUser(fn, ln, e))
         case _                             => None
-      }
+      },
     )
   }
 

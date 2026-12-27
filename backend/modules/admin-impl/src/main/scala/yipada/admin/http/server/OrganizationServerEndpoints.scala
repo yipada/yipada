@@ -23,7 +23,7 @@ class OrganizationServerEndpoints[F[_]: Async](
     permissionChecks: PermissionChecks[F],
     permissionService: PermissionService[F],
     securityLogic: String => F[Either[ErrorResponse, AuthenticatedUser]],
-    transact: ConnectionIO ~> F
+    transact: ConnectionIO ~> F,
 ) {
 
   val listOrganizations: ServerEndpoint[Any, F] =
@@ -59,7 +59,7 @@ class OrganizationServerEndpoints[F[_]: Async](
               groupRepo.insert(
                 orgId,
                 GroupData("Administrators", Some("Full organization administration access")),
-                isProtected = true
+                isProtected = true,
               )
             )
             // Grant all actions to the Administrators group at org scope
@@ -79,7 +79,7 @@ class OrganizationServerEndpoints[F[_]: Async](
                 entityType = EntityType.Organization,
                 entityId = orgId.value,
                 beforeValue = None,
-                afterValue = Some(orgData.asJson.noSpaces)
+                afterValue = Some(orgData.asJson.noSpaces),
               )
             )
           } yield orgId
@@ -112,7 +112,7 @@ class OrganizationServerEndpoints[F[_]: Async](
                     entityType = EntityType.Organization,
                     entityId = orgId.value,
                     beforeValue = before.map(_.data.asJson.noSpaces),
-                    afterValue = Some(orgData.asJson.noSpaces)
+                    afterValue = Some(orgData.asJson.noSpaces),
                   )
                 case Left(_) => ().pure[ConnectionIO]
               }
@@ -142,6 +142,6 @@ class OrganizationServerEndpoints[F[_]: Async](
     getOrganization,
     createOrganization,
     updateOrganization,
-    deleteOrganization
+    deleteOrganization,
   )
 }

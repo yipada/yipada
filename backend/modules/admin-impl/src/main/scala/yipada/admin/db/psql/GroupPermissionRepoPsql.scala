@@ -17,7 +17,7 @@ class GroupPermissionRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
       orgId: OrgId,
       groupId: GroupId,
       action: Action,
-      scope: PermissionScope
+      scope: PermissionScope,
   ): ConnectionIO[Unit] =
     clock.realTimeInstant.flatMap { ts =>
       scope match {
@@ -49,7 +49,7 @@ class GroupPermissionRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
       orgId: OrgId,
       groupId: GroupId,
       action: Action,
-      scope: PermissionScope
+      scope: PermissionScope,
   ): ConnectionIO[Boolean] = {
     val (projectId, envId) = scopeToIds(scope)
     (projectId, envId) match {
@@ -104,14 +104,14 @@ class GroupPermissionRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
       orgId: OrgId,
       groupId: GroupId,
       actions: Set[Action],
-      scope: PermissionScope
+      scope: PermissionScope,
   ): ConnectionIO[Unit] =
     actions.toList.traverse_(action => assignAction(orgId, groupId, action, scope))
 
   override def removeAllActionsAtScope(
       orgId: OrgId,
       groupId: GroupId,
-      scope: PermissionScope
+      scope: PermissionScope,
   ): ConnectionIO[Int] = {
     val (projectId, envId) = scopeToIds(scope)
     (projectId, envId) match {
@@ -142,7 +142,7 @@ class GroupPermissionRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
       orgId: OrgId,
       groupId: GroupId,
       actions: Set[Action],
-      scope: PermissionScope
+      scope: PermissionScope,
   ): ConnectionIO[Unit] =
     removeAllActionsAtScope(orgId, groupId, scope) >> assignActions(orgId, groupId, actions, scope)
 
@@ -162,7 +162,7 @@ class GroupPermissionRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
   private def idsToScope(
       orgId: OrgId,
       projectId: Option[ProjectId],
-      envId: Option[EnvId]
+      envId: Option[EnvId],
   ): PermissionScope =
     (projectId, envId) match {
       case (None, None)           => PermissionScope.Organization(orgId)

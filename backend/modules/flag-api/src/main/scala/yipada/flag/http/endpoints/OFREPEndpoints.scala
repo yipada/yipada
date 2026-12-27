@@ -10,7 +10,7 @@ case class TelemetryHeaders(
     sdk: Option[String],     // X-Yipada-SDK: java/0.1.0
     runtime: Option[String], // X-Yipada-Runtime: java/17.0.2
     os: Option[String],      // X-Yipada-OS: darwin/arm64
-    features: Option[String] // X-Yipada-Features: sse=true
+    features: Option[String], // X-Yipada-Features: sse=true
 )
 
 val telemetryHeaders: EndpointInput[TelemetryHeaders] =
@@ -35,13 +35,13 @@ object OFREPEndpoints {
         StatusCode.NotFound,
         jsonBody[EvaluationFailure]
           .mapTo[NotFound]
-          .description("Flag not found")
+          .description("Flag not found"),
       ),
       oneOfVariant(
         StatusCode.BadRequest,
         jsonBody[EvaluationFailure]
           .mapTo[BadRequest]
-          .description("Invalid request")
+          .description("Invalid request"),
       ),
       oneOfDefaultVariant(
         jsonBody[BulkEvaluationFailure]
@@ -49,7 +49,7 @@ object OFREPEndpoints {
             case InternalError(Some(f)) => f
             case _                      => BulkEvaluationFailure(ErrorCode.General, Some("Internal error"))
           }
-      )
+      ),
     )
 
   private val bulkFlagErrorOutput: EndpointOutput[OFREPError] =
@@ -60,7 +60,7 @@ object OFREPEndpoints {
         StatusCode.BadRequest,
         jsonBody[BulkEvaluationFailure]
           .mapTo[BulkBadRequest]
-          .description("Invalid request")
+          .description("Invalid request"),
       ),
       oneOfDefaultVariant(
         jsonBody[BulkEvaluationFailure]
@@ -68,7 +68,7 @@ object OFREPEndpoints {
             case InternalError(Some(f)) => f
             case _                      => BulkEvaluationFailure(ErrorCode.General, Some("Internal error"))
           }
-      )
+      ),
     )
 
   // ==================== Endpoints ====================
@@ -100,14 +100,14 @@ object OFREPEndpoints {
     oneOf[BulkEvaluationResponse](
       oneOfVariantSingletonMatcher(
         StatusCode.NotModified,
-        emptyOutputAs(BulkEvaluationResponse.NotModified: Unit)
+        emptyOutputAs(BulkEvaluationResponse.NotModified: Unit),
       )(BulkEvaluationResponse.NotModified),
       oneOfVariantValueMatcher(
         StatusCode.Ok,
         header[String]("ETag")
           .and(jsonBody[BulkEvaluationSuccess])
-          .mapTo[BulkEvaluationResponse.Success]
-      ) { case _: BulkEvaluationResponse.Success => true }
+          .mapTo[BulkEvaluationResponse.Success],
+      ) { case _: BulkEvaluationResponse.Success => true },
     )
 
   /** Evaluate all feature flags (with ETag support) */
@@ -116,7 +116,7 @@ object OFREPEndpoints {
     (String, Option[String], TelemetryHeaders, EvaluationRequest),
     OFREPError,
     BulkEvaluationResponse,
-    Any
+    Any,
   ] =
     endpoint.post
       .tag("OFREP")

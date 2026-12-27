@@ -9,7 +9,7 @@ case class SystemStats(
     totalFlags: Int,
     totalEnvironments: Int,
     totalUsers: Int,
-    activeSseConnections: Int
+    activeSseConnections: Int,
 )
 
 /** User with organization count */
@@ -21,7 +21,7 @@ case class SystemUser(
     authMethod: String,
     createdAt: Instant,
     organizationCount: Int,
-    lastActiveAt: Option[Instant]
+    lastActiveAt: Option[Instant],
 )
 
 /** Organization with project and user counts */
@@ -30,7 +30,7 @@ case class SystemOrganization(
     name: String,
     projectCount: Int,
     userCount: Int,
-    createdAt: Instant
+    createdAt: Instant,
 )
 
 /** Active SSE connection with context */
@@ -45,7 +45,7 @@ case class SystemConnection(
     sdkName: Option[String],
     sdkVersion: Option[String],
     connectedAt: Instant,
-    ipAddress: Option[String]
+    ipAddress: Option[String],
 )
 
 /** Paginated result with total count */
@@ -59,7 +59,7 @@ case class OrgUsageRow(
     bulkFlagRequests: Long,
     completedSseSessions: Long,
     sseConnectionSeconds: Long,
-    sseEvents: Long
+    sseEvents: Long,
 )
 
 /** SDK telemetry data for an organization */
@@ -69,14 +69,14 @@ case class OrgTelemetryRow(
     clientType: String,
     requestCount: Long,
     firstSeenAt: Instant,
-    lastSeenAt: Instant
+    lastSeenAt: Instant,
 )
 
 /** Platform summary data */
 case class OrgPlatformRow(
     os: String,
     arch: String,
-    count: Int
+    count: Int,
 )
 
 /** Usage trends for dashboard */
@@ -84,7 +84,7 @@ case class UsageTrends(
     requestsToday: Long,
     requestsThisWeek: Long,
     requestsThisMonth: Long,
-    requestsLastMonth: Long
+    requestsLastMonth: Long,
 )
 
 /** Daily request count for sparkline */
@@ -97,7 +97,7 @@ case class GrowthMetrics(
     newUsersThisMonth: Int,
     newUsersLastMonth: Int,
     newFlagsThisMonth: Int,
-    newFlagsLastMonth: Int
+    newFlagsLastMonth: Int,
 )
 
 /** Organization request count for top list */
@@ -108,7 +108,7 @@ case class ProjectRequestRow(
     projectId: Int,
     projectName: String,
     organizationName: String,
-    requestCount: Long
+    requestCount: Long,
 )
 
 /** SDK distribution entry */
@@ -117,7 +117,7 @@ case class SdkDistributionRow(sdkName: String, requestCount: Long, percentage: D
 /** SDK insights for dashboard */
 case class SdkInsights(
     distribution: List[SdkDistributionRow],
-    uniqueVersionCount: Int
+    uniqueVersionCount: Int,
 )
 
 /** Organization stats for org analytics dashboard */

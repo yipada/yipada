@@ -10,7 +10,7 @@ import yipada.admin.db.{
   DeliveryTask,
   EventDeliveryRepo,
   EventDeliveryStatus,
-  EventDeliveryWrite
+  EventDeliveryWrite,
 }
 import yipada.core.EncryptionService
 
@@ -24,7 +24,7 @@ class EventDeliveryRepoPsql(enc: EncryptionService) extends EventDeliveryRepo[Co
     task.copy(
       destinationConfigJson = enc.decrypt(task.destinationConfigJson),
       secretCurrent = enc.decrypt(task.secretCurrent),
-      secretPrevious = task.secretPrevious.map(enc.decrypt)
+      secretPrevious = task.secretPrevious.map(enc.decrypt),
     )
 
   override def enqueueDeliveries(deliveries: List[EventDeliveryWrite]): ConnectionIO[Int] =
@@ -132,7 +132,7 @@ class EventDeliveryRepoPsql(enc: EncryptionService) extends EventDeliveryRepo[Co
       id: Long,
       nextAttemptAt: Instant,
       statusCode: Option[Int],
-      error: String
+      error: String,
   ): ConnectionIO[Unit] =
     sql"""
       with updated as (
@@ -241,7 +241,7 @@ class EventDeliveryRepoPsql(enc: EncryptionService) extends EventDeliveryRepo[Co
   override def listDeliveriesForDestination(
       destinationId: Int,
       limit: Int,
-      offset: Int
+      offset: Int,
   ): ConnectionIO[(List[DeliveryLogEntry], Int)] =
     for {
       total <- sql"""
@@ -271,7 +271,7 @@ class EventDeliveryRepoPsql(enc: EncryptionService) extends EventDeliveryRepo[Co
 
   override def listAttemptsForDelivery(
       deliveryId: Long,
-      destinationId: Int
+      destinationId: Int,
   ): ConnectionIO[List[DeliveryAttemptEntry]] =
     sql"""
       select
@@ -293,7 +293,7 @@ class EventDeliveryRepoPsql(enc: EncryptionService) extends EventDeliveryRepo[Co
   override def autoDisableDestinationIfNeeded(
       destinationId: Int,
       terminalStatusCode: Option[Int],
-      isPermanentFailure: Boolean
+      isPermanentFailure: Boolean,
   ): ConnectionIO[Option[String]] =
     sql"""
       with recent_terminal as (

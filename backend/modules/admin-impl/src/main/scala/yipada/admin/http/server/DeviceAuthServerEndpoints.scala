@@ -20,7 +20,7 @@ class DeviceAuthServerEndpoints[F[_]: Async](
     sessionService: SessionTokenService[F],
     refreshTokenService: RefreshTokenService[F],
     transact: ConnectionIO ~> F,
-    baseUrl: String
+    baseUrl: String,
 ) {
 
   private val random                  = new SecureRandom()
@@ -63,7 +63,7 @@ class DeviceAuthServerEndpoints[F[_]: Async](
                 email = user.data.details.email.value,
                 firstName = user.data.details.firstName,
                 lastName = user.data.details.lastName,
-                authMethod = user.data.authMethod
+                authMethod = user.data.authMethod,
               )
             )
         }
@@ -83,7 +83,7 @@ class DeviceAuthServerEndpoints[F[_]: Async](
             verificationUri = s"$baseUrl/device",
             verificationUriComplete = s"$baseUrl/device?code=$uc",
             expiresIn = DeviceCodeExpiryMinutes * 60,
-            interval = PollIntervalSeconds
+            interval = PollIntervalSeconds,
           )
         )
       }
@@ -119,7 +119,7 @@ class DeviceAuthServerEndpoints[F[_]: Async](
                       email = user.data.details.email.value,
                       firstName = user.data.details.firstName,
                       lastName = user.data.details.lastName,
-                      authMethod = user.data.authMethod
+                      authMethod = user.data.authMethod,
                     )
                     for {
                       accessToken   <- sessionService.createToken(authUser)
@@ -129,7 +129,7 @@ class DeviceAuthServerEndpoints[F[_]: Async](
                         accessToken = accessToken.accessToken,
                         tokenType = "Bearer",
                         expiresIn = TokenExpirySeconds,
-                        refreshToken = Some(refreshCookie.content)
+                        refreshToken = Some(refreshCookie.content),
                       )
                     )
                 }
@@ -171,6 +171,6 @@ class DeviceAuthServerEndpoints[F[_]: Async](
       deviceAuth,
       deviceToken,
       deviceAuthorize,
-      deviceVerify
+      deviceVerify,
     )
 }

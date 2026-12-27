@@ -63,7 +63,7 @@ trait ServerEndpointTestSupport {
         user: AuthenticatedUser,
         orgId: OrgId,
         projectId: ProjectId,
-        envId: EnvId
+        envId: EnvId,
     )(action: Action.Env)(
         onAllowed: => IO[Either[ErrorResponse, A]]
     ): IO[Either[ErrorResponse, A]] = onAllowed
@@ -85,7 +85,7 @@ trait ServerEndpointTestSupport {
         user: AuthenticatedUser,
         orgId: OrgId,
         projectId: ProjectId,
-        envId: EnvId
+        envId: EnvId,
     )(action: Action.Env)(
         onAllowed: => IO[Either[ErrorResponse, A]]
     ): IO[Either[ErrorResponse, A]] = IO.pure(Left(ErrorResponse("Forbidden")))
@@ -114,7 +114,7 @@ trait ServerEndpointTestSupport {
 class MockPermissionChecks private (
     allowedOrgActions: Set[Action.Org],
     allowedProjectActions: Set[Action.Project],
-    allowedEnvActions: Set[Action.Env]
+    allowedEnvActions: Set[Action.Env],
 ) extends PermissionChecks[IO](null, ScopeVerifier.allowAll[IO])
     with Assertions {
 
@@ -123,7 +123,7 @@ class MockPermissionChecks private (
       action: Action,
       orgId: OrgId,
       projectId: Option[ProjectId],
-      envId: Option[EnvId]
+      envId: Option[EnvId],
   )
 
   private val _checks: ListBuffer[PermissionCheck] = ListBuffer.empty
@@ -157,7 +157,7 @@ class MockPermissionChecks private (
       user: AuthenticatedUser,
       orgId: OrgId,
       projectId: ProjectId,
-      envId: EnvId
+      envId: EnvId,
   )(action: Action.Env)(
       onAllowed: => IO[Either[ErrorResponse, A]]
   ): IO[Either[ErrorResponse, A]] =
@@ -174,14 +174,14 @@ class MockPermissionChecks private (
   def verifyChecked(action: Action): org.scalatest.Assertion =
     assert(
       _checks.exists(_.action == action),
-      s"Expected action $action to be checked, but was not. Checks: ${_checks.toList}"
+      s"Expected action $action to be checked, but was not. Checks: ${_checks.toList}",
     )
 
   /** Assert that a specific project action was checked with the given scope. */
   def verifyChecked(action: Action.Project, orgId: OrgId, projectId: ProjectId): org.scalatest.Assertion =
     assert(
       _checks.exists(c => c.action == action && c.orgId == orgId && c.projectId.contains(projectId)),
-      s"Expected action $action at org=$orgId project=$projectId, but was not found. Checks: ${_checks.toList}"
+      s"Expected action $action at org=$orgId project=$projectId, but was not found. Checks: ${_checks.toList}",
     )
 
   /** Assert that no permission checks were made. */

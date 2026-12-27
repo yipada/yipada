@@ -26,7 +26,7 @@ object ScopeVerifier {
   def apply[F[_]](
       projectRepo: ProjectRepo[ConnectionIO],
       envRepo: EnvironmentRepo[ConnectionIO],
-      transact: ConnectionIO ~> F
+      transact: ConnectionIO ~> F,
   ): ScopeVerifier[F] = new ScopeVerifier[F] {
 
     override def verifyProjectInOrg(orgId: OrgId, projectId: ProjectId): F[Boolean] =

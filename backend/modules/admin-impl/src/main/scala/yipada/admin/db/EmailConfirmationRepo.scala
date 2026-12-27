@@ -11,7 +11,7 @@ trait EmailConfirmationRepo[F[_]] {
   def create(
       userId: UserId,
       email: String,
-      expiresAt: Instant
+      expiresAt: Instant,
   ): F[Either[String, (EmailConfirmationTokenId, String)]]
 
   def getByToken(token: String): F[Option[EmailConfirmationToken]]

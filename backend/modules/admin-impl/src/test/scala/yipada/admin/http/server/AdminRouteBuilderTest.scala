@@ -12,7 +12,7 @@ class AdminRouteBuilderTest extends AnyFlatSpec with Matchers {
       "/api/v1/auth/me/password",
       "/api/v1/password-reset/request",
       "/api/v1/invitations/{token}/accept",
-      "/api/v1/invitations/{token}/join"
+      "/api/v1/invitations/{token}/join",
     ).foreach(path => withClue(path)(AdminRouteBuilder.isPasswordOnlyPath(path) shouldBe true))
 
   it should "keep the endpoints SSO needs" in
@@ -23,6 +23,6 @@ class AdminRouteBuilderTest extends AnyFlatSpec with Matchers {
       "/api/v1/auth/oidc/login",
       "/api/v1/auth/oidc/callback",
       "/api/v1/invitations/{token}",
-      "/api/v1/orgs/{orgId}/invitations"
+      "/api/v1/orgs/{orgId}/invitations",
     ).foreach(path => withClue(path)(AdminRouteBuilder.isPasswordOnlyPath(path) shouldBe false))
 }

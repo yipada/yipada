@@ -24,7 +24,7 @@ object UsageEndpoints {
       totalRequests: Long,
       totalCompletedSseSessions: Long,
       totalSseConnectionHours: BigDecimal,
-      totalSseEvents: Long
+      totalSseEvents: Long,
   )
 
   object MonthlyUsageResponse {
@@ -39,7 +39,7 @@ object UsageEndpoints {
       sdkName: Option[String],
       sdkVersion: Option[String],
       connectedAt: Instant,
-      ipAddress: Option[String]
+      ipAddress: Option[String],
   )
 
   object SseConnectionResponse {
@@ -49,7 +49,7 @@ object UsageEndpoints {
   /** Full organization usage response */
   case class OrganizationUsageResponse(
       monthlyUsage: Option[MonthlyUsageResponse],
-      activeSseConnections: Int
+      activeSseConnections: Int,
   )
 
   object OrganizationUsageResponse {
@@ -60,7 +60,7 @@ object UsageEndpoints {
   case class EnvironmentUsageResponse(
       environmentId: Int,
       environmentName: String,
-      activeSseConnections: List[SseConnectionResponse]
+      activeSseConnections: List[SseConnectionResponse],
   )
 
   object EnvironmentUsageResponse {
@@ -95,6 +95,6 @@ object UsageEndpoints {
 
   val all = List(
     getOrganizationUsage,
-    getProjectConnections
+    getProjectConnections,
   )
 }

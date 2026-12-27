@@ -23,7 +23,7 @@ import yipada.flag.model.{
   OFREPError,
   Reason,
   SdkTelemetry,
-  Segment
+  Segment,
 }
 import yipada.metrics.Metrics
 
@@ -43,7 +43,7 @@ class FlagService[F[_]: Monad: Clock](
     onEvaluation: Option[(Int, Set[String]) => F[Unit]] = None,     // (projectId, keys) => record observed keys
     onTelemetry: Option[(Int, SdkTelemetry) => F[Unit]] = None,     // (projectId, telemetry) => record SDK telemetry
     onRequest: (yipada.flag.model.Environment, Boolean) => F[Unit], // (env, isBulk) => record request
-    onApiKeyUsed: Option[String => F[Unit]] = None // apiKey => record last use (called on cache hits too)
+    onApiKeyUsed: Option[String => F[Unit]] = None, // apiKey => record last use (called on cache hits too)
 ) {
 
   /** Measure execution time of an effectful computation using Clock[F] */
@@ -213,7 +213,7 @@ class FlagService[F[_]: Monad: Clock](
   /** Record SDK telemetry if callback is configured */
   private def recordTelemetry(
       env: yipada.flag.model.Environment,
-      telemetry: SdkTelemetry
+      telemetry: SdkTelemetry,
   ): F[Unit] =
     onTelemetry match {
       case Some(callback) => callback(env.projectId, telemetry)
@@ -232,7 +232,7 @@ class FlagService[F[_]: Monad: Clock](
       apiKey: String,
       flagKey: String,
       ctx: EvaluationContext,
-      telemetry: SdkTelemetry
+      telemetry: SdkTelemetry,
   ): F[Either[OFREPError, EvaluationSuccess]] = {
     val identity        = contextToIdentity(ctx)
     val hashedKey       = Crypto.sha256(apiKey)
@@ -243,7 +243,7 @@ class FlagService[F[_]: Monad: Clock](
         case Some(env) =>
           recordObservedKeys(env, ctx) >> recordTelemetry(env, telemetry) >> recordKeyUse(apiKey) >> recordRequest(
             env,
-            isBulk = false
+            isBulk = false,
           ) >> metrics.flagCacheHit >> (env.flags.find(
             _.key == flagKey
           ) match {
@@ -263,7 +263,7 @@ class FlagService[F[_]: Monad: Clock](
                 env.projectName,
                 env.name,
                 flag.key,
-                durationSeconds
+                durationSeconds,
               ) >>
                 metrics
                   .flagEvaluationTotal(
@@ -271,7 +271,7 @@ class FlagService[F[_]: Monad: Clock](
                     env.projectName,
                     env.name,
                     flag.key,
-                    resultLabel(result)
+                    resultLabel(result),
                   )
                   .as(Right(EvaluationSuccess(flag.key, jsonValOpt, reason, variant, metadata)))
             case None =>
@@ -293,7 +293,7 @@ class FlagService[F[_]: Monad: Clock](
   def evaluateFlagsOFREP(
       apiKey: String,
       ctx: EvaluationContext,
-      telemetry: SdkTelemetry
+      telemetry: SdkTelemetry,
   ): F[Either[OFREPError, BulkEvaluationSuccess]] = {
     val identity        = contextToIdentity(ctx)
     val hashedKey       = Crypto.sha256(apiKey)
@@ -303,7 +303,7 @@ class FlagService[F[_]: Monad: Clock](
       case Some(env) =>
         recordObservedKeys(env, ctx) >> recordTelemetry(env, telemetry) >> recordKeyUse(apiKey) >> recordRequest(
           env,
-          isBulk = true
+          isBulk = true,
         ) >> metrics.flagCacheHit >>
           env.flags.traverse { flag =>
             timed(Monad[F].pure(evaluateFlag(flag, identity, env.segments))).flatMap { case (result, duration) =>
@@ -321,7 +321,7 @@ class FlagService[F[_]: Monad: Clock](
                 env.projectName,
                 env.name,
                 flag.key,
-                durationSeconds
+                durationSeconds,
               ) >>
                 metrics
                   .flagEvaluationTotal(
@@ -329,7 +329,7 @@ class FlagService[F[_]: Monad: Clock](
                     env.projectName,
                     env.name,
                     flag.key,
-                    resultLabel(result)
+                    resultLabel(result),
                   )
                   .as(EvaluationResult.Success(EvaluationSuccess(flag.key, jsonValOpt, reason, variant, metadata)))
             }

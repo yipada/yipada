@@ -11,7 +11,7 @@ import yipada.admin.db.{
   ProjectWebhookWrite,
   SlackDestination,
   SlackDestinationUpdate,
-  SlackDestinationWrite
+  SlackDestinationWrite,
 }
 import yipada.admin.events.EventType
 import yipada.core.EncryptionService
@@ -41,21 +41,21 @@ class EventDestinationRepoPsql(enc: EncryptionService, clock: Clock[ConnectionIO
       timeoutMs: Int,
       maxAttempts: Option[Int],
       createdAt: Instant,
-      updatedAt: Instant
+      updatedAt: Instant,
   )
 
   private def decryptDestination(d: EventDestination): EventDestination =
     d.copy(
       secretCurrent = enc.decrypt(d.secretCurrent),
       secretPrevious = d.secretPrevious.map(enc.decrypt),
-      configJson = enc.decrypt(d.configJson)
+      configJson = enc.decrypt(d.configJson),
     )
 
   override def listSubscribed(
       orgId: OrgId,
       projectId: ProjectId,
       environmentId: Option[EnvId],
-      eventType: EventType
+      eventType: EventType,
   ): ConnectionIO[List[EventDestination]] =
     sql"""
       select
@@ -122,7 +122,7 @@ class EventDestinationRepoPsql(enc: EncryptionService, clock: Clock[ConnectionIO
   override def getProjectWebhook(
       orgId: OrgId,
       projectId: ProjectId,
-      destinationId: Int
+      destinationId: Int,
   ): ConnectionIO[Option[ProjectWebhook]] =
     sql"""
       select
@@ -155,7 +155,7 @@ class EventDestinationRepoPsql(enc: EncryptionService, clock: Clock[ConnectionIO
 
   override def createProjectWebhook(
       orgId: OrgId,
-      write: ProjectWebhookWrite
+      write: ProjectWebhookWrite,
   ): ConnectionIO[Either[RepositoryError, Int]] =
     clock.realTimeInstant.flatMap { now =>
       val encSecret = enc.encrypt(write.secretCurrent)
@@ -206,7 +206,7 @@ class EventDestinationRepoPsql(enc: EncryptionService, clock: Clock[ConnectionIO
       orgId: OrgId,
       projectId: ProjectId,
       destinationId: Int,
-      write: ProjectWebhookWrite
+      write: ProjectWebhookWrite,
   ): ConnectionIO[Either[RepositoryError, Boolean]] =
     clock.realTimeInstant.flatMap { now =>
       val encSecret = enc.encrypt(write.secretCurrent)
@@ -255,7 +255,7 @@ class EventDestinationRepoPsql(enc: EncryptionService, clock: Clock[ConnectionIO
       projectId: ProjectId,
       destinationId: Int,
       newSecret: String,
-      leewayHours: Int
+      leewayHours: Int,
   ): ConnectionIO[Either[RepositoryError, Boolean]] =
     clock.realTimeInstant.flatMap { now =>
       val encNewSecret = enc.encrypt(newSecret)
@@ -280,7 +280,7 @@ class EventDestinationRepoPsql(enc: EncryptionService, clock: Clock[ConnectionIO
   override def completeProjectWebhookSecretRotation(
       orgId: OrgId,
       projectId: ProjectId,
-      destinationId: Int
+      destinationId: Int,
   ): ConnectionIO[Either[RepositoryError, Boolean]] =
     clock.realTimeInstant.flatMap { now =>
       sql"""
@@ -304,7 +304,7 @@ class EventDestinationRepoPsql(enc: EncryptionService, clock: Clock[ConnectionIO
   override def abortProjectWebhookSecretRotation(
       orgId: OrgId,
       projectId: ProjectId,
-      destinationId: Int
+      destinationId: Int,
   ): ConnectionIO[Either[RepositoryError, Boolean]] =
     clock.realTimeInstant.flatMap { now =>
       sql"""
@@ -368,7 +368,7 @@ class EventDestinationRepoPsql(enc: EncryptionService, clock: Clock[ConnectionIO
     row.copy(
       secretCurrent = enc.decrypt(row.secretCurrent),
       secretPrevious = row.secretPrevious.map(enc.decrypt),
-      configJson = enc.decrypt(row.configJson)
+      configJson = enc.decrypt(row.configJson),
     )
 
   private def toProjectWebhook(row: ProjectWebhookRow): ConnectionIO[ProjectWebhook] =
@@ -393,7 +393,7 @@ class EventDestinationRepoPsql(enc: EncryptionService, clock: Clock[ConnectionIO
       maxAttempts = row.maxAttempts,
       eventTypes = eventTypes,
       createdAt = row.createdAt,
-      updatedAt = row.updatedAt
+      updatedAt = row.updatedAt,
     )
 
   // ---------------------------------------------------------------------------
@@ -412,7 +412,7 @@ class EventDestinationRepoPsql(enc: EncryptionService, clock: Clock[ConnectionIO
       disabledReason: Option[String],
       disabledAt: Option[Instant],
       createdAt: Instant,
-      updatedAt: Instant
+      updatedAt: Instant,
   )
 
   private def decryptSlackRow(row: SlackDestinationRow): SlackDestinationRow =
@@ -449,7 +449,7 @@ class EventDestinationRepoPsql(enc: EncryptionService, clock: Clock[ConnectionIO
   override def getSlackDestination(
       orgId: OrgId,
       projectId: ProjectId,
-      destinationId: Int
+      destinationId: Int,
   ): ConnectionIO[Option[SlackDestination]] =
     sql"""
       select
@@ -477,7 +477,7 @@ class EventDestinationRepoPsql(enc: EncryptionService, clock: Clock[ConnectionIO
 
   override def createSlackDestination(
       orgId: OrgId,
-      write: SlackDestinationWrite
+      write: SlackDestinationWrite,
   ): ConnectionIO[Either[RepositoryError, Int]] =
     clock.realTimeInstant.flatMap { now =>
       val configJson = encodeSlackConfig(write)
@@ -529,7 +529,7 @@ class EventDestinationRepoPsql(enc: EncryptionService, clock: Clock[ConnectionIO
       orgId: OrgId,
       projectId: ProjectId,
       destinationId: Int,
-      update: SlackDestinationUpdate
+      update: SlackDestinationUpdate,
   ): ConnectionIO[Either[RepositoryError, Boolean]] =
     clock.realTimeInstant.flatMap { now =>
       sql"""
@@ -575,7 +575,7 @@ class EventDestinationRepoPsql(enc: EncryptionService, clock: Clock[ConnectionIO
         "teamId"      -> write.teamId.fold(Json.Null)(Json.fromString),
         "teamName"    -> write.teamName.fold(Json.Null)(Json.fromString),
         "channelId"   -> write.channelId.fold(Json.Null)(Json.fromString),
-        "channelName" -> write.channelName.fold(Json.Null)(Json.fromString)
+        "channelName" -> write.channelName.fold(Json.Null)(Json.fromString),
       )
       .noSpaces
   }
@@ -611,7 +611,7 @@ class EventDestinationRepoPsql(enc: EncryptionService, clock: Clock[ConnectionIO
       teamId = teamId,
       teamName = teamName,
       channelId = channelId,
-      channelName = channelName
+      channelName = channelName,
     )
   }
 

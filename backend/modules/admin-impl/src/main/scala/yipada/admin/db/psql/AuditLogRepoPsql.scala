@@ -23,7 +23,7 @@ class AuditLogRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
       entityType: EntityType,
       entityId: Int,
       beforeValue: Option[String],
-      afterValue: Option[String]
+      afterValue: Option[String],
   ): ConnectionIO[AuditEntryId] =
     clock.realTimeInstant.flatMap { ts =>
       sql"""
@@ -36,7 +36,7 @@ class AuditLogRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
       orgId: OrgId,
       projectId: ProjectId,
       limit: Int,
-      offset: Int
+      offset: Int,
   ): ConnectionIO[List[AuditEntry]] =
     sql"""SELECT a.id, a.timestamp, a.user_id, a.action, a.entity_type, a.entity_id, a.organization_id, a.project_id, a.before_value::text, a.after_value::text
          |FROM audit_log a
@@ -51,7 +51,7 @@ class AuditLogRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
       orgId: OrgId,
       projectId: ProjectId,
       limit: Int,
-      offset: Int
+      offset: Int,
   ): ConnectionIO[List[AuditEntryWithUser]] =
     sql"""SELECT a.id, a.timestamp, u.first_name, u.last_name, u.email, a.action, a.entity_type, a.entity_id, a.before_value::text, a.after_value::text
          |FROM audit_log a
@@ -73,7 +73,7 @@ class AuditLogRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
             EntityType,
             Int,
             Option[String],
-            Option[String]
+            Option[String],
         )
       ]
       .to[List]

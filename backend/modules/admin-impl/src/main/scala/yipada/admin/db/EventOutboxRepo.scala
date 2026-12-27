@@ -33,7 +33,7 @@ case class OutboxEventWrite(
     resourceId: Option[Int],
     traceId: Option[String],
     payloadJson: String,
-    payloadSchemaVersion: Int
+    payloadSchemaVersion: Int,
 )
 
 case class OutboxEvent(
@@ -56,7 +56,7 @@ case class OutboxEvent(
     status: EventOutboxStatus,
     fanoutAttempts: Int,
     nextAttemptAt: Option[Instant],
-    lastError: Option[String]
+    lastError: Option[String],
 )
 
 trait EventOutboxRepo[F[_]] {

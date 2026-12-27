@@ -39,7 +39,7 @@ class SegmentServerEndpointsTest
       segmentRepo: SegmentRepo[ConnectionIO],
       auditRepo: AuditLogRepo[ConnectionIO] = mock[AuditLogRepo[ConnectionIO]],
       permissions: PermissionChecks[IO] = allowAllPermissions,
-      security: String => IO[Either[ErrorResponse, AuthenticatedUser]] = authenticatedAs(testUser)
+      security: String => IO[Either[ErrorResponse, AuthenticatedUser]] = authenticatedAs(testUser),
   ): SegmentServerEndpoints[IO] =
     SegmentServerEndpoints(
       segmentRepo,
@@ -47,7 +47,7 @@ class SegmentServerEndpointsTest
       noopOutboxRepo,
       permissions,
       security,
-      testTransact
+      testTransact,
     )
 
   // ==================== listSegments tests ====================

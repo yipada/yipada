@@ -21,7 +21,7 @@ object RotateApiKeyRequest {
 case class RotateApiKeyResponse(
     newToken: String,
     tokenPrefix: String,
-    oldKeyValidUntil: Instant
+    oldKeyValidUntil: Instant,
 )
 
 object RotateApiKeyResponse {
@@ -32,7 +32,7 @@ object RotateApiKeyResponse {
 /** Response after aborting a rotation */
 case class AbortRotationResponse(
     success: Boolean,
-    warning: Option[String] // Warning if new key was already used
+    warning: Option[String], // Warning if new key was already used
 )
 
 object AbortRotationResponse {
@@ -55,13 +55,13 @@ case class ApiKeyStatusResponse(
     token: String,
     tokenPrefix: String,
     lastUsedAt: Option[Instant],
-    rotation: Option[RotationStatus]
+    rotation: Option[RotationStatus],
 )
 
 /** Status of an in-progress rotation */
 case class RotationStatus(
     oldKeyValidUntil: Instant,
-    newKeyUsed: Boolean // Whether the new key has been used yet
+    newKeyUsed: Boolean, // Whether the new key has been used yet
 )
 
 object RotationStatus {
@@ -79,7 +79,7 @@ case class ApiKeyInfo(
     id: ApiKeyId,
     token: String,
     tokenPrefix: String,
-    lastUsedAt: Option[Instant]
+    lastUsedAt: Option[Instant],
 )
 
 object ApiKeyInfo {
@@ -91,13 +91,13 @@ object ApiKeyInfo {
 case class SessionTokenResponse(
     accessToken: String,
     expiresIn: Long,
-    tokenType: String = "Bearer"
+    tokenType: String = "Bearer",
 )
 
 /** A context key suggestion for targeting rules (from observed evaluation contexts) */
 case class ContextKeySuggestion(
     key: String,
-    lastSeenAt: Instant
+    lastSeenAt: Instant,
 )
 
 object ContextKeySuggestion {

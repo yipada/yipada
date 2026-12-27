@@ -27,7 +27,7 @@ sealed trait FlagEvent {
 case class FlagUpdatedEvent(
     environmentId: Int,
     flagKey: String,
-    timestamp: Instant
+    timestamp: Instant,
 ) extends FlagEvent
 
 /**
@@ -41,7 +41,7 @@ case class FlagUpdatedEvent(
 case class ConfigUpdatedEvent(
     environmentId: Int,
     reason: String,
-    timestamp: Instant
+    timestamp: Instant,
 ) extends FlagEvent
 
 /**
@@ -55,7 +55,7 @@ case class ConfigUpdatedEvent(
 case class ApiKeyRotatedEvent(
     environmentId: Int,
     validUntil: Option[Instant],
-    timestamp: Instant
+    timestamp: Instant,
 ) extends FlagEvent
 
 object FlagEvent {
@@ -83,7 +83,7 @@ case class NotifyPayload(
     eventType: Option[String],
     flagKey: Option[String],
     reason: Option[String],
-    validUntil: Option[Instant]
+    validUntil: Option[Instant],
 )
 
 object NotifyPayload {

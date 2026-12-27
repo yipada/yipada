@@ -26,7 +26,7 @@ class EnvironmentServerEndpoints[F[_]: Async: UUIDGen](
     securityLogic: String => F[Either[ErrorResponse, AuthenticatedUser]],
     transact: ConnectionIO ~> F,
     resolveNames: (OrgId, ProjectId) => ConnectionIO[(Option[String], Option[String])] = (_, _) =>
-      (none[String], none[String]).pure[ConnectionIO]
+      (none[String], none[String]).pure[ConnectionIO],
 ) {
 
   val listEnvironments: ServerEndpoint[Any, F] =
@@ -80,7 +80,7 @@ class EnvironmentServerEndpoints[F[_]: Async: UUIDGen](
                         entityType = EntityType.Environment,
                         entityId = envId.value,
                         beforeValue = None,
-                        afterValue = Some(envData.asJson.noSpaces)
+                        afterValue = Some(envData.asJson.noSpaces),
                       )
                       _ <- OutboxEventHelper.enqueueEvent(
                         outboxRepo = outboxRepo,
@@ -98,7 +98,7 @@ class EnvironmentServerEndpoints[F[_]: Async: UUIDGen](
                         envName = Some(envData.name),
                         payload = Json.obj(
                           "after" -> envData.asJson
-                        )
+                        ),
                       )
                     } yield ()
                   case Left(_) => ().pure[ConnectionIO]
@@ -127,7 +127,7 @@ class EnvironmentServerEndpoints[F[_]: Async: UUIDGen](
           user,
           orgId,
           projectId,
-          envId
+          envId,
         )(Action.Env.Manage) {
           for {
             eventId    <- UUIDGen[F].randomUUID.map(_.toString)
@@ -149,7 +149,7 @@ class EnvironmentServerEndpoints[F[_]: Async: UUIDGen](
                         entityType = EntityType.Environment,
                         entityId = envId.value,
                         beforeValue = before.map(_.data.asJson.noSpaces),
-                        afterValue = Some(envData.asJson.noSpaces)
+                        afterValue = Some(envData.asJson.noSpaces),
                       )
                       _ <- OutboxEventHelper.enqueueEvent(
                         outboxRepo = outboxRepo,
@@ -167,8 +167,8 @@ class EnvironmentServerEndpoints[F[_]: Async: UUIDGen](
                         envName = before.map(_.data.name).orElse(Some(envData.name)),
                         payload = Json.obj(
                           "before" -> before.map(_.data).asJson,
-                          "after"  -> envData.asJson
-                        )
+                          "after"  -> envData.asJson,
+                        ),
                       )
                     } yield ()
                   case Left(_) => ().pure[ConnectionIO]
@@ -190,7 +190,7 @@ class EnvironmentServerEndpoints[F[_]: Async: UUIDGen](
           user,
           orgId,
           projectId,
-          envId
+          envId,
         )(Action.Env.Manage) {
           for {
             eventId    <- UUIDGen[F].randomUUID.map(_.toString)
@@ -212,7 +212,7 @@ class EnvironmentServerEndpoints[F[_]: Async: UUIDGen](
                         entityType = EntityType.Environment,
                         entityId = envId.value,
                         beforeValue = before.map(_.data.asJson.noSpaces),
-                        afterValue = None
+                        afterValue = None,
                       )
                       _ <- OutboxEventHelper.enqueueEvent(
                         outboxRepo = outboxRepo,
@@ -230,7 +230,7 @@ class EnvironmentServerEndpoints[F[_]: Async: UUIDGen](
                         envName = before.map(_.data.name),
                         payload = Json.obj(
                           "before" -> before.map(_.data).asJson
-                        )
+                        ),
                       )
                     } yield ()
                   else ().pure[ConnectionIO]
@@ -257,6 +257,6 @@ class EnvironmentServerEndpoints[F[_]: Async: UUIDGen](
     getEnvironment,
     createEnvironment,
     updateEnvironment,
-    deleteEnvironment
+    deleteEnvironment,
   )
 }

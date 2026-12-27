@@ -20,7 +20,7 @@ object OrgAnalyticsEndpoints {
       totalProjects: Int,
       totalFlags: Int,
       totalEnvironments: Int,
-      activeConnections: Int
+      activeConnections: Int,
   )
   object OrgStatsResponse {
     given Codec[OrgStatsResponse] = deriveCodec
@@ -29,7 +29,7 @@ object OrgAnalyticsEndpoints {
   /** Composite response for the org analytics dashboard */
   case class OrgAnalyticsDashboardResponse(
       stats: OrgStatsResponse,
-      usage: SystemEndpoints.UsageTrendsSection
+      usage: SystemEndpoints.UsageTrendsSection,
   )
   object OrgAnalyticsDashboardResponse {
     given Codec[OrgAnalyticsDashboardResponse] = deriveCodec

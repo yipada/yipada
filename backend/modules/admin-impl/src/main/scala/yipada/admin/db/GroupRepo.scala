@@ -52,7 +52,7 @@ trait GroupRepo[F[_]] {
       groupId: GroupId,
       search: Option[String],
       limit: Int,
-      offset: Int
+      offset: Int,
   ): F[(List[GroupMember], Int)]
 
   /** List all groups a user belongs to within an organization */

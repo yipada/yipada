@@ -20,7 +20,7 @@ import yipada.admin.events.{
   EventDeliveryWorker,
   EventFanoutWorker,
   HttpWebhookEventDeliverySender,
-  SlackIncomingWebhookSender
+  SlackIncomingWebhookSender,
 }
 import yipada.admin.http.*
 import yipada.admin.http.server.*
@@ -40,13 +40,13 @@ object Server extends IOApp.Simple {
       SwaggerInterpreter().fromEndpoints[IO](
         OpenApiDocs.allEndpoints,
         "Yipada Admin API",
-        "1.0.0"
+        "1.0.0",
       )
     )
 
   private def workerLoop(
       name: String,
-      interval: FiniteDuration
+      interval: FiniteDuration,
   )(runCycle: IO[Int])(using logger: Logger[IO]): IO[Unit] =
     (runCycle.attempt.flatMap {
       case Left(error) =>
@@ -90,7 +90,7 @@ object Server extends IOApp.Simple {
       _        <- {
         val outboxRepo = EventOutboxRepoPsql(
           defaultFanoutWorkerId = s"$workerId-fanout",
-          defaultFanoutLeaseSecs = cfg.events.deliveryLeaseSeconds
+          defaultFanoutLeaseSecs = cfg.events.deliveryLeaseSeconds,
         )
         val destinationRepo = EventDestinationRepoPsql(encryptionService)
         val deliveryRepo    = EventDeliveryRepoPsql(encryptionService)
@@ -101,13 +101,13 @@ object Server extends IOApp.Simple {
           outboxRepo,
           destinationRepo,
           deliveryRepo,
-          xaIO.trans
+          xaIO.trans,
         )
         val deliveryWorker = new EventDeliveryWorker[IO](
           deliveryRepo,
           sender,
           xaIO.trans,
-          maxParallelism = cfg.events.deliveryMaxParallelism
+          maxParallelism = cfg.events.deliveryMaxParallelism,
         )
         if cfg.events.enabled then
           for {
@@ -119,7 +119,7 @@ object Server extends IOApp.Simple {
               deliveryWorker.runOnce(
                 batchSize = cfg.events.deliveryBatchSize,
                 workerId = s"$workerId-delivery",
-                leaseSeconds = cfg.events.deliveryLeaseSeconds
+                leaseSeconds = cfg.events.deliveryLeaseSeconds,
               )
             }.background
           } yield ()
@@ -163,12 +163,12 @@ object Server extends IOApp.Simple {
           refreshTokenTtl = cfg.auth.refreshTokenTtl,
           secureCookies = cfg.auth.secureCookies,
           cookieDomain = cfg.auth.cookieDomain,
-          oidc = cfg.auth.oidc
+          oidc = cfg.auth.oidc,
         ),
         email = AdminRoutesConfig.EmailConfig(
           frontendUrl = cfg.email.frontendUrl
         ),
-        slack = cfg.slack
+        slack = cfg.slack,
       )
 
       maybeDocsRoutes = if cfg.server.enableDocs then swaggerRoutes else HttpRoutes.empty[IO]
@@ -183,10 +183,10 @@ object Server extends IOApp.Simple {
           serverOptions,
           usageMetricsRepoAdmin,
           allowLocalUrls = cfg.webhooksAllowLocalUrls,
-          encryptionService = encryptionService
+          encryptionService = encryptionService,
         ),
         "/" -> maybeDocsRoutes,
-        "/" -> ServerUtils.healthRoutes(readinessCheck)
+        "/" -> ServerUtils.healthRoutes(readinessCheck),
       )
 
       // CORS configuration for cross-origin requests
@@ -213,7 +213,7 @@ object Server extends IOApp.Simple {
             org.http4s.Method.POST,
             org.http4s.Method.PUT,
             org.http4s.Method.DELETE,
-            org.http4s.Method.OPTIONS
+            org.http4s.Method.OPTIONS,
           )
         )
         .withAllowHeadersIn(
@@ -224,7 +224,7 @@ object Server extends IOApp.Simple {
             org.typelevel.ci.CIString("X-Yipada-SDK"),
             org.typelevel.ci.CIString("X-Yipada-Runtime"),
             org.typelevel.ci.CIString("X-Yipada-OS"),
-            org.typelevel.ci.CIString("X-Yipada-Features")
+            org.typelevel.ci.CIString("X-Yipada-Features"),
           )
         )
         .httpApp(SecurityHeadersMiddleware(baseApp))
@@ -238,7 +238,7 @@ object Server extends IOApp.Simple {
       _ <- ServerUtils.buildEmberServer(
         cfg.server.metricsHost,
         cfg.server.metricsPort,
-        Router("/" -> metricsRoutes).orNotFound
+        Router("/" -> metricsRoutes).orNotFound,
       )
 
       _ <- Resource.eval(logger.info("Yipada server started."))

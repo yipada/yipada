@@ -12,6 +12,6 @@ object TapirMetricLabels {
           case Right(response) => Some(response.code.code.toString)
           case Left(_)         => Some("500")
         }
-      )
+      ),
     )
 }

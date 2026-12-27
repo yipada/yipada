@@ -36,7 +36,7 @@ object FlagRulesEndpoints {
     (OrgId, ProjectId, FeatureFlagId, EnvId, FlagRules),
     ErrorResponse,
     Unit,
-    Any
+    Any,
   ] =
     rulesBase.put
       .in(jsonBody[FlagRules])

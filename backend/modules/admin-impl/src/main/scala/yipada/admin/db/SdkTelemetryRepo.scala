@@ -15,7 +15,7 @@ case class SdkTelemetryRecord(
     features: Option[Map[String, String]],
     firstSeenAt: Instant,
     lastSeenAt: Instant,
-    requestCount: Long
+    requestCount: Long,
 )
 
 trait SdkTelemetryRepo[F[_]] {

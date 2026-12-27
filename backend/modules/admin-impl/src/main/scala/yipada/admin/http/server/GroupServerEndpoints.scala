@@ -21,7 +21,7 @@ class GroupServerEndpoints[F[_]: Async](
     permissionService: PermissionService[F],
     scopeVerifier: ScopeVerifier[F],
     securityLogic: String => F[Either[ErrorResponse, AuthenticatedUser]],
-    transact: ConnectionIO ~> F
+    transact: ConnectionIO ~> F,
 ) {
 
   // Group CRUD
@@ -41,7 +41,7 @@ class GroupServerEndpoints[F[_]: Async](
                   memberCount = members.size,
                   isProtected = group.isProtected,
                   createdAt = Instant.now(),
-                  updatedAt = Instant.now()
+                  updatedAt = Instant.now(),
                 )
               }
             }.map(Right(_))
@@ -79,7 +79,7 @@ class GroupServerEndpoints[F[_]: Async](
                     memberCount = members.size,
                     isProtected = group.isProtected,
                     createdAt = Instant.now(),
-                    updatedAt = Instant.now()
+                    updatedAt = Instant.now(),
                   )
                 )
               }
@@ -155,10 +155,10 @@ class GroupServerEndpoints[F[_]: Async](
                           email = m.email,
                           firstName = m.firstName,
                           lastName = m.lastName,
-                          addedAt = Instant.now()
+                          addedAt = Instant.now(),
                         )
                       ),
-                      total = total
+                      total = total,
                     )
                   )
               }
@@ -251,7 +251,7 @@ class GroupServerEndpoints[F[_]: Async](
                     projectId = projectId,
                     projectName = None,
                     environmentId = envId,
-                    environmentName = None
+                    environmentName = None,
                   )
                 })
               }
@@ -347,7 +347,7 @@ class GroupServerEndpoints[F[_]: Async](
   private def idsToScope(
       orgId: OrgId,
       projectId: Option[ProjectId],
-      envId: Option[EnvId]
+      envId: Option[EnvId],
   ): PermissionScope =
     (projectId, envId) match {
       case (None, None)           => PermissionScope.Organization(orgId)
@@ -367,6 +367,6 @@ class GroupServerEndpoints[F[_]: Async](
     addGroupMembers,
     removeGroupMember,
     listGroupPermissions,
-    updateGroupPermissions
+    updateGroupPermissions,
   )
 }

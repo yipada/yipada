@@ -27,7 +27,7 @@ class InvitationRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
       email: Email,
       groupIds: List[GroupId],
       invitedBy: UserId,
-      expiresAt: Instant
+      expiresAt: Instant,
   ): ConnectionIO[Either[String, (InvitationId, String)]] =
     clock.realTimeInstant.flatMap { ts =>
       val token = generateToken()
@@ -70,7 +70,7 @@ class InvitationRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
       createdAt: Instant,
       expiresAt: Instant,
       acceptedAt: Option[Instant],
-      acceptedBy: Option[UserId]
+      acceptedBy: Option[UserId],
   )
 
   private val invitationQuery =
@@ -94,7 +94,7 @@ class InvitationRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
       createdAt = row.createdAt,
       expiresAt = row.expiresAt,
       acceptedAt = row.acceptedAt,
-      acceptedBy = row.acceptedBy
+      acceptedBy = row.acceptedBy,
     )
 
   private def loadInvitation(row: InvitationRow): ConnectionIO[Invitation] =

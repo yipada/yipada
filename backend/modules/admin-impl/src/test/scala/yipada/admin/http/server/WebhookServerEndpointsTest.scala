@@ -23,7 +23,7 @@ import yipada.admin.db.{
   EventDeliveryRepo,
   EventDestinationRepo,
   ProjectWebhook,
-  ProjectWebhookWrite
+  ProjectWebhookWrite,
 }
 import yipada.admin.events.{DeliveryRetryableFailure, DeliverySuccess, EventDeliverySender, EventTypes}
 import yipada.admin.http.endpoints.BaseEndpoints.ErrorResponse
@@ -32,7 +32,7 @@ import yipada.admin.http.endpoints.WebhookEndpoints.{
   WebhookCompleteRotationResponse,
   WebhookResponse,
   WebhookSecretResponse,
-  WebhookTestResponse
+  WebhookTestResponse,
 }
 import yipada.core.db.RepositoryError
 import yipada.test.TestSupport
@@ -54,7 +54,7 @@ class WebhookServerEndpointsTest
     Json
       .obj(
         "url"     -> url.asJson,
-        "headers" -> headers.asJson
+        "headers" -> headers.asJson,
       )
       .noSpaces
 
@@ -63,7 +63,7 @@ class WebhookServerEndpointsTest
       name: String = "Build Notifier",
       environment: Option[yipada.core.model.EnvId] = Option.empty[yipada.core.model.EnvId],
       secretPrevious: Option[String] = None,
-      oldSecretValidUntil: Option[Instant] = None
+      oldSecretValidUntil: Option[Instant] = None,
   ): ProjectWebhook =
     ProjectWebhook(
       id = id,
@@ -83,7 +83,7 @@ class WebhookServerEndpointsTest
       maxAttempts = Some(8),
       eventTypes = List(EventTypes.FlagCreated, EventTypes.FlagUpdated),
       createdAt = now,
-      updatedAt = now
+      updatedAt = now,
     )
 
   private def createEndpoints(
@@ -96,7 +96,7 @@ class WebhookServerEndpointsTest
       },
       permissions: PermissionChecks[IO] = allowAllPermissions,
       security: String => IO[Either[ErrorResponse, AuthenticatedUser]] = authenticatedAs(testUser),
-      allowLocalUrls: Boolean = false
+      allowLocalUrls: Boolean = false,
   ): WebhookServerEndpoints[IO] =
     new WebhookServerEndpoints[IO](
       repo = repo,
@@ -106,7 +106,7 @@ class WebhookServerEndpointsTest
       permissionChecks = permissions,
       securityLogic = security,
       transact = testTransact,
-      allowLocalUrls = allowLocalUrls
+      allowLocalUrls = allowLocalUrls,
     )
 
   "listProjectWebhooks" should "return webhook list for a project" in {
@@ -685,7 +685,7 @@ class WebhookServerEndpointsTest
             projectWebhook(
               id = 1,
               secretPrevious = Some("old-secret"),
-              oldSecretValidUntil = Some(Instant.now().plusSeconds(60))
+              oldSecretValidUntil = Some(Instant.now().plusSeconds(60)),
             )
           )
         )
@@ -724,7 +724,7 @@ class WebhookServerEndpointsTest
             projectWebhook(
               id = 1,
               secretPrevious = Some("old-secret"),
-              oldSecretValidUntil = Some(Instant.now().plusSeconds(60))
+              oldSecretValidUntil = Some(Instant.now().plusSeconds(60)),
             )
           )
         )

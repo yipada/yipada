@@ -8,7 +8,7 @@ case class DatabaseConfig(
     password: Secret[String],
     url: String,
     driverClassName: String = "org.postgresql.Driver",
-    poolSize: Int = 10
+    poolSize: Int = 10,
 )
 
 object DatabaseConfig {
@@ -44,7 +44,7 @@ object DatabaseConfig {
           username = username,
           password = Secret(password),
           url = jdbcUrl,
-          poolSize = poolSize
+          poolSize = poolSize,
         )
       case None =>
         // Fallback for local development

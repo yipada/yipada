@@ -12,7 +12,7 @@ case class SseConnectionRecord(
     sdkName: Option[String],
     sdkVersion: Option[String],
     connectedAt: Instant,
-    ipAddress: Option[String]
+    ipAddress: Option[String],
 )
 
 /** Monthly usage summary record */
@@ -22,7 +22,7 @@ case class MonthlyUsageRecord(
     totalRequests: Long,
     totalCompletedSseSessions: Long,
     totalSseConnectionHours: BigDecimal,
-    totalSseEvents: Long
+    totalSseEvents: Long,
 )
 
 /** Repository for reading usage metrics (admin API) */

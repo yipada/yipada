@@ -14,7 +14,7 @@ enum CacheSyncStatus {
 final case class CacheSyncSnapshot(
     lastSuccessAt: Option[Instant],
     lastFailureAt: Option[Instant],
-    lastError: Option[String]
+    lastError: Option[String],
 )
 
 object CacheSyncSnapshot {

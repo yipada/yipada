@@ -18,14 +18,14 @@ import yipada.admin.db.{
   EventDestinationRepo,
   SlackDestination,
   SlackDestinationUpdate,
-  SlackDestinationWrite
+  SlackDestinationWrite,
 }
 import yipada.admin.events.{
   DeliveryPermanentFailure,
   DeliveryRetryableFailure,
   DeliverySuccess,
   EventType,
-  SlackIncomingWebhookSender
+  SlackIncomingWebhookSender,
 }
 import yipada.admin.http.endpoints.BaseEndpoints.ErrorResponse
 import yipada.admin.http.endpoints.SlackEndpoints
@@ -33,7 +33,7 @@ import yipada.admin.http.endpoints.SlackEndpoints.{
   SlackInstallUrlResponse,
   SlackIntegrationResponse,
   SlackTestResponse,
-  UpdateSlackIntegrationRequest
+  UpdateSlackIntegrationRequest,
 }
 import yipada.core.model.{EnvId, OrgId, ProjectId}
 
@@ -46,7 +46,7 @@ class SlackServerEndpoints[F[_]: Async: UUIDGen: Logger](
     transact: ConnectionIO ~> F,
     slackOAuthService: Option[SlackOAuthService[F]],
     oauthStateService: OAuthStateService[F],
-    frontendUrl: String
+    frontendUrl: String,
 ) {
 
   private val logger = Logger[F]
@@ -56,7 +56,7 @@ class SlackServerEndpoints[F[_]: Async: UUIDGen: Logger](
     EventType.FlagUpdated,
     EventType.FlagDeleted,
     EventType.FlagRulesCreated,
-    EventType.FlagRulesUpdated
+    EventType.FlagRulesUpdated,
   )
 
   val listSlackIntegrations: ServerEndpoint[Any, F] =
@@ -101,7 +101,7 @@ class SlackServerEndpoints[F[_]: Async: UUIDGen: Logger](
               val payload = Map(
                 "org_id"     -> orgId.value.toString,
                 "project_id" -> projectId.value.toString,
-                "user_id"    -> user.id.value.toString
+                "user_id"    -> user.id.value.toString,
               )
               oauthStateService.generateState(payload).map { state =>
                 Right(SlackInstallUrlResponse(service.generateAuthUrl(state)))
@@ -149,7 +149,7 @@ class SlackServerEndpoints[F[_]: Async: UUIDGen: Logger](
             teamId = Some(slackResp.teamId),
             teamName = Some(slackResp.teamName),
             channelId = Some(slackResp.incomingWebhook.channelId),
-            channelName = Some(channelName)
+            channelName = Some(channelName),
           )
 
           createResult <- transact(repo.createSlackDestination(orgId, write))
@@ -241,13 +241,13 @@ class SlackServerEndpoints[F[_]: Async: UUIDGen: Logger](
       Some(deleteSlackIntegration),
       Some(testSlackIntegration),
       slackOAuthCallback,
-      Some(slackInteractivity)
+      Some(slackInteractivity),
     ).flatten
 
   private def validateUpdateRequest(
       orgId: OrgId,
       projectId: ProjectId,
-      request: UpdateSlackIntegrationRequest
+      request: UpdateSlackIntegrationRequest,
   ): F[Either[ErrorResponse, Unit]] =
     validateName(request.name).pure[F].flatMap {
       case Left(err) => Async[F].pure(Left(err))
@@ -261,7 +261,7 @@ class SlackServerEndpoints[F[_]: Async: UUIDGen: Logger](
   private def validateEnvironment(
       orgId: OrgId,
       projectId: ProjectId,
-      environmentId: Option[EnvId]
+      environmentId: Option[EnvId],
   ): F[Either[ErrorResponse, Unit]] =
     environmentId match {
       case None        => Async[F].pure(Right(()))
@@ -274,14 +274,14 @@ class SlackServerEndpoints[F[_]: Async: UUIDGen: Logger](
 
   private def toUpdate(
       projectId: ProjectId,
-      request: UpdateSlackIntegrationRequest
+      request: UpdateSlackIntegrationRequest,
   ): SlackDestinationUpdate =
     SlackDestinationUpdate(
       name = request.name.trim,
       projectId = projectId,
       environmentId = request.environmentId,
       enabled = request.enabled.getOrElse(true),
-      eventTypes = allowedEventTypes.toList.sortBy(_.dbKey)
+      eventTypes = allowedEventTypes.toList.sortBy(_.dbKey),
     )
 
   private def toResponse(dest: SlackDestination): SlackIntegrationResponse =
@@ -295,7 +295,7 @@ class SlackServerEndpoints[F[_]: Async: UUIDGen: Logger](
       enabled = dest.enabled,
       disabledBySystem = dest.disabledBySystem,
       disabledReason = dest.disabledReason,
-      disabledAt = dest.disabledAt
+      disabledAt = dest.disabledAt,
     )
 
   private def toSlackTestTask(dest: SlackDestination): F[DeliveryTask] =
@@ -312,17 +312,17 @@ class SlackServerEndpoints[F[_]: Async: UUIDGen: Logger](
           "flag"    -> Json.obj(
             "id"   -> 0.asJson,
             "key"  -> "example-flag".asJson,
-            "name" -> "Example Flag".asJson
+            "name" -> "Example Flag".asJson,
           ),
           "after" -> Json.obj(
             "name"        -> "Example Flag".asJson,
-            "description" -> "This is a test message".asJson
+            "description" -> "This is a test message".asJson,
           ),
           "scope" -> Json.obj(
             "actor"   -> Json.obj("name" -> "Yipada".asJson),
             "org"     -> Json.obj("id" -> Json.fromInt(dest.orgId.value), "name" -> Json.Null),
-            "project" -> Json.obj("id" -> Json.fromInt(dest.projectId.value), "name" -> Json.Null)
-          )
+            "project" -> Json.obj("id" -> Json.fromInt(dest.projectId.value), "name" -> Json.Null),
+          ),
         )
         .noSpaces
 
@@ -345,7 +345,7 @@ class SlackServerEndpoints[F[_]: Async: UUIDGen: Logger](
         oldSecretValidUntil = None,
         timeoutMs = 10000,
         maxAttempts = 1,
-        attemptCount = 1
+        attemptCount = 1,
       )
     }
 
@@ -356,21 +356,21 @@ class SlackServerEndpoints[F[_]: Async: UUIDGen: Logger](
           success = true,
           statusCode = success.statusCode,
           result = "success",
-          message = success.message
+          message = success.message,
         )
       case retryable: DeliveryRetryableFailure =>
         SlackTestResponse(
           success = false,
           statusCode = retryable.statusCode,
           result = "retryable_failure",
-          message = retryable.message
+          message = retryable.message,
         )
       case permanent: DeliveryPermanentFailure =>
         SlackTestResponse(
           success = false,
           statusCode = permanent.statusCode,
           result = "permanent_failure",
-          message = permanent.message
+          message = permanent.message,
         )
     }
 }

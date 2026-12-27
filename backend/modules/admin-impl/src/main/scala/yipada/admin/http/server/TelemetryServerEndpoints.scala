@@ -15,7 +15,7 @@ class TelemetryServerEndpoints[F[_]: Async](
     repo: SdkTelemetryRepo[ConnectionIO],
     permissionChecks: PermissionChecks[F],
     securityLogic: String => F[Either[ErrorResponse, AuthenticatedUser]],
-    transact: ConnectionIO ~> F
+    transact: ConnectionIO ~> F,
 ) {
 
   private def toApiRecord(r: SdkTelemetryRecord): TelemetryRecord =
@@ -29,7 +29,7 @@ class TelemetryServerEndpoints[F[_]: Async](
       features = r.features,
       firstSeenAt = r.firstSeenAt,
       lastSeenAt = r.lastSeenAt,
-      requestCount = r.requestCount
+      requestCount = r.requestCount,
     )
 
   val getProjectTelemetry: ServerEndpoint[Any, F] =
@@ -45,7 +45,7 @@ class TelemetryServerEndpoints[F[_]: Async](
           } yield Right(
             ProjectTelemetry(
               records = records.map(toApiRecord),
-              summary = summary.toList.map { case (name, count) => TelemetrySummary(name, count) }
+              summary = summary.toList.map { case (name, count) => TelemetrySummary(name, count) },
             )
           )
         }

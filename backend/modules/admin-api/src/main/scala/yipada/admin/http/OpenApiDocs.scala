@@ -45,8 +45,8 @@ object OpenApiDocs {
         Info(
           title = "Yipada Admin API",
           version = "1.0.0",
-          description = Some("API for managing feature flags, environments, projects, and targeting rules")
-        )
+          description = Some("API for managing feature flags, environments, projects, and targeting rules"),
+        ),
       )
       .toYaml
 }
