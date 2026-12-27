@@ -217,6 +217,36 @@ class SegmentServerEndpointsTest
 
   // ==================== Plan gate tests ====================
 
+  // ==================== updateSegment tests ====================
+
+  "updateSegment" should "return not found without an audit entry when the segment is not in the project" in {
+    val segmentRepo = mock[SegmentRepo[ConnectionIO]]
+    // No expectations - nothing should be audited
+    val auditRepo = mock[AuditLogRepo[ConnectionIO]]
+    (segmentRepo.getById)
+      .expects(testOrgId, testProjectId, testSegmentId)
+      .returning(connPure(None))
+      .once()
+    (segmentRepo.update)
+      .expects(testOrgId, testProjectId, testSegmentId, *)
+      .returning(connPure(Right(false)))
+      .once()
+
+    val endpoints = createEndpoints(segmentRepo, auditRepo)
+    val backend   = TapirStubInterpreter(SttpBackendStub(implicitly[MonadError[IO]]))
+      .whenServerEndpointRunLogic(endpoints.updateSegment)
+      .backend()
+
+    authedJsonRequest
+      .put(uri"http://test/api/v1/orgs/1/projects/1/segments/1")
+      .body("""{"name":"changed","rules":[]}""")
+      .send(backend)
+      .asserting { response =>
+        response.code.code shouldBe 400
+        response.body should include("Segment not found")
+      }
+  }
+
   // ==================== deleteSegment tests ====================
 
   "deleteSegment" should "delete segment successfully" in {
