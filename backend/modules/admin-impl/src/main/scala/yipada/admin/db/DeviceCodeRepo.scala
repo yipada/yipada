@@ -33,6 +33,9 @@ trait DeviceCodeRepo[F[_]] {
   /** Update the polled_at timestamp. */
   def markPolled(deviceCode: String): F[Unit]
 
+  /** Use up an authorized device code. Returns false if it has expired, isn't authorized or was already used. */
+  def consume(deviceCode: String): F[Boolean]
+
   /** Delete expired or completed device codes. */
   def deleteExpired(): F[Int]
 }

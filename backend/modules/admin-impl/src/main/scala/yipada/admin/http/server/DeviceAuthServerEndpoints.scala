@@ -121,17 +121,22 @@ class DeviceAuthServerEndpoints[F[_]: Async](
                       lastName = user.data.details.lastName,
                       authMethod = user.data.authMethod,
                     )
-                    for {
-                      accessToken   <- sessionService.createToken(authUser)
-                      refreshCookie <- refreshTokenService.createToken(user.id)
-                    } yield Right(
-                      DeviceTokenSuccess(
-                        accessToken = accessToken.accessToken,
-                        tokenType = "Bearer",
-                        expiresIn = TokenExpirySeconds,
-                        refreshToken = Some(refreshCookie.content),
-                      )
-                    )
+                    // Each code gives tokens only once, also when two requests arrive at the same time
+                    transact(deviceCodeRepo.consume(request.deviceCode)).flatMap {
+                      case false => Async[F].pure(Left(DeviceTokenError.ExpiredToken))
+                      case true  =>
+                        for {
+                          accessToken   <- sessionService.createToken(authUser)
+                          refreshCookie <- refreshTokenService.createToken(user.id)
+                        } yield Right(
+                          DeviceTokenSuccess(
+                            accessToken = accessToken.accessToken,
+                            tokenType = "Bearer",
+                            expiresIn = TokenExpirySeconds,
+                            refreshToken = Some(refreshCookie.content),
+                          )
+                        )
+                    }
                 }
             }
         }

@@ -62,6 +62,16 @@ class DeviceCodeRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
         """.stripMargin.update.run.void
     }
 
+  override def consume(deviceCode: String): ConnectionIO[Boolean] =
+    clock.realTimeInstant.flatMap { now =>
+      sql"""
+        |DELETE FROM device_codes
+        |WHERE device_code = $deviceCode
+        |  AND expires_at > $now
+        |  AND authorized_at IS NOT NULL
+        """.stripMargin.update.run.map(_ > 0)
+    }
+
   override def deleteExpired(): ConnectionIO[Int] =
     clock.realTimeInstant.flatMap { now =>
       sql"""

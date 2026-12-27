@@ -306,6 +306,11 @@ class DeviceAuthServerEndpointsTest
       .returning(connPure(Some(passwordUser)))
       .once()
 
+    (deviceCodeRepo.consume)
+      .expects(testDeviceCode)
+      .returning(connPure(true))
+      .once()
+
     val endpoints = createEndpoints(deviceCodeRepo, userRepo)
     val backend   = TapirStubInterpreter(SttpBackendStub(implicitly[MonadError[IO]]))
       .whenServerEndpointRunLogic(endpoints.deviceToken)
@@ -325,6 +330,49 @@ class DeviceAuthServerEndpointsTest
         tokenResponse.accessToken shouldBe testAccessToken
         tokenResponse.tokenType shouldBe "Bearer"
         tokenResponse.expiresIn shouldBe 3600
+      }
+  }
+
+  it should "return expired_token when the code was already used" in {
+    val deviceCodeRepo = mock[DeviceCodeRepo[ConnectionIO]]
+    val userRepo       = mock[UserRepo[ConnectionIO]]
+
+    (deviceCodeRepo.markPolled)
+      .expects(testDeviceCode)
+      .returning(connPure(()))
+      .once()
+
+    (deviceCodeRepo.findByDeviceCode)
+      .expects(testDeviceCode)
+      .returning(connPure(Some(authorizedDeviceCode)))
+      .once()
+
+    (userRepo.getById)
+      .expects(testUser.id)
+      .returning(connPure(Some(passwordUser)))
+      .once()
+
+    (deviceCodeRepo.consume)
+      .expects(testDeviceCode)
+      .returning(connPure(false))
+      .once()
+
+    val endpoints = createEndpoints(deviceCodeRepo, userRepo)
+    val backend   = TapirStubInterpreter(SttpBackendStub(implicitly[MonadError[IO]]))
+      .whenServerEndpointRunLogic(endpoints.deviceToken)
+      .backend()
+
+    basicRequest
+      .post(uri"http://test/api/v1/auth/device/token")
+      .header("Content-Type", "application/json")
+      .body(s"""{"deviceCode":"$testDeviceCode"}""")
+      .response(asStringAlways)
+      .send(backend)
+      .asserting { response =>
+        response.code.code shouldBe 400
+        val result = decode[DeviceTokenError](response.body)
+        result.isRight shouldBe true
+        result.toOption.get.error shouldBe "expired_token"
       }
   }
 
