@@ -47,6 +47,7 @@ object SharedConfig {
       adminEmails  <- env("OIDC_ADMIN_EMAILS").default("")
       defaultOrg   <- optionalEnv("OIDC_DEFAULT_ORG")
       defaultGroup <- optionalEnv("OIDC_DEFAULT_GROUP")
+      trustEmail   <- env("OIDC_TRUST_EMAIL").as[Boolean].default(false)
     } yield OidcConfig(
       issuerUrl = issuer,
       clientId = clientId,
@@ -56,7 +57,8 @@ object SharedConfig {
       scopes = scopes,
       adminEmails = adminEmails.split(",").map(_.trim.toLowerCase).filter(_.nonEmpty).toSet,
       defaultOrg = defaultOrg,
-      defaultGroup = defaultGroup
+      defaultGroup = defaultGroup,
+      trustEmail = trustEmail
     )
 
   val authConfig: ConfigValue[Effect, AuthConfig] =

@@ -13,6 +13,8 @@ import yipada.core.model.UserId
  *   - emails in `OIDC_ADMIN_EMAILS` become system admins (verified email required),
  *   - first-time users join the configured default organization and group,
  *   - pending invitations for a verified email are accepted.
+ *
+ * With `OIDC_TRUST_EMAIL`, every email counts as verified.
  */
 class OidcProvisioning[F[_]: Async: Logger](
     config: OidcConfig,
@@ -25,7 +27,8 @@ class OidcProvisioning[F[_]: Async: Logger](
     transact: ConnectionIO ~> F
 ) {
 
-  def provision(user: OidcUser): F[UserId] =
+  def provision(oidcUser: OidcUser): F[UserId] = {
+    val user = oidcUser.copy(emailVerified = oidcUser.emailVerified || config.trustEmail)
     for {
       existing <- transact(userRepo.findByExternalId(user.externalId))
       userId   <- transact(userRepo.upsertFromOidc(user.externalId, user.email, user.firstName, user.lastName))
@@ -36,6 +39,7 @@ class OidcProvisioning[F[_]: Async: Logger](
       _ <- if existing.isEmpty then addToDefaultGroup(userId) else Async[F].unit
       _ <- acceptInvitations(userId, user)
     } yield userId
+  }
 
   private def grantAdminIfListed(userId: UserId, user: OidcUser): F[Unit] =
     if user.emailVerified && config.adminEmails.contains(user.email.value.toLowerCase) then
