@@ -51,7 +51,8 @@ class OidcProvisioningTest
   private def testOidcConfigFor(
       adminEmails: Set[String] = Set.empty,
       defaultOrg: Option[String] = None,
-      defaultGroup: Option[String] = None
+      defaultGroup: Option[String] = None,
+      trustEmail: Boolean = false
   ) =
     OidcConfig(
       issuerUrl = "https://idp.example.com",
@@ -61,7 +62,8 @@ class OidcProvisioningTest
       frontendUrl = "https://app.example.com",
       adminEmails = adminEmails,
       defaultOrg = defaultOrg,
-      defaultGroup = defaultGroup
+      defaultGroup = defaultGroup,
+      trustEmail = trustEmail
     )
 
   "provision" should "grant system admin to a verified email on the admin list" in {
@@ -84,6 +86,32 @@ class OidcProvisioningTest
     r.invitations.listPendingByEmail.expects(*).never()
 
     r.service(testOidcConfigFor(adminEmails = Set("new.user@example.com")))
+      .provision(oidcIn.copy(emailVerified = false))
+      .asserting(_ shouldBe uid)
+  }
+
+  it should "treat an unverified email as verified with trustEmail" in {
+    val r = new Repos
+    r.users.findByExternalId.expects("sub-7").returning(connPure(None)).once()
+    r.users.upsertFromOidc.expects("sub-7", email, "New", "User").returning(connPure(uid)).once()
+    (r.users.setEmailVerified).expects(uid, true).returning(connPure(true)).once()
+    r.systemAdmins.addSystemAdmin.expects(uid).returning(connPure(())).once()
+    r.invitations.listPendingByEmail.expects(email).returning(connPure(Nil)).once()
+
+    r.service(testOidcConfigFor(adminEmails = Set("new.user@example.com"), trustEmail = true))
+      .provision(oidcIn.copy(emailVerified = false))
+      .asserting(_ shouldBe uid)
+  }
+
+  it should "not make everyone a system admin with trustEmail" in {
+    val r = new Repos
+    r.users.findByExternalId.expects("sub-7").returning(connPure(None)).once()
+    r.users.upsertFromOidc.expects("sub-7", email, "New", "User").returning(connPure(uid)).once()
+    (r.users.setEmailVerified).expects(uid, true).returning(connPure(true)).once()
+    r.systemAdmins.addSystemAdmin.expects(*).never()
+    r.invitations.listPendingByEmail.expects(email).returning(connPure(Nil)).once()
+
+    r.service(testOidcConfigFor(adminEmails = Set("someone.else@example.com"), trustEmail = true))
       .provision(oidcIn.copy(emailVerified = false))
       .asserting(_ shouldBe uid)
   }

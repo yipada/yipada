@@ -63,13 +63,23 @@ Yipada doesn't read groups or roles from your provider.
 
 ## Verified email addresses
 
-Yipada only trusts an email address if the provider says it's verified, with `email_verified` in the ID token. Otherwise:
+By default, Yipada only trusts an email address if the provider says it's verified, with `email_verified` in the ID token. Otherwise:
 
 - `OIDC_ADMIN_EMAILS` has no effect for that user.
 - Invitations aren't accepted automatically. The user has to open the invitation link.
 - The user has to confirm the address through a link from Yipada before they can use the dashboard. It's sent by [email](/docs/self-hosting/configuration#email), or written to the `admin-server` log if email isn't set up.
 
-Entra ID doesn't send `email_verified`. Authentik says that addresses aren't verified by default since version 2025.10, and its documentation shows [how to change that](https://docs.goauthentik.io/add-secure-apps/providers/oauth2/verify-email-address/).
+If only administrators can set the addresses at your provider, you can tell Yipada to trust all of them. This needs server version 0.1.1 or later:
+
+```bash
+OIDC_TRUST_EMAIL=true
+```
+
+<Callout type="warn">
+Don't turn this on if people can choose their own address at the provider, or if people from outside your organization can sign in, as with a multi-tenant app in Entra ID. Someone could then use an address from `OIDC_ADMIN_EMAILS` to become an administrator, or one with a pending invitation to join your organization.
+</Callout>
+
+Entra ID doesn't send `email_verified`, so it needs this setting. Authentik says that addresses aren't verified by default since version 2025.10, so use this setting, or [change that in Authentik](https://docs.goauthentik.io/add-secure-apps/providers/oauth2/verify-email-address/).
 
 ## Settings
 
@@ -82,9 +92,10 @@ These are for the admin server:
 | `OIDC_CLIENT_SECRET` | required | Client secret registered at the provider |
 | `OIDC_REDIRECT_URL` | required | Public URL of the admin server's callback: `https://<api-host>/api/v1/auth/oidc/callback`. With Docker Compose, this is set from `YIPADA_URL` |
 | `OIDC_SCOPES` | `openid email profile` | Scopes to request |
-| `OIDC_ADMIN_EMAILS` | unset | Comma separated emails that become system admins when they sign in. This is how you get the first administrator in. The provider must report the email as verified |
+| `OIDC_ADMIN_EMAILS` | unset | Comma separated emails that become system admins when they sign in. This is how you get the first administrator in. The address has to be verified or trusted, see [Verified email addresses](#verified-email-addresses) |
 | `OIDC_DEFAULT_ORG` | unset | Name of an existing organization that new users join on their first sign-in |
 | `OIDC_DEFAULT_GROUP` | unset | Name of a group in that organization new users are added to. The group's permissions decide what they can do |
+| `OIDC_TRUST_EMAIL` | `false` | Trust every email address from the provider, also when it doesn't say that the address is verified. See [Verified email addresses](#verified-email-addresses) first |
 
 ## Removing access
 
@@ -104,5 +115,5 @@ docker compose logs --tail 50 admin-server
 | `OIDC issuer mismatch` or `Invalid issuer` | Copy `issuer` from the provider's `/.well-known/openid-configuration` to `OIDC_ISSUER_URL`, including a slash at the end |
 | `Token endpoint returned 401` | The client ID or client secret is wrong |
 | Choosing **Sign in with SSO** gives an error | The admin server can't reach `OIDC_ISSUER_URL`. Inside a container, `localhost` means the container itself, so the provider needs an address that works both there and in the browser |
-| You're not an administrator | Your address has to be in `OIDC_ADMIN_EMAILS`, and be [verified](#verified-email-addresses). Sign in again after changing the setting |
+| You're not an administrator | Your address has to be in `OIDC_ADMIN_EMAILS`, and be [verified or trusted](#verified-email-addresses). Sign in again after changing the setting |
 | Someone signed in but has no access | They signed in before `OIDC_DEFAULT_ORG` or `OIDC_DEFAULT_GROUP` existed. Add them to a group yourself, or invite them |
