@@ -125,10 +125,18 @@ test.describe('Invite', () => {
       groupId,
     ]);
 
+    // The link alone is not enough to join with an existing account
+    const withoutSignIn = await request.post(
+      `/api/v1/invitations/${second.token}/accept`,
+      { data: { firstName: 'Re', lastName: 'Join', password: 'Test1234' } },
+    );
+    expect(withoutSignIn.status()).toBe(400);
+
     // The account already exists, so the page opens on the sign-in form
     await page.context().clearCookies();
     await page.goto(`/invite/${second.token}`);
     await expect(page.locator('#signInEmail')).toHaveValue(email);
+    await expect(page.getByRole('button', { name: 'Create one' })).toHaveCount(0);
     await page.locator('#signInPassword').fill('Test1234');
     await page.getByRole('button', { name: 'Sign In & Join' }).click();
     await expect(page.getByText('Welcome to Rejoin Test Org!')).toBeVisible();

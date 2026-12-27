@@ -283,9 +283,9 @@ class InvitationServerEndpoints[F[_]: Async: Logger](
           case Some(inv) =>
             // Check if user with this email already exists
             transact(userRepo.findByEmail(inv.email)).flatMap {
-              case Some(existingUser) =>
-                // User exists - just add them to the groups
-                addUserToGroupsAndAccept(existingUser.id, inv)
+              case Some(_) =>
+                // Holding the link does not prove who owns the account, so its owner has to sign in and join
+                Async[F].pure(Left(ErrorResponse("An account with this email already exists. Sign in to join.")))
               case None =>
                 // Validate password and create new user
                 PasswordPolicy.validate(request.password) match {
