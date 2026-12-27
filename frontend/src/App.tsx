@@ -31,7 +31,6 @@ const ForgotPasswordPage = lazyWithRetry(() => import('@/pages/auth/ForgotPasswo
 const OAuthCallbackPage = lazyWithRetry(() => import('@/pages/auth/OAuthCallbackPage').then((m) => ({ default: m.OAuthCallbackPage })));
 const VerifyEmailPage = lazyWithRetry(() => import('@/pages/auth/VerifyEmailPage').then((m) => ({ default: m.VerifyEmailPage })));
 const EmailConfirmPage = lazyWithRetry(() => import('@/pages/auth/EmailConfirmPage').then((m) => ({ default: m.EmailConfirmPage })));
-const DevicePage = lazyWithRetry(() => import('@/pages/auth/DevicePage').then((m) => ({ default: m.DevicePage })));
 const OrgPage = lazyWithRetry(() => import('@/pages/organizations/OrgPage').then((m) => ({ default: m.OrgPage })));
 const GroupDetailPage = lazyWithRetry(() => import('@/pages/organizations/GroupDetailPage').then((m) => ({ default: m.GroupDetailPage })));
 const OnboardingPage = lazyWithRetry(() => import('@/pages/onboarding/OnboardingPage').then((m) => ({ default: m.OnboardingPage })));
@@ -191,7 +190,6 @@ function AppRoutes() {
       <Route path="/invite/:token" element={<InviteAcceptPage />} />
       <Route path="/reset-password/:token" element={<PasswordResetPage />} />
       <Route path="/auth/callback" element={<OAuthCallbackPage />} />
-      <Route path="/device" element={<DevicePage />} />
 
       {/* Protected routes - standalone pages (outside AppShell) */}
       <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
