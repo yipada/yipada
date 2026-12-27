@@ -6,4 +6,3 @@ export { ForgotPasswordPage } from './ForgotPasswordPage';
 export { OAuthCallbackPage } from './OAuthCallbackPage';
 export { VerifyEmailPage } from './VerifyEmailPage';
 export { EmailConfirmPage } from './EmailConfirmPage';
-export { DevicePage } from './DevicePage';

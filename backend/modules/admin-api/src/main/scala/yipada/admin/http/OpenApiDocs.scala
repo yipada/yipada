@@ -12,7 +12,6 @@ object OpenApiDocs {
   val allEndpoints =
     SetupEndpoints.all ++
       AuthEndpoints.all ++
-      DeviceAuthEndpoints.all ++
       OidcEndpoints.all ++
       OrganizationEndpoints.all ++
       OrgMemberEndpoints.all ++

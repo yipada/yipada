@@ -123,29 +123,6 @@ export async function deleteAccount(request: DeleteAccountRequest): Promise<void
   return del('/auth/me', true, request);
 }
 
-// Device authorization endpoints (CLI login flow)
-export interface DeviceVerifyResponse {
-  success: boolean;
-  message: string;
-}
-
-export interface DeviceAuthorizeRequest {
-  userCode: string;
-}
-
-export interface DeviceAuthorizeResponse {
-  success: boolean;
-  message: string;
-}
-
-export async function verifyDeviceCode(userCode: string): Promise<DeviceVerifyResponse> {
-  return get<DeviceVerifyResponse>(`/auth/device/verify?user_code=${encodeURIComponent(userCode)}`, false);
-}
-
-export async function authorizeDevice(request: DeviceAuthorizeRequest): Promise<DeviceAuthorizeResponse> {
-  return post<DeviceAuthorizeResponse>('/auth/device/authorize', request);
-}
-
 // Log out from all devices
 export async function logoutEverywhere(): Promise<void> {
   await post<void>('/auth/logout-everywhere');

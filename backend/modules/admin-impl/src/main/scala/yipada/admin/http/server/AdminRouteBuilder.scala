@@ -84,7 +84,6 @@ object AdminRouteBuilder {
     val userPreferencesRepo       = UserPreferencesRepoPsql()
     val passwordResetRepo         = PasswordResetRepoPsql()
     val emailConfirmationRepo     = EmailConfirmationRepoPsql()
-    val deviceCodeRepo            = DeviceCodeRepoPsql()
     val systemAdminRepo           = SystemAdminRepoPsql()
     val eventOutboxRepo           = EventOutboxRepoPsql()
 
@@ -147,16 +146,6 @@ object AdminRouteBuilder {
       unifiedAuth,
       transact,
       userDeletionService,
-    ).all
-
-    // Device authorization endpoints (CLI login flow)
-    val deviceAuthEndpoints = new DeviceAuthServerEndpoints[IO](
-      deviceCodeRepo,
-      userRepo,
-      sessionService,
-      refreshTokenService,
-      transact,
-      cfg.email.frontendUrl,
     ).all
 
     // Organization endpoints
@@ -475,7 +464,6 @@ object AdminRouteBuilder {
     val allServerEndpoints =
       setupEndpoints ++
         authEndpoints ++
-        deviceAuthEndpoints ++
         oidcEndpoints ++
         organizationEndpoints ++
         orgMemberEndpoints ++

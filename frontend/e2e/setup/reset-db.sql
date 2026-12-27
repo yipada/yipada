@@ -7,7 +7,6 @@ TRUNCATE TABLE
   flag_rules_versions,
   email_confirmation_tokens,
   password_reset_tokens,
-  device_codes,
   session_invalidations,
   refresh_tokens,
   user_preferences,
