@@ -13,6 +13,7 @@ class GroupPermissionRepoPsqlTest extends RepoTest {
   val envRepo        = EnvironmentRepoPsql()
   val userRepo       = UserRepoPsql()
   val groupRepo      = GroupRepoPsql()
+  val orgMemberRepo = OrgMemberRepoPsql()
   val permissionRepo = GroupPermissionRepoPsql()
 
   val group1 = GroupData("Developers", "Development team".some)
@@ -245,6 +246,7 @@ class GroupPermissionRepoPsqlTest extends RepoTest {
       oId <- orgRepo.insert(org1).orError
       uId <- userRepo.createPasswordUser(Email.fromStringUnsafe("test@example.com"), "hash", "Test", "User").orError
       gId <- groupRepo.insert(oId, group1).orError
+      _   <- orgMemberRepo.addMember(oId, uId)
       _   <- groupRepo.addMember(oId, gId, uId)
       scope = PermissionScope.Organization(oId)
       _       <- permissionRepo.assignAction(oId, gId, Action.Org.Read, scope)
@@ -266,6 +268,7 @@ class GroupPermissionRepoPsqlTest extends RepoTest {
       uId <- userRepo.createPasswordUser(Email.fromStringUnsafe("test@example.com"), "hash", "Test", "User").orError
       group1Id <- groupRepo.insert(oId, group1).orError
       group2Id <- groupRepo.insert(oId, group2).orError
+      _        <- orgMemberRepo.addMember(oId, uId)
       _        <- groupRepo.addMember(oId, group1Id, uId)
       _        <- groupRepo.addMember(oId, group2Id, uId)
       scope = PermissionScope.Organization(oId)

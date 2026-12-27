@@ -67,9 +67,9 @@ class OrganizationServerEndpoints[F[_]: Async](
             _ <- EitherT.liftF(
               groupPermissionRepo.assignActions(orgId, adminGroupId, Action.all, scope)
             )
-            // Add creator to the Administrators group and org_members
-            _ <- EitherT.liftF(groupRepo.addMember(orgId, adminGroupId, user.id))
+            // Add creator to org_members first, since only org members can be added to a group
             _ <- EitherT.liftF(orgMemberRepo.addMember(orgId, user.id))
+            _ <- EitherT.liftF(groupRepo.addMember(orgId, adminGroupId, user.id))
             _ <- EitherT.liftF(
               auditRepo.insert(
                 organizationId = Some(orgId),

@@ -14,7 +14,7 @@ import sttp.monad.MonadError
 import sttp.tapir.server.stub.TapirStubInterpreter
 import yipada.admin.DbSupport
 import yipada.admin.auth.{Action, AuthenticatedUser, PermissionScope, PermissionService, ResolvedPermission}
-import yipada.admin.db.{GroupPermissionRepo, GroupRepo}
+import yipada.admin.db.{GroupPermissionRepo, GroupRepo, OrgMemberRepo}
 import yipada.admin.http.endpoints.*
 import yipada.admin.http.endpoints.BaseEndpoints.ErrorResponse
 import yipada.admin.model.{Group, GroupData, GroupMember}
@@ -56,6 +56,7 @@ class GroupServerEndpointsTest
   private def createEndpoints(
       groupRepo: GroupRepo[ConnectionIO],
       groupPermissionRepo: GroupPermissionRepo[ConnectionIO] = mock[GroupPermissionRepo[ConnectionIO]],
+      orgMemberRepo: OrgMemberRepo[ConnectionIO] = mock[OrgMemberRepo[ConnectionIO]],
       permissions: PermissionChecks[IO] = allowAllPermissions,
       permissionService: PermissionService[IO] = noopPermissionService,
       scopeVerifier: ScopeVerifier[IO] = ScopeVerifier.allowAll[IO],
@@ -64,6 +65,7 @@ class GroupServerEndpointsTest
     GroupServerEndpoints(
       groupRepo,
       groupPermissionRepo,
+      orgMemberRepo,
       permissions,
       permissionService,
       scopeVerifier,
@@ -398,12 +400,15 @@ class GroupServerEndpointsTest
       .returning(connPure(Some(testGroup)))
       .once()
 
+    val orgMemberRepo = mock[OrgMemberRepo[ConnectionIO]]
+    (orgMemberRepo.isMember).expects(testOrgId, newUserId).returning(connPure(true)).once()
+
     (groupRepo.addMember)
       .expects(testOrgId, testGroupId, newUserId)
       .returning(connPure(()))
       .once()
 
-    val endpoints = createEndpoints(groupRepo)
+    val endpoints = createEndpoints(groupRepo, orgMemberRepo = orgMemberRepo)
     val backend   = TapirStubInterpreter(SttpBackendStub(implicitly[MonadError[IO]]))
       .whenServerEndpointRunLogic(endpoints.addGroupMember)
       .backend()
@@ -414,6 +419,29 @@ class GroupServerEndpointsTest
       .send(backend)
       .asserting { response =>
         response.code.code shouldBe 201
+      }
+  }
+
+  it should "reject a user who is not a member of the organization" in {
+    // No addMember expectation - nobody should be added
+    val groupRepo     = mock[GroupRepo[ConnectionIO]]
+    val orgMemberRepo = mock[OrgMemberRepo[ConnectionIO]]
+
+    (groupRepo.getById).expects(testOrgId, testGroupId).returning(connPure(Some(testGroup))).once()
+    (orgMemberRepo.isMember).expects(testOrgId, userId(3)).returning(connPure(false)).once()
+
+    val endpoints = createEndpoints(groupRepo, orgMemberRepo = orgMemberRepo)
+    val backend   = TapirStubInterpreter(SttpBackendStub(implicitly[MonadError[IO]]))
+      .whenServerEndpointRunLogic(endpoints.addGroupMember)
+      .backend()
+
+    authedJsonRequest
+      .post(uri"http://test/api/v1/orgs/1/groups/1/members")
+      .body("""{"userId":3}""")
+      .send(backend)
+      .asserting { response =>
+        response.code.code shouldBe 400
+        response.body should include("not a member")
       }
   }
 

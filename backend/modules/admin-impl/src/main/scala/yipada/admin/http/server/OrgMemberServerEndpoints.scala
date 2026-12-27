@@ -81,29 +81,33 @@ class OrgMemberServerEndpoints[F[_]: Async](
       .serverSecurityLogic(securityLogic)
       .serverLogic { user => (orgId, targetUserId, request) =>
         permissionChecks.requireOrgPermission(user, orgId)(Action.Org.MemberManage) {
-          // Validate all requested group IDs belong to this org
-          transact(request.groupIds.traverse(gid => groupRepo.getById(orgId, gid))).flatMap { resolvedGroups =>
-            if resolvedGroups.exists(_.isEmpty) then
-              Async[F].pure(Left(ErrorResponse("One or more groups not found in this organization")))
+          transact(orgMemberRepo.isMember(orgId, targetUserId)).flatMap { isMember =>
+            if !isMember then Async[F].pure(Left(ErrorResponse("User is not a member of this organization")))
             else
-              // Get current groups and determine what to add/remove
-              transact(groupRepo.listUserGroups(orgId, targetUserId)).flatMap { currentGroups =>
-                val currentGroupIds = currentGroups.map(_.id).toSet
-                val newGroupIds     = request.groupIds.toSet
-                val toRemove        = currentGroupIds -- newGroupIds
+              // Validate all requested group IDs belong to this org
+              transact(request.groupIds.traverse(gid => groupRepo.getById(orgId, gid))).flatMap { resolvedGroups =>
+                if resolvedGroups.exists(_.isEmpty) then
+                  Async[F].pure(Left(ErrorResponse("One or more groups not found in this organization")))
+                else
+                  // Get current groups and determine what to add/remove
+                  transact(groupRepo.listUserGroups(orgId, targetUserId)).flatMap { currentGroups =>
+                    val currentGroupIds = currentGroups.map(_.id).toSet
+                    val newGroupIds     = request.groupIds.toSet
+                    val toRemove        = currentGroupIds -- newGroupIds
 
-                // Check if removing from "Administrators" group
-                val orgAdminGroup       = currentGroups.find(_.name == "Administrators")
-                val isRemovingFromAdmin = orgAdminGroup.exists(g => toRemove.contains(g.id))
+                    // Check if removing from "Administrators" group
+                    val orgAdminGroup       = currentGroups.find(_.name == "Administrators")
+                    val isRemovingFromAdmin = orgAdminGroup.exists(g => toRemove.contains(g.id))
 
-                if isRemovingFromAdmin then
-                  // Check if they're the last admin
-                  transact(groupRepo.countOrgAdminGroupMembers(orgId)).flatMap { adminCount =>
-                    if adminCount <= 1 then
-                      Async[F].pure(Left(ErrorResponse("Cannot remove the last admin from Administrators group")))
+                    if isRemovingFromAdmin then
+                      // Check if they're the last admin
+                      transact(groupRepo.countOrgAdminGroupMembers(orgId)).flatMap { adminCount =>
+                        if adminCount <= 1 then
+                          Async[F].pure(Left(ErrorResponse("Cannot remove the last admin from Administrators group")))
+                        else performGroupUpdate(orgId, targetUserId, currentGroupIds, newGroupIds)
+                      }
                     else performGroupUpdate(orgId, targetUserId, currentGroupIds, newGroupIds)
                   }
-                else performGroupUpdate(orgId, targetUserId, currentGroupIds, newGroupIds)
               }
           }
         }

@@ -6,7 +6,7 @@ import cats.~>
 import org.typelevel.doobie.ConnectionIO
 import sttp.tapir.server.ServerEndpoint
 import yipada.admin.auth.{Action, AuthenticatedUser, PermissionScope, PermissionService}
-import yipada.admin.db.{GroupPermissionRepo, GroupRepo}
+import yipada.admin.db.{GroupPermissionRepo, GroupRepo, OrgMemberRepo}
 import yipada.admin.http.endpoints.*
 import yipada.admin.http.endpoints.BaseEndpoints.ErrorResponse
 import yipada.admin.model.GroupData
@@ -17,6 +17,7 @@ import java.time.Instant
 class GroupServerEndpoints[F[_]: Async](
     groupRepo: GroupRepo[ConnectionIO],
     groupPermissionRepo: GroupPermissionRepo[ConnectionIO],
+    orgMemberRepo: OrgMemberRepo[ConnectionIO],
     permissionChecks: PermissionChecks[F],
     permissionService: PermissionService[F],
     scopeVerifier: ScopeVerifier[F],
@@ -174,9 +175,13 @@ class GroupServerEndpoints[F[_]: Async](
           transact(groupRepo.getById(orgId, groupId)).flatMap {
             case None    => Async[F].pure(Left(ErrorResponse("Group not found")))
             case Some(_) =>
-              transact(groupRepo.addMember(orgId, groupId, request.userId))
-                .flatTap(_ => permissionService.invalidateUser(request.userId))
-                .map(_ => Right(()))
+              transact(orgMemberRepo.isMember(orgId, request.userId)).flatMap {
+                case false => Async[F].pure(Left(ErrorResponse("User is not a member of this organization")))
+                case true  =>
+                  transact(groupRepo.addMember(orgId, groupId, request.userId))
+                    .flatTap(_ => permissionService.invalidateUser(request.userId))
+                    .map(_ => Right(()))
+              }
           }
         }
       }

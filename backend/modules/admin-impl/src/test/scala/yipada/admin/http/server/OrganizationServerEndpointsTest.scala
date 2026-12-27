@@ -204,15 +204,18 @@ class OrganizationServerEndpointsTest
       .returning(connPure(()))
       .once()
 
-    (groupRepo.addMember)
-      .expects(testOrgId, adminGroupId, testUser.id)
-      .returning(connPure(()))
-      .once()
+    // The group only accepts org members, so the order matters
+    inSequence {
+      (orgMemberRepo.addMember)
+        .expects(testOrgId, testUser.id)
+        .returning(connPure(()))
+        .once()
 
-    (orgMemberRepo.addMember)
-      .expects(testOrgId, testUser.id)
-      .returning(connPure(()))
-      .once()
+      (groupRepo.addMember)
+        .expects(testOrgId, adminGroupId, testUser.id)
+        .returning(connPure(()))
+        .once()
+    }
 
     (auditRepo.insert)
       .expects(*, *, *, *, *, *, *, *)
