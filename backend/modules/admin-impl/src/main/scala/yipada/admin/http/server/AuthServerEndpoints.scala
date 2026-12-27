@@ -256,7 +256,16 @@ class AuthServerEndpoints[F[_]: Async](
                           afterValue = Some(s"""{"action":"$outcome"}"""),
                         )
                         .as(Right(()): Either[ErrorResponse, Unit])
-                  })
+                  }).flatMap {
+                    case Left(err) => Async[F].pure(Left(err))
+                    case Right(_)  =>
+                      // Sign out every other device, and keep this browser signed in with a new refresh token.
+                      for {
+                        cookie <- refreshTokenService.replaceAllForUser(user.id)
+                        now    <- Async[F].delay(Instant.now())
+                        _      <- transact(sessionInvalidationRepo.invalidateAllForUser(user.id, now))
+                      } yield Right(toCookieValueWithMeta(cookie))
+                  }
                 }
             }
         }

@@ -44,6 +44,13 @@ trait RefreshTokenService[F[_]] {
   /** Revoke all refresh tokens for a user. */
   def revokeAllForUser(userId: UserId): F[Unit]
 
+  /**
+   * Delete all refresh tokens for a user and create a new one, returns the cookie to set. The old tokens are deleted
+   * instead of revoked: another device that still uses one would otherwise trigger reuse detection, which revokes the new
+   * token too.
+   */
+  def replaceAllForUser(userId: UserId): F[ResponseCookie]
+
   /** Create a cookie that clears the refresh token. */
   def clearCookie: ResponseCookie
 }
@@ -152,6 +159,13 @@ object RefreshTokenService {
 
       override def revokeAllForUser(userId: UserId): F[Unit] =
         transact(repo.revokeAllForUser(userId))
+
+      override def replaceAllForUser(userId: UserId): F[ResponseCookie] =
+        for {
+          token     <- generateToken
+          expiresAt <- Sync[F].delay(Instant.now().plusMillis(ttlMillis))
+          _         <- transact(repo.deleteAllForUser(userId) >> repo.store(userId, hashToken(token), expiresAt))
+        } yield createCookie(token)
 
       override def clearCookie: ResponseCookie =
         ResponseCookie(

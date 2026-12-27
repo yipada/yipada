@@ -1,4 +1,4 @@
-import { get, post, put, del, setAccessToken } from './client';
+import { get, post, put, del, setAccessToken, clearAccessToken } from './client';
 import type {
   LoginRequest,
   SessionTokenResponse,
@@ -73,7 +73,9 @@ export async function updateProfile(request: UpdateProfileRequest): Promise<User
 
 // Set a password on an OAuth-only account, or change an existing password
 export async function changePassword(request: ChangePasswordRequest): Promise<void> {
-  return put<void>('/auth/me/password', request);
+  await put<void>('/auth/me/password', request);
+  // The server ended all sessions and set a new refresh cookie, so get a new access token on the next request
+  clearAccessToken();
 }
 
 // Get current user's preferences

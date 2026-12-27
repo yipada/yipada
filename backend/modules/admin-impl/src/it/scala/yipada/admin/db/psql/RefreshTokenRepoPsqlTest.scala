@@ -144,6 +144,32 @@ class RefreshTokenRepoPsqlTest extends RepoTest {
     }
   }
 
+  it should "delete all tokens for a user" in {
+    val expiresAt = Instant.now().plus(7, ChronoUnit.DAYS)
+
+    def createUser(email: String) =
+      userRepo.createPasswordUser(Email.fromStringUnsafe(email), "hash", "Test", "User").orError
+
+    val test = for {
+      userId    <- createUser("test@example.com")
+      otherUser <- createUser("other@example.com")
+      _         <- refreshTokenRepo.store(userId, "token-1", expiresAt)
+      revoked   <- refreshTokenRepo.store(userId, "token-2", expiresAt)
+      _         <- refreshTokenRepo.revoke(revoked)
+      _         <- refreshTokenRepo.store(otherUser, "other-token", expiresAt)
+      _         <- refreshTokenRepo.deleteAllForUser(userId)
+      active    <- refreshTokenRepo.findByHash("token-1")
+      revoked   <- refreshTokenRepo.findByHash("token-2")
+      other     <- refreshTokenRepo.findValid("other-token")
+    } yield (active, revoked, other)
+
+    test.transact(transactor).asserting { (active, revoked, other) =>
+      active shouldBe None
+      revoked shouldBe None
+      other shouldBe defined
+    }
+  }
+
   it should "delete expired tokens" in {
     val expiredAt = Instant.now().minus(1, ChronoUnit.HOURS)
     val validAt   = Instant.now().plus(7, ChronoUnit.DAYS)

@@ -57,8 +57,9 @@ class UserDeletionServiceTest
     override def createToken(userId: UserId): IO[ResponseCookie] = IO.raiseError(new NotImplementedError)
     override def validateAndRotate(token: String): IO[Either[RefreshTokenError, (UserId, ResponseCookie)]] =
       IO.raiseError(new NotImplementedError)
-    override def revokeAllForUser(userId: UserId): IO[Unit] = IO.delay(recordedRevokes += userId).void
-    override def clearCookie: ResponseCookie                =
+    override def revokeAllForUser(userId: UserId): IO[Unit]            = IO.delay(recordedRevokes += userId).void
+    override def replaceAllForUser(userId: UserId): IO[ResponseCookie] = createToken(userId)
+    override def clearCookie: ResponseCookie                           =
       ResponseCookie("refresh", "", maxAge = Some(0), path = Some("/"))
   }
 

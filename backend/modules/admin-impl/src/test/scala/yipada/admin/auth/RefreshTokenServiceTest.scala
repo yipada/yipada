@@ -190,6 +190,23 @@ class RefreshTokenServiceTest
     }
   }
 
+  // ==================== replaceAllForUser tests ====================
+
+  "replaceAllForUser" should "delete the old tokens and return a cookie with a new one" in {
+    val repo    = mock[RefreshTokenRepo[ConnectionIO]]
+    val service = createService(repo)
+
+    inSequence {
+      (repo.deleteAllForUser).expects(userId1).returning(connPure(())).once()
+      (repo.store).expects(userId1, *, *).returning(connPure(tokenId1)).once()
+    }
+
+    service.replaceAllForUser(userId1).asserting { cookie =>
+      cookie.name shouldBe testConfig.cookieName
+      cookie.content should not be empty
+    }
+  }
+
   // ==================== revokeAllForUser tests ====================
 
   "revokeAllForUser" should "complete successfully" in {

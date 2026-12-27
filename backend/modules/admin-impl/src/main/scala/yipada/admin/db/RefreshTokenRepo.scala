@@ -17,5 +17,6 @@ trait RefreshTokenRepo[F[_]] {
   def findValid(tokenHash: String): F[Option[(RefreshTokenId, UserId)]] // (tokenId, userId)
   def revoke(tokenId: RefreshTokenId): F[Boolean]
   def revokeAllForUser(userId: UserId): F[Unit]
+  def deleteAllForUser(userId: UserId): F[Unit]
   def deleteExpired(): F[Int]
 }

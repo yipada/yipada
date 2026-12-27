@@ -120,8 +120,10 @@ class AuthServerEndpointsTest
       else if token == "expired-refresh-token" then IO.pure(Left(RefreshTokenError.ExpiredToken))
       else if token == "reused-refresh-token" then IO.pure(Left(RefreshTokenError.ReuseDetected))
       else IO.pure(Left(RefreshTokenError.InvalidToken))
-    override def revokeAllForUser(userId: UserId): IO[Unit] = IO.unit
-    override def clearCookie: ResponseCookie                = testClearCookie
+    override def revokeAllForUser(userId: UserId): IO[Unit]            = IO.unit
+    override def replaceAllForUser(userId: UserId): IO[ResponseCookie] =
+      IO.pure(testRefreshCookie.copy(content = "replacement-refresh-token"))
+    override def clearCookie: ResponseCookie = testClearCookie
   }
 
   // Mock PermissionService
@@ -639,7 +641,13 @@ class AuthServerEndpointsTest
       .returning(connPure(true))
       .once()
 
-    val endpoints = createEndpoints(userRepo)
+    val sessionInvalidationRepo = mock[SessionInvalidationRepo[ConnectionIO]]
+    (sessionInvalidationRepo.invalidateAllForUser)
+      .expects(testUser.id, *)
+      .returning(connPure(()))
+      .once()
+
+    val endpoints = createEndpoints(userRepo, sessionInvalidationRepo = sessionInvalidationRepo)
     val backend   = TapirStubInterpreter(SttpBackendStub(implicitly[MonadError[IO]]))
       .whenServerEndpointRunLogic(endpoints.changePassword)
       .backend()
@@ -650,6 +658,7 @@ class AuthServerEndpointsTest
       .send(backend)
       .asserting { response =>
         response.code.code shouldBe 204
+        response.header("Set-Cookie").getOrElse("") should include("refresh_token=replacement-refresh-token")
       }
   }
 

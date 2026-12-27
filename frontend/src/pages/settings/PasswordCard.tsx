@@ -42,7 +42,7 @@ export function PasswordCard() {
       toast({
         title: isChangeMode ? 'Password changed' : 'Password set',
         description: isChangeMode
-          ? 'Your password has been updated.'
+          ? 'Your password has been updated. Your other devices have been signed out.'
           : 'You can now sign in with your email and password.',
         variant: 'success',
       });
