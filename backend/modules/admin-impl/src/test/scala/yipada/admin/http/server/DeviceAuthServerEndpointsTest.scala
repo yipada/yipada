@@ -67,7 +67,8 @@ class DeviceAuthServerEndpointsTest
       IO.pure(Right((testUser.id, ResponseCookie(name = "refresh_token", content = testRefreshToken))))
     override def revokeAllForUser(userId: UserId): IO[Unit] =
       IO.unit
-    override def clearCookie: ResponseCookie =
+    override def replaceAllForUser(userId: UserId): IO[ResponseCookie] = createToken(userId)
+    override def clearCookie: ResponseCookie                           =
       ResponseCookie(name = "refresh_token", content = "")
   }
 

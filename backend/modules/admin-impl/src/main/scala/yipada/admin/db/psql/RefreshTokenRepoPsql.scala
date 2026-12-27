@@ -57,6 +57,9 @@ class RefreshTokenRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
         """.stripMargin.update.run.void
     }
 
+  override def deleteAllForUser(userId: UserId): ConnectionIO[Unit] =
+    sql"DELETE FROM refresh_tokens WHERE user_id = $userId".update.run.void
+
   override def deleteExpired(): ConnectionIO[Int] =
     clock.realTimeInstant.flatMap { now =>
       sql"""

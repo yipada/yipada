@@ -265,17 +265,19 @@ object AuthEndpoints {
       .description("Revoke all refresh tokens for the current user, logging them out from all devices.")
 
   /** Set or change the current user's password. */
-  val changePassword: Endpoint[String, ChangePasswordRequest, ErrorResponse, Unit, Any] =
+  val changePassword: Endpoint[String, ChangePasswordRequest, ErrorResponse, CookieValueWithMeta, Any] =
     authBase.put
       .in("me" / "password")
       .securityIn(auth.bearer[String]())
       .in(jsonBody[ChangePasswordRequest])
       .out(statusCode(sttp.model.StatusCode.NoContent))
+      .out(setCookie("refresh_token"))
       .errorOut(errorOutput)
       .summary("Set or change password")
       .description(
         "Set a password for an OAuth-only account, or change an existing password. " +
-          "Changing an existing password requires the current password."
+          "Changing an existing password requires the current password. " +
+          "Ends all of the user's sessions and returns a new refresh cookie for this one."
       )
 
   val all = List(

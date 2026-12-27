@@ -520,7 +520,8 @@ paths:
       - Authentication
       summary: Set or change password
       description: Set a password for an OAuth-only account, or change an existing
-        password. Changing an existing password requires the current password.
+        password. Changing an existing password requires the current password. Ends
+        all of the user's sessions and returns a new refresh cookie for this one.
       operationId: putApiV1AuthMePassword
       requestBody:
         content:
@@ -531,6 +532,13 @@ paths:
       responses:
         '204':
           description: ''
+          headers:
+            Set-Cookie:
+              required: false
+              schema:
+                type: array
+                items:
+                  type: string
         '400':
           description: ''
           content:
