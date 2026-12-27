@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Yipada: open-source feature flags</title>
-<meta name="description" content="Open-source, community-driven feature flags. Self-hosted, built on OpenFeature, with no limits and no paid tier.">
+<meta name="description" content="Open-source, community-driven feature flags. Self-hosted, built on OpenFeature, with single sign-on, roles and an audit log included. There is no paid version.">
 <link rel="canonical" href="https://yipada.dev/">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <meta property="og:title" content="Yipada">
@@ -120,7 +120,7 @@ footer span{margin-right:auto;min-height:44px;display:inline-flex;align-items:ce
 <div class="say">
 <h1>Open-source, community-driven feature flags</h1>
 <p>Turn features on and off without a deploy, and roll them out to some of your users first. Yipada runs on your own servers and works with OpenFeature.</p>
-<p>No limits, no paid tier.</p>
+<p>Single sign-on, roles and an audit log are included, with unlimited projects and environments. There is no paid version.</p>
 <div class="cta">
 <a class="btn main" href="https://docs.yipada.dev/docs/self-hosting">Run it yourself</a>
 <a class="btn" href="https://github.com/yipada/yipada"><svg width="18" height="18" aria-hidden="true"><use href="#gh"/></svg>View on GitHub</a>
@@ -141,15 +141,15 @@ new-checkout<span class="state" id="state">enabled</span>
 
 <section class="band deep">
 <div class="in two">
-<div><h2>Everything is included</h2><p class="soft">There is one version of Yipada, and this is what it does.</p></div>
+<div><h2>Nothing is behind a paid plan</h2><p class="soft">There is one version of Yipada, and this is what it does.</p></div>
 <dl>
+<div><dt>Single sign-on</dt><dd>Sign in through any OpenID Connect provider, such as Entra ID, Okta, Google Workspace or Keycloak. Or use email and password.</dd></div>
+<div><dt>Roles</dt><dd>Decide per group who can change what, down to a single environment. For example, everyone can change flags in staging, but only some in production.</dd></div>
+<div><dt>Audit log</dt><dd>Who changed a flag, what they changed, and when.</dd></div>
+<div><dt>Webhooks and Slack</dt><dd>Signed webhooks with retries and a delivery log, and messages in Slack when a flag changes.</dd></div>
 <div><dt>Targeting</dt><dd>Rules on any attribute, reusable segments, percentage rollouts and A/B variants. Every change to a flag is a version you can roll back to.</dd></div>
 <div><dt>Live updates</dt><dd>Changes are pushed to your applications over Server-Sent Events.</dd></div>
 <div><dt>OpenFeature</dt><dd>Your code uses the standard OpenFeature API, and flags are served over its OFREP protocol. You can switch provider without rewriting your flag checks.</dd></div>
-<div><dt>Single sign-on</dt><dd>Any OpenID Connect provider, or email and password.</dd></div>
-<div><dt>Roles</dt><dd>Permissions for organizations, projects and single environments.</dd></div>
-<div><dt>Audit log</dt><dd>Who changed what, and when.</dd></div>
-<div><dt>Webhooks and Slack</dt><dd>Get told when a flag changes.</dd></div>
 <div><dt>Metrics</dt><dd>Prometheus metrics from both servers.</dd></div>
 </dl>
 </div>

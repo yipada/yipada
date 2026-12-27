@@ -9,7 +9,7 @@
 
 Self-hosted feature flag management, built on [OpenFeature](https://openfeature.dev). Yipada gives you a dashboard and API for managing flags, targeting rules and rollouts, and it serves them to your applications through the standard [OFREP](https://github.com/open-feature/protocol) protocol, with real-time updates over Server-Sent Events.
 
-No limits, no paid tier. Single sign-on, roles, audit log, unlimited projects and environments are all included.
+Single sign-on, roles and an audit log are included, with unlimited projects and environments. There is no paid version.
 
 ## Status
 
@@ -17,13 +17,18 @@ The [JavaScript, Python, Java and Go SDKs](https://docs.yipada.dev/docs/sdks) an
 
 ## Features
 
+### For your team
+
+- **Single sign-on**: sign in through any OpenID Connect provider, such as Entra ID, Okta, Google Workspace or Keycloak, or use email and password (chosen per instance).
+- **Roles**: groups with permissions (RBAC) for organizations, projects and single environments. For example, everyone can change flags in staging, but only some in production.
+- **Audit log**: who changed a flag, what they changed, and when.
+- **Webhooks and Slack**: signed webhooks with retries and a delivery log, and messages in Slack when a flag changes.
+
+### For your code
+
 - **OpenFeature native**: OFREP-compliant evaluation API, so any OpenFeature SDK with OFREP support works.
 - **Real-time updates**: flag changes are pushed to connected clients over SSE.
 - **Rich targeting**: segments, percentage rollouts, A/B variants, regex matching, flag versioning with rollback.
-- **Organizations, groups and RBAC**: permissions at organization, project and environment level.
-- **Authentication**: email and password, or single sign-on through any OpenID Connect provider (chosen per instance).
-- **Audit log**: every change with user attribution.
-- **Webhooks and Slack**: notifications for flag changes.
 - **Observability**: Prometheus metrics and optional Sentry error reporting.
 
 ## Quick start (Docker)
