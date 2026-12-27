@@ -66,6 +66,7 @@ Migrations live in `backend/modules/admin-impl/src/main/resources/db/migration`.
 ## Style
 
 - Scala is formatted with scalafmt (`sbt scalafmt`) and imports are organized with scalafix (`sbt scalafixAll`, then `sbt scalafmt`). CI rejects both unformatted code and unorganized imports.
+- Commits that only change formatting are listed in `.git-blame-ignore-revs`. To have `git blame` skip them, run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once.
 - Keys are kebab-case, enforced by the Iron refinements in `core`.
 - Keep commits focused and write messages that explain why.
 

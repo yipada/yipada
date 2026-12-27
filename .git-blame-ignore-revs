@@ -1,0 +1,5 @@
+# Commits that only change formatting. GitHub's blame view skips them.
+# On your own computer, run this once: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Format Scala with trailing commas (#31)
+a61c026c384d922bdfc9fe9144c55080d4f93954
