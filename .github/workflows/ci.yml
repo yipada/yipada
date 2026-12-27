@@ -63,6 +63,7 @@ jobs:
               - 'docker-compose.yml'
               - '.dockerignore'
               - '.env.example'
+              - 'examples/**'
               - 'backend/**'
               - 'frontend/**'
               - 'api-spec/**'

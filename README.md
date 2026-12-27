@@ -19,7 +19,7 @@ The [JavaScript, Python, Java and Go SDKs](https://docs.yipada.dev/docs/sdks) an
 
 ### For your team
 
-- **Single sign-on**: sign in through any OpenID Connect provider, such as Entra ID, Okta, Google Workspace or Keycloak, or use email and password (chosen per instance).
+- **Single sign-on**: sign in through any OpenID Connect provider, such as Entra ID, Okta, Google Workspace or Keycloak, or use email and password (chosen per instance). [Try it with Keycloak](examples/oidc-keycloak).
 - **Roles**: groups with permissions (RBAC) for organizations, projects and single environments. For example, everyone can change flags in staging, but only some in production.
 - **Audit log**: who changed a flag, what they changed, and when.
 - **Webhooks and Slack**: signed webhooks with retries and a delivery log, and messages in Slack when a flag changes.
@@ -71,6 +71,7 @@ The SDKs for [JavaScript](sdks/javascript), [Python](sdks/python), [Java](sdks/j
 | `sdks/` | OpenFeature SDKs for applications that use Yipada |
 | `api-spec/` | Generated OpenAPI specs for both APIs |
 | `docker/` | Dockerfiles, nginx config, and Compose files for building from source |
+| `examples/` | Complete setups to try out, such as single sign-on with Keycloak |
 | `local_dev/` | Docker services for development (PostgreSQL) |
 
 ## Development

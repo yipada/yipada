@@ -58,30 +58,7 @@ The admin API rate limit is keyed by client IP. The server reads the last entry 
 
 ## Single sign-on
 
-The login method is chosen per instance with `AUTH_MODE`. With `simple`, users are created in the dashboard and sign in with a password. With `oidc`, everyone signs in through your identity provider (Keycloak, Authentik, Entra ID, Okta, Google Workspace, or any other OpenID Connect provider) and password sign-in is turned off.
-
-Register Yipada as a confidential client at your identity provider with the redirect URI set to `OIDC_REDIRECT_URL`. Endpoints are found through the provider's `.well-known/openid-configuration`.
-
-These settings are required when `AUTH_MODE=oidc`:
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `OIDC_ISSUER_URL` | required | Issuer URL of your provider, for example `https://idp.example.com/realms/main` |
-| `OIDC_CLIENT_ID` | required | Client id registered at the provider |
-| `OIDC_CLIENT_SECRET` | required | Client secret registered at the provider |
-| `OIDC_REDIRECT_URL` | required | Public URL of the admin server's callback: `https://<api-host>/api/v1/auth/oidc/callback`. With Docker Compose, this is set from `YIPADA_URL` |
-| `OIDC_SCOPES` | `openid email profile` | Scopes to request |
-| `OIDC_ADMIN_EMAILS` | unset | Comma separated emails that become system admins when they sign in. This is how you get the first administrator in. The provider must report the email as verified |
-| `OIDC_DEFAULT_ORG` | unset | Name of an existing organization that new users join on their first sign-in |
-| `OIDC_DEFAULT_GROUP` | unset | Name of a group in that organization new users are added to. The group's permissions decide what they can do |
-
-New users are created automatically the first time they sign in. Pending invitations are accepted at that point, but only when the invitation email matches the email your identity provider reports and the provider marks it as verified. Invite people under the email address they use at your identity provider.
-
-Invitation emails are sent through the [Email](#email) settings. Without `SMTP_HOST`, the dashboard shows the invitation link so you can send it yourself.
-
-### Removing access
-
-Yipada does not ask your identity provider whether a user is still active once they have signed in. Disabling someone at the identity provider stops new sign-ins, but an existing session keeps working until its refresh token expires (`REFRESH_TOKEN_TTL`, 7 days by default). To cut access sooner, also remove the user from your organizations in Yipada, and consider a shorter `REFRESH_TOKEN_TTL`.
+`AUTH_MODE` chooses how everyone signs in to this instance: `simple` for email and password, or `oidc` for single sign-on through your identity provider. The other settings and how to use them are described in [Single sign-on](/docs/self-hosting/single-sign-on).
 
 ## Slack
 
