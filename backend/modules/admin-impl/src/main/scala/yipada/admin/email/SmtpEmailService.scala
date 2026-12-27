@@ -12,7 +12,8 @@ import java.util.Properties
 /**
  * SMTP settings. All values come from environment variables, see `SharedConfig.smtpConfig`.
  *
- * @param startTls upgrade the connection with STARTTLS (typical for port 587)
+ * @param startTls upgrade the connection with STARTTLS, and send nothing if the server does not support it (typical for
+ *                 port 587)
  * @param ssl      use implicit TLS from the start (typical for port 465)
  */
 case class SmtpConfig(
@@ -38,6 +39,7 @@ class SmtpEmailService[F[_]: Async: Logger](config: SmtpConfig) extends EmailSer
     props.put("mail.smtp.host", config.host)
     props.put("mail.smtp.port", config.port.toString)
     props.put("mail.smtp.starttls.enable", config.startTls.toString)
+    props.put("mail.smtp.starttls.required", config.startTls.toString)
     props.put("mail.smtp.ssl.enable", config.ssl.toString)
     props.put("mail.smtp.connectiontimeout", "10000")
     props.put("mail.smtp.timeout", "10000")
