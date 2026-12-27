@@ -724,13 +724,12 @@ class InvitationServerEndpointsTest
       }
   }
 
-  it should "add existing user to groups when email already exists" in {
+  it should "require sign-in when the email already has an account" in {
     val invitationRepo = mock[InvitationRepo[ConnectionIO]]
     val userRepo       = mock[UserRepo[ConnectionIO]]
     val groupRepo      = mock[GroupRepo[ConnectionIO]]
-    val existingUserId = userId(5)
     val existingUser   = User(
-      id = existingUserId,
+      id = userId(5),
       data = UserData(
         externalId = None,
         authMethod = AuthMethod.Password,
@@ -748,15 +747,8 @@ class InvitationServerEndpointsTest
       .returning(connPure(Some(existingUser)))
       .once()
 
-    (groupRepo.addMember)
-      .expects(testOrgId, groupId(1), existingUserId)
-      .returning(connPure(()))
-      .once()
-
-    (invitationRepo.markAccepted)
-      .expects(testInvitationId, existingUserId)
-      .returning(connPure(true))
-      .once()
+    (groupRepo.addMember).expects(*, *, *).never()
+    (invitationRepo.markAccepted).expects(*, *).never()
 
     val endpoints = createEndpoints(invitationRepo, userRepo = userRepo, groupRepo = groupRepo)
     val backend   = TapirStubInterpreter(SttpBackendStub(implicitly[MonadError[IO]]))
@@ -769,10 +761,8 @@ class InvitationServerEndpointsTest
       .body("""{"firstName":"John","lastName":"Doe","password":"ValidPassword123!"}""")
       .send(backend)
       .asserting { response =>
-        response.code.code shouldBe 200
-        val result = decode[AcceptInvitationResponse](response.body.getOrElse(""))
-        result.isRight shouldBe true
-        result.toOption.get.userId shouldBe existingUserId
+        response.code.code shouldBe 400
+        response.body.left.getOrElse("") should include("Sign in to join")
       }
   }
 

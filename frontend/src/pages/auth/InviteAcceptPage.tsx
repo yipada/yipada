@@ -483,16 +483,24 @@ export function InviteAcceptPage() {
               <Button type="submit" className="w-full bg-primary hover:bg-primary-dark" disabled={isSubmitting}>
                 {isSubmitting ? 'Signing in...' : 'Sign In & Join'}
               </Button>
-              <p className="text-center text-sm text-muted-foreground">
-                Don't have an account?{' '}
-                <button
-                  type="button"
-                  onClick={() => { setAuthMode('create'); }}
-                  className="text-primary hover:underline font-medium"
-                >
-                  Create one
-                </button>
-              </p>
+              {invitation.accountExists ? (
+                <p className="text-center text-sm text-muted-foreground">
+                  <Link to="/forgot-password" className="text-primary hover:underline font-medium">
+                    Forgot password?
+                  </Link>
+                </p>
+              ) : (
+                <p className="text-center text-sm text-muted-foreground">
+                  Don't have an account?{' '}
+                  <button
+                    type="button"
+                    onClick={() => { setAuthMode('create'); }}
+                    className="text-primary hover:underline font-medium"
+                  >
+                    Create one
+                  </button>
+                </p>
+              )}
             </form>
           )}
         </CardContent>
