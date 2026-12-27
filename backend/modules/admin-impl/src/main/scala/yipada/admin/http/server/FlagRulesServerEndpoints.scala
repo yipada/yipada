@@ -182,49 +182,53 @@ class FlagRulesServerEndpoints[F[_]: Async: UUIDGen](
                     occurredAt <- cats.effect.Clock[F].realTimeInstant
                     result     <- transact {
                       for {
-                        before   <- repo.getById(orgId, projectId, envId, flagId)
-                        id       <- repo.upsert(orgId, projectId, envId, flagId, correctedRules)
-                        names    <- resolveRuleContextNames(orgId, projectId, envId)
-                        segments <- segmentRepo.listByProjectId(orgId, projectId)
-                        (orgName, projectName, envName) = names
-                        segmentsMap                     = segments.map(s => s.id.value.toString -> s.data.name).toMap
-                        action    = if before.isDefined then AuditAction.Update else AuditAction.Create
-                        eventType =
-                          if before.isDefined then EventTypes.FlagRulesUpdated else EventTypes.FlagRulesCreated
-                        _ <- auditRepo.insert(
-                          organizationId = Some(orgId),
-                          projectId = Some(projectId),
-                          userId = user.id,
-                          action = action,
-                          entityType = EntityType.FlagRules,
-                          entityId = id,
-                          beforeValue = before.map(_.asJson.noSpaces),
-                          afterValue = Some(correctedRules.asJson.noSpaces),
-                        )
-                        _ <- versionRepo.insert(flagId, envId, correctedRules, user.id)
-                        _ <- enqueueFlagEvent(
-                          orgId = orgId,
-                          projectId = projectId,
-                          flagId = flagId,
-                          envId = envId,
-                          user = user,
-                          eventType = eventType,
-                          eventId = eventId,
-                          occurredAt = occurredAt,
-                          orgName = orgName,
-                          projectName = projectName,
-                          envName = envName,
-                          payload = Json.obj(
-                            "flag" -> OutboxEventHelper
-                              .flagJson(flagId, Some(flag.data.key.toString), Some(flag.data.name)),
-                            "before"   -> before.asJson,
-                            "after"    -> correctedRules.asJson,
-                            "segments" -> segmentsMap.asJson,
-                          ),
-                        )
-                      } yield ()
+                        before <- repo.getById(orgId, projectId, envId, flagId)
+                        saved  <- repo.upsert(orgId, projectId, envId, flagId, correctedRules)
+                        result <- saved.traverse { id =>
+                          for {
+                            names    <- resolveRuleContextNames(orgId, projectId, envId)
+                            segments <- segmentRepo.listByProjectId(orgId, projectId)
+                            (orgName, projectName, envName) = names
+                            segmentsMap = segments.map(s => s.id.value.toString -> s.data.name).toMap
+                            action      = if before.isDefined then AuditAction.Update else AuditAction.Create
+                            eventType   =
+                              if before.isDefined then EventTypes.FlagRulesUpdated else EventTypes.FlagRulesCreated
+                            _ <- auditRepo.insert(
+                              organizationId = Some(orgId),
+                              projectId = Some(projectId),
+                              userId = user.id,
+                              action = action,
+                              entityType = EntityType.FlagRules,
+                              entityId = id,
+                              beforeValue = before.map(_.asJson.noSpaces),
+                              afterValue = Some(correctedRules.asJson.noSpaces),
+                            )
+                            _ <- versionRepo.insert(flagId, envId, correctedRules, user.id)
+                            _ <- enqueueFlagEvent(
+                              orgId = orgId,
+                              projectId = projectId,
+                              flagId = flagId,
+                              envId = envId,
+                              user = user,
+                              eventType = eventType,
+                              eventId = eventId,
+                              occurredAt = occurredAt,
+                              orgName = orgName,
+                              projectName = projectName,
+                              envName = envName,
+                              payload = Json.obj(
+                                "flag" -> OutboxEventHelper
+                                  .flagJson(flagId, Some(flag.data.key.toString), Some(flag.data.name)),
+                                "before"   -> before.asJson,
+                                "after"    -> correctedRules.asJson,
+                                "segments" -> segmentsMap.asJson,
+                              ),
+                            )
+                          } yield ()
+                        }
+                      } yield result
                     }
-                  } yield Right(result)
+                  } yield result.leftMap(ErrorResponse(_))
               }
           }
         }

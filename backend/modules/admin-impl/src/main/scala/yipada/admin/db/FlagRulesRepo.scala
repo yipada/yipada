@@ -4,8 +4,17 @@ import yipada.core.model.{EnvId, FeatureFlagId, FlagEnabledStatus, FlagRules, Or
 
 trait FlagRulesRepo[F[_]] {
 
-  /** Upsert returns the internal flag_value_id (not an entity ID) */
-  def upsert(orgId: OrgId, projectId: ProjectId, envId: EnvId, flagId: FeatureFlagId, data: FlagRules): F[Int]
+  /**
+   * Returns the internal flag_value_id (not an entity ID), or an error without changing anything if a rule uses a
+   * segment that is not in the project.
+   */
+  def upsert(
+      orgId: OrgId,
+      projectId: ProjectId,
+      envId: EnvId,
+      flagId: FeatureFlagId,
+      data: FlagRules,
+  ): F[Either[String, Int]]
   def getById(orgId: OrgId, projectId: ProjectId, envId: EnvId, flagId: FeatureFlagId): F[Option[FlagRules]]
 
   /** Get enabled status for all flag/environment pairs in a project */

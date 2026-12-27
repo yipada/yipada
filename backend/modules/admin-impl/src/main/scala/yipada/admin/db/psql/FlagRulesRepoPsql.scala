@@ -66,13 +66,42 @@ class FlagRulesRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
         }
       }.void
 
+  private def allSegmentsInProject(orgId: OrgId, projectId: ProjectId, rules: FlagRules): ConnectionIO[Boolean] = {
+    val segmentIds = rules.matchRules.toList.map(_.condition).collect { case RuleCondition.MatchSegment(id) => id }
+    segmentIds.distinct.toNel match {
+      case None      => true.pure[ConnectionIO]
+      case Some(ids) =>
+        (fr"""SELECT COUNT(*)
+             |FROM segments s
+             |JOIN projects p ON s.project_id = p.id
+             |WHERE s.project_id = $projectId
+             |  AND p.organization_id = $orgId
+             |  AND""".stripMargin ++ Fragments.in(fr"s.id", ids))
+          .query[Int]
+          .unique
+          .map(_ == ids.size)
+    }
+  }
+
   override def upsert(
       orgId: OrgId,
       projectId: ProjectId,
       envId: EnvId,
       flagId: FeatureFlagId,
       data: FlagRules,
-  ): org.typelevel.doobie.ConnectionIO[Int] = {
+  ): ConnectionIO[Either[String, Int]] =
+    allSegmentsInProject(orgId, projectId, data).flatMap {
+      case true  => upsertValidated(orgId, projectId, envId, flagId, data).map(Right(_))
+      case false => Left("Segment not found").pure[ConnectionIO]
+    }
+
+  private def upsertValidated(
+      orgId: OrgId,
+      projectId: ProjectId,
+      envId: EnvId,
+      flagId: FeatureFlagId,
+      data: FlagRules,
+  ): ConnectionIO[Int] = {
     val variantsAttribute = data.variants.map(_.attribute).getOrElse("user_id")
     val enabled           = data.enabled
 
