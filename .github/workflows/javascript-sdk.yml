@@ -24,9 +24,17 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
           cache: 'npm'
-          cache-dependency-path: sdks/javascript/package-lock.json
+          cache-dependency-path: |
+            sdks/javascript/package-lock.json
+            sdks/javascript/examples/react-client/package-lock.json
       - run: npm ci
       # The providers are type checked against the built core package
       - run: npm run build
       - run: npm run typecheck
       - run: npm test
+      # Uses the packages that were just built
+      - name: Build the React example
+        working-directory: sdks/javascript/examples/react-client
+        run: |
+          npm ci
+          npm run build
