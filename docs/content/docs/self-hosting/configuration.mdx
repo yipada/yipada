@@ -80,5 +80,5 @@ Without them, **Add to Slack** tells users that Slack is not set up on the serve
 | `SMTP_PORT` | `587` | SMTP port |
 | `SMTP_USERNAME` / `SMTP_PASSWORD` | unset | Credentials, if your server requires them |
 | `SMTP_FROM` | required with `SMTP_HOST` | Sender address |
-| `SMTP_STARTTLS` | `true` | Upgrade the connection with STARTTLS |
+| `SMTP_STARTTLS` | `true` | Require an encrypted connection through STARTTLS. Emails aren't sent if the server doesn't support it. Only set this to `false` for a mail server without encryption on a network you trust |
 | `SMTP_SSL` | `false` | Use implicit TLS (typically port 465) |
