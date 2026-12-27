@@ -38,7 +38,7 @@ class FlagVersionServerEndpoints[F[_]: Async: UUIDGen](
       .serverSecurityLogic(securityLogic)
       .serverLogic { user => (orgId, projectId, flagId, envId, limit, offset) =>
         permissionChecks.requireProjectPermission(user, orgId, projectId)(Action.Project.Read) {
-          transact(versionRepo.list(flagId, envId, limit.getOrElse(20), offset.getOrElse(0))).map {
+          transact(versionRepo.list(orgId, projectId, envId, flagId, limit.getOrElse(20), offset.getOrElse(0))).map {
             case (items, total) => Right(PaginatedVersionsResponse(items, total))
           }
         }
@@ -49,7 +49,7 @@ class FlagVersionServerEndpoints[F[_]: Async: UUIDGen](
       .serverSecurityLogic(securityLogic)
       .serverLogic { user => (orgId, projectId, flagId, envId, version) =>
         permissionChecks.requireEnvPermission(user, orgId, projectId, envId)(Action.Env.FlagRuleManage) {
-          transact(versionRepo.get(flagId, envId, version)).flatMap {
+          transact(versionRepo.get(orgId, projectId, envId, flagId, version)).flatMap {
             case None                => Async[F].pure(Left(ErrorResponse(s"Version $version not found")))
             case Some(targetVersion) =>
               val flagRules = targetVersion.snapshot

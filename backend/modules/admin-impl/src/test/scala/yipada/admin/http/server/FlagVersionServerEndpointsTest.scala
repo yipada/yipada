@@ -64,7 +64,7 @@ class FlagVersionServerEndpointsTest
   "listVersions" should "return paginated versions" in {
     val versionRepo = mock[FlagRulesVersionRepo[ConnectionIO]]
     (versionRepo.list)
-      .expects(testFlagId, testEnvId, 20, 0)
+      .expects(testOrgId, testProjectId, testEnvId, testFlagId, 20, 0)
       .returning(connPure((List(testVersion), 1)))
       .once()
 
@@ -90,7 +90,7 @@ class FlagVersionServerEndpointsTest
   it should "return empty list" in {
     val versionRepo = mock[FlagRulesVersionRepo[ConnectionIO]]
     (versionRepo.list)
-      .expects(testFlagId, testEnvId, 20, 0)
+      .expects(testOrgId, testProjectId, testEnvId, testFlagId, 20, 0)
       .returning(connPure((List.empty, 0)))
       .once()
 
@@ -115,7 +115,7 @@ class FlagVersionServerEndpointsTest
     val versionRepo = mock[FlagRulesVersionRepo[ConnectionIO]]
     // Default limit=20, offset=0
     (versionRepo.list)
-      .expects(testFlagId, testEnvId, 20, 0)
+      .expects(testOrgId, testProjectId, testEnvId, testFlagId, 20, 0)
       .returning(connPure((List.empty, 0)))
       .once()
 
@@ -144,7 +144,7 @@ class FlagVersionServerEndpointsTest
     val capturedEvent = CaptureOne[OutboxEventWrite]()
 
     (versionRepo.get)
-      .expects(testFlagId, testEnvId, 1)
+      .expects(testOrgId, testProjectId, testEnvId, testFlagId, 1)
       .returning(connPure(Some(testVersion)))
       .once()
     (rulesRepo.getById)
@@ -186,7 +186,7 @@ class FlagVersionServerEndpointsTest
     val versionRepo = mock[FlagRulesVersionRepo[ConnectionIO]]
 
     (versionRepo.get)
-      .expects(testFlagId, testEnvId, 99)
+      .expects(testOrgId, testProjectId, testEnvId, testFlagId, 99)
       .returning(connPure(None))
       .once()
 
@@ -210,7 +210,7 @@ class FlagVersionServerEndpointsTest
     val mockPerms   = MockPermissionChecks.allowing(Action.Project.Read)
     val versionRepo = mock[FlagRulesVersionRepo[ConnectionIO]]
     (versionRepo.list)
-      .expects(testFlagId, testEnvId, 20, 0)
+      .expects(testOrgId, testProjectId, testEnvId, testFlagId, 20, 0)
       .returning(connPure((List.empty, 0)))
       .once()
 
@@ -236,7 +236,7 @@ class FlagVersionServerEndpointsTest
     val outboxRepo  = mock[EventOutboxRepo[ConnectionIO]]
 
     (versionRepo.get)
-      .expects(testFlagId, testEnvId, 1)
+      .expects(testOrgId, testProjectId, testEnvId, testFlagId, 1)
       .returning(connPure(Some(testVersion)))
       .once()
     (rulesRepo.getById)
