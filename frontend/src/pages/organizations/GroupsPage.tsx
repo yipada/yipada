@@ -210,6 +210,7 @@ export function GroupsPage() {
                       variant="ghost"
                       size="icon"
                       className="text-muted-foreground hover:text-destructive"
+                      aria-label={`Delete ${group.name}`}
                       onClick={(e) => {
                         e.preventDefault();
                         setGroupToDelete(group);
