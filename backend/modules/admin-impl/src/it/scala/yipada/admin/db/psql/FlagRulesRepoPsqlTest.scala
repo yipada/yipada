@@ -1,6 +1,6 @@
 package yipada.admin.db.psql
 
-import yipada.core.model.FlagEnabledStatus
+import yipada.core.model.{FlagEnabledStatus, MatchRule, RuleCondition, SegmentData, SegmentId}
 import org.scalatest.flatspec.AsyncFlatSpec
 import org.typelevel.doobie.implicits.*
 
@@ -11,6 +11,7 @@ class FlagRulesRepoPsqlTest extends RepoTest {
   val projectRepo = ProjectRepoPsql()
   val envRepo     = EnvironmentRepoPsql()
   val flagRepo    = FeatureFlagRepoPsql()
+  val segmentRepo = SegmentRepoPsql()
   val repo        = FlagRulesRepoPsql()
 
   case class SetupResult(orgId: Int, projectId: Int, flagId: Int, envId: Int)
@@ -32,7 +33,7 @@ class FlagRulesRepoPsqlTest extends RepoTest {
         envId(ids.envId),
         featureFlagId(ids.flagId),
         flagRules1
-      )
+      ).orError
     } yield id
 
     test.transact(transactor).asserting { result =>
@@ -49,14 +50,14 @@ class FlagRulesRepoPsqlTest extends RepoTest {
         envId(ids.envId),
         featureFlagId(ids.flagId),
         flagRules1
-      )
+      ).orError
       _ <- repo.upsert(
         orgId(ids.orgId),
         projectId(ids.projectId),
         envId(ids.envId),
         featureFlagId(ids.flagId),
         flagRules2
-      )
+      ).orError
       res <- repo.getById(orgId(ids.orgId), projectId(ids.projectId), envId(ids.envId), featureFlagId(ids.flagId))
     } yield res
 
@@ -86,14 +87,14 @@ class FlagRulesRepoPsqlTest extends RepoTest {
         envId(ids.envId),
         featureFlagId(ids.flagId),
         flagRules1.copy(enabled = true)
-      )
+      ).orError
       _ <- repo.upsert(
         orgId(ids.orgId),
         projectId(ids.projectId),
         envId2,
         featureFlagId(ids.flagId),
         flagRules3.copy(enabled = false)
-      )
+      ).orError
       status <- repo.getEnabledStatusByProject(orgId(ids.orgId), projectId(ids.projectId))
     } yield (ids, envId2, status)
 
@@ -110,6 +111,49 @@ class FlagRulesRepoPsqlTest extends RepoTest {
       env2Status.enabled shouldBe false
       env2Status.hasTargetingRules shouldBe false
       env2Status.hasRollout shouldBe false
+    }
+  }
+
+  private def rulesWithSegment(id: SegmentId) =
+    flagRules1.copy(matchRules = Seq(MatchRule(RuleCondition.MatchSegment(id), "on")))
+
+  it should "save rules that use a segment in the same project" in {
+    val test = for {
+      ids   <- setupProject
+      segId <- segmentRepo.insert(orgId(ids.orgId), projectId(ids.projectId), SegmentData("own", None, Nil)).orError
+      rules = rulesWithSegment(segId)
+      _     <- repo
+        .upsert(orgId(ids.orgId), projectId(ids.projectId), envId(ids.envId), featureFlagId(ids.flagId), rules)
+        .orError
+      saved <- repo.getById(orgId(ids.orgId), projectId(ids.projectId), envId(ids.envId), featureFlagId(ids.flagId))
+    } yield (rules, saved)
+
+    test.transact(transactor).asserting { case (rules, saved) => saved should contain(rules) }
+  }
+
+  it should "reject a segment from another project and keep the current rules" in {
+    val test = for {
+      ids    <- setupProject
+      other  <- projectRepo.insert(orgId(ids.orgId), project2).orRepoError
+      segId  <- segmentRepo.insert(orgId(ids.orgId), other, SegmentData("other", None, Nil)).orError
+      _      <- repo
+        .upsert(orgId(ids.orgId), projectId(ids.projectId), envId(ids.envId), featureFlagId(ids.flagId), flagRules1)
+        .orError
+      result <- repo.upsert(
+        orgId(ids.orgId),
+        projectId(ids.projectId),
+        envId(ids.envId),
+        featureFlagId(ids.flagId),
+        rulesWithSegment(segId),
+      )
+      saved   <- repo.getById(orgId(ids.orgId), projectId(ids.projectId), envId(ids.envId), featureFlagId(ids.flagId))
+      deleted <- segmentRepo.delete(orgId(ids.orgId), other, segId)
+    } yield (result, saved, deleted)
+
+    test.transact(transactor).asserting { case (result, saved, deleted) =>
+      result shouldBe Left("Segment not found")
+      saved should contain(flagRules1)
+      deleted shouldBe 1
     }
   }
 }

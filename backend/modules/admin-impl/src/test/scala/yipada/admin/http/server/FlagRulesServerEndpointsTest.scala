@@ -165,7 +165,7 @@ class FlagRulesServerEndpointsTest
 
     (flagRulesRepo.upsert)
       .expects(testOrgId, testProjectId, testEnvId, testFlagId, testFlagRules)
-      .returning(connPure(1))
+      .returning(connPure(Right(1)))
       .once()
 
     (segmentRepo.listByProjectId)
@@ -225,7 +225,7 @@ class FlagRulesServerEndpointsTest
 
     (flagRulesRepo.upsert)
       .expects(testOrgId, testProjectId, testEnvId, testFlagId, updatedRules)
-      .returning(connPure(1))
+      .returning(connPure(Right(1)))
       .once()
 
     (segmentRepo.listByProjectId)
@@ -260,6 +260,43 @@ class FlagRulesServerEndpointsTest
       .asserting { response =>
         response.code.code shouldBe 204
         capturedEvent.value.eventType shouldBe EventTypes.FlagRulesUpdated
+      }
+  }
+
+  it should "return error and record nothing when a rule uses an unknown segment" in {
+    val flagRulesRepo = mock[FlagRulesRepo[ConnectionIO]]
+    val flagRepo      = mock[FeatureFlagRepo[ConnectionIO]]
+    val segmentRules  =
+      testFlagRules.copy(matchRules = Seq(MatchRule(RuleCondition.MatchSegment(segmentId(99)), "on")))
+
+    (flagRepo.getById)
+      .expects(testOrgId, testProjectId, testFlagId)
+      .returning(connPure(Some(testFlag)))
+      .once()
+
+    (flagRulesRepo.getById)
+      .expects(testOrgId, testProjectId, testEnvId, testFlagId)
+      .returning(connPure(None))
+      .once()
+
+    (flagRulesRepo.upsert)
+      .expects(testOrgId, testProjectId, testEnvId, testFlagId, segmentRules)
+      .returning(connPure(Left("Segment not found")))
+      .once()
+
+    // The audit log, version and outbox mocks fail the test if they are called
+    val endpoints = createEndpoints(flagRulesRepo, flagRepo)
+    val backend   = TapirStubInterpreter(SttpBackendStub(implicitly[MonadError[IO]]))
+      .whenServerEndpointRunLogic(endpoints.upsertFlagRules)
+      .backend()
+
+    authedJsonRequest
+      .put(uri"http://test/api/v1/orgs/1/projects/1/flags/1/environments/1/rules")
+      .body(segmentRules.asJson.noSpaces)
+      .send(backend)
+      .asserting { response =>
+        response.code.code shouldBe 400
+        response.body should include("Segment not found")
       }
   }
 
@@ -362,7 +399,7 @@ class FlagRulesServerEndpointsTest
 
     (flagRulesRepo.upsert)
       .expects(testOrgId, testProjectId, testEnvId, testFlagId, capture(capturedRules))
-      .returning(connPure(1))
+      .returning(connPure(Right(1)))
       .once()
 
     (segmentRepo.listByProjectId)
@@ -429,7 +466,7 @@ class FlagRulesServerEndpointsTest
 
     (flagRulesRepo.upsert)
       .expects(testOrgId, testProjectId, testEnvId, testFlagId, capture(capturedRules))
-      .returning(connPure(1))
+      .returning(connPure(Right(1)))
       .once()
 
     (segmentRepo.listByProjectId)
@@ -568,7 +605,7 @@ class FlagRulesServerEndpointsTest
 
     (flagRulesRepo.upsert)
       .expects(testOrgId, testProjectId, testEnvId, testFlagId, testFlagRules)
-      .returning(connPure(1))
+      .returning(connPure(Right(1)))
       .once()
 
     (segmentRepo.listByProjectId)

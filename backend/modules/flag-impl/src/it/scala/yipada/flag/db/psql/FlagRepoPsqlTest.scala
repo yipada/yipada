@@ -81,12 +81,12 @@ class FlagRepoPsqlTest extends RepoTest {
       _          <- apiKeysRepo.createInitialKey(oId, pId1, envId11, apiKey1).orError
       _          <- apiKeysRepo.createInitialKey(oId, pId1, envId12, apiKey2).orError
       _          <- apiKeysRepo.createInitialKey(oId, pId2, envId21, apiKey3).orError
-      _          <- ruleRepo.upsert(oId, pId1, envId11, flagId11, flagRules1)
+      _          <- ruleRepo.upsert(oId, pId1, envId11, flagId11, flagRules1).orError
       // flag2 in env1 uses segment-based rule
-      _ <- ruleRepo.upsert(oId, pId1, envId11, flagId12, flagRulesWithSegment(segmentId1))
-      _ <- ruleRepo.upsert(oId, pId1, envId12, flagId11, flagRules3)
-      _ <- ruleRepo.upsert(oId, pId1, envId12, flagId12, flagRules1)
-      _ <- ruleRepo.upsert(oId, pId2, envId21, flagId21, flagRules3)
+      _ <- ruleRepo.upsert(oId, pId1, envId11, flagId12, flagRulesWithSegment(segmentId1)).orError
+      _ <- ruleRepo.upsert(oId, pId1, envId12, flagId11, flagRules3).orError
+      _ <- ruleRepo.upsert(oId, pId1, envId12, flagId12, flagRules1).orError
+      _ <- ruleRepo.upsert(oId, pId2, envId21, flagId21, flagRules3).orError
     } yield SetupResult(
       oId.value,
       envId11.value,

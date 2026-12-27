@@ -153,7 +153,7 @@ class FlagVersionServerEndpointsTest
       .once()
     (rulesRepo.upsert)
       .expects(testOrgId, testProjectId, testEnvId, testFlagId, testRules)
-      .returning(connPure(1))
+      .returning(connPure(Right(1)))
       .once()
     (auditRepo.insert)
       .expects(*, *, *, *, *, *, *, *)
@@ -179,6 +179,39 @@ class FlagVersionServerEndpointsTest
       .asserting { response =>
         response.code.code shouldBe 204
         capturedEvent.value.eventType shouldBe EventTypes.FlagRulesUpdated
+      }
+  }
+
+  it should "return error and record nothing when the version uses an unknown segment" in {
+    val versionRepo = mock[FlagRulesVersionRepo[ConnectionIO]]
+    val rulesRepo   = mock[FlagRulesRepo[ConnectionIO]]
+
+    (versionRepo.get)
+      .expects(testOrgId, testProjectId, testEnvId, testFlagId, 1)
+      .returning(connPure(Some(testVersion)))
+      .once()
+    (rulesRepo.getById)
+      .expects(testOrgId, testProjectId, testEnvId, testFlagId)
+      .returning(connPure(Some(testRules)))
+      .once()
+    (rulesRepo.upsert)
+      .expects(testOrgId, testProjectId, testEnvId, testFlagId, testRules)
+      .returning(connPure(Left("Segment not found")))
+      .once()
+
+    // The audit log and outbox mocks fail the test if they are called
+    val endpoints =
+      createEndpoints(versionRepo, rulesRepo, mock[AuditLogRepo[ConnectionIO]], mock[EventOutboxRepo[ConnectionIO]])
+    val backend = TapirStubInterpreter(SttpBackendStub(implicitly[MonadError[IO]]))
+      .whenServerEndpointRunLogic(endpoints.rollbackToVersion)
+      .backend()
+
+    authenticatedRequest
+      .post(uri"http://test/api/v1/orgs/1/projects/1/flags/1/environments/1/rules/versions/1/rollback")
+      .send(backend)
+      .asserting { response =>
+        response.code.code shouldBe 400
+        response.body should include("Segment not found")
       }
   }
 
@@ -245,7 +278,7 @@ class FlagVersionServerEndpointsTest
       .once()
     (rulesRepo.upsert)
       .expects(testOrgId, testProjectId, testEnvId, testFlagId, testRules)
-      .returning(connPure(1))
+      .returning(connPure(Right(1)))
       .once()
     (auditRepo.insert)
       .expects(*, *, *, *, *, *, *, *)

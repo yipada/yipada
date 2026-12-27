@@ -59,46 +59,50 @@ class FlagVersionServerEndpoints[F[_]: Async: UUIDGen](
                 result     <- transact {
                   for {
                     before <- rulesRepo.getById(orgId, projectId, envId, flagId)
-                    id     <- rulesRepo.upsert(orgId, projectId, envId, flagId, flagRules)
-                    names  <- resolveRuleContextNames(orgId, projectId, envId)
-                    (orgName, projectName, envName) = names
-                    flagDisplay <- resolveFlagDisplay(orgId, projectId, flagId)
-                    _           <- auditRepo.insert(
-                      organizationId = Some(orgId),
-                      projectId = Some(projectId),
-                      userId = user.id,
-                      action = AuditAction.Update,
-                      entityType = EntityType.FlagRules,
-                      entityId = id,
-                      beforeValue = before.map(_.asJson.noSpaces),
-                      afterValue = Some(flagRules.asJson.noSpaces),
-                    )
-                    _ <- versionRepo.insert(flagId, envId, flagRules, user.id)
-                    _ <- enqueueFlagEvent(
-                      orgId = orgId,
-                      projectId = projectId,
-                      flagId = flagId,
-                      envId = envId,
-                      user = user,
-                      eventType = EventTypes.FlagRulesUpdated,
-                      eventId = eventId,
-                      occurredAt = occurredAt,
-                      orgName = orgName,
-                      projectName = projectName,
-                      envName = envName,
-                      payload = Json.obj(
-                        "flag" -> OutboxEventHelper.flagJson(
-                          flagId,
-                          flagDisplay.map(_._1),
-                          flagDisplay.map(_._2),
-                        ),
-                        "before" -> before.asJson,
-                        "after"  -> flagRules.asJson,
-                      ),
-                    )
-                  } yield ()
+                    saved  <- rulesRepo.upsert(orgId, projectId, envId, flagId, flagRules)
+                    result <- saved.traverse { id =>
+                      for {
+                        names <- resolveRuleContextNames(orgId, projectId, envId)
+                        (orgName, projectName, envName) = names
+                        flagDisplay <- resolveFlagDisplay(orgId, projectId, flagId)
+                        _           <- auditRepo.insert(
+                          organizationId = Some(orgId),
+                          projectId = Some(projectId),
+                          userId = user.id,
+                          action = AuditAction.Update,
+                          entityType = EntityType.FlagRules,
+                          entityId = id,
+                          beforeValue = before.map(_.asJson.noSpaces),
+                          afterValue = Some(flagRules.asJson.noSpaces),
+                        )
+                        _ <- versionRepo.insert(flagId, envId, flagRules, user.id)
+                        _ <- enqueueFlagEvent(
+                          orgId = orgId,
+                          projectId = projectId,
+                          flagId = flagId,
+                          envId = envId,
+                          user = user,
+                          eventType = EventTypes.FlagRulesUpdated,
+                          eventId = eventId,
+                          occurredAt = occurredAt,
+                          orgName = orgName,
+                          projectName = projectName,
+                          envName = envName,
+                          payload = Json.obj(
+                            "flag" -> OutboxEventHelper.flagJson(
+                              flagId,
+                              flagDisplay.map(_._1),
+                              flagDisplay.map(_._2),
+                            ),
+                            "before" -> before.asJson,
+                            "after"  -> flagRules.asJson,
+                          ),
+                        )
+                      } yield ()
+                    }
+                  } yield result
                 }
-              } yield Right(result)
+              } yield result.leftMap(ErrorResponse(_))
           }
         }
       }
