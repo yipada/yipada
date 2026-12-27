@@ -1,6 +1,8 @@
 {
   "name": "yipada-website",
   "compatibility_date": "2026-10-01",
+  // Gives pull requests a preview address. Without this, every deploy turns the addresses off
+  "preview_urls": true,
   "previews": {},
   "routes": [{ "pattern": "yipada.dev", "custom_domain": true }],
   "assets": {
