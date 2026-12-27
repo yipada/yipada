@@ -19,7 +19,7 @@ object SlackEndpoints {
   case class UpdateSlackIntegrationRequest(
       name: String,
       environmentId: Option[EnvId],
-      enabled: Option[Boolean]
+      enabled: Option[Boolean],
   )
   object UpdateSlackIntegrationRequest {
     given Codec[UpdateSlackIntegrationRequest] = deriveCodec
@@ -35,7 +35,7 @@ object SlackEndpoints {
       enabled: Boolean,
       disabledBySystem: Boolean,
       disabledReason: Option[String],
-      disabledAt: Option[Instant]
+      disabledAt: Option[Instant],
   )
   object SlackIntegrationResponse {
     given Codec[SlackIntegrationResponse] = deriveCodec
@@ -45,7 +45,7 @@ object SlackEndpoints {
       success: Boolean,
       statusCode: Option[Int],
       result: String,
-      message: String
+      message: String,
   )
   object SlackTestResponse {
     given Codec[SlackTestResponse] = deriveCodec
@@ -133,6 +133,6 @@ object SlackEndpoints {
     deleteSlackIntegration,
     testSlackIntegration,
     slackOAuthCallback,
-    slackInteractivity
+    slackInteractivity,
   )
 }

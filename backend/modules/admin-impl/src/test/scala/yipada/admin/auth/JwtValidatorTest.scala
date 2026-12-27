@@ -14,13 +14,13 @@ class JwtValidatorTest extends AsyncFlatSpec with AsyncIOSpec with Matchers with
   private def createValidator(
       issuer: String = testIssuer,
       clientId: String = testAudience,
-      jwksJson: io.circe.Json = createJwksJson()
+      jwksJson: io.circe.Json = createJwksJson(),
   ): JwtValidator[IO] =
     new JwtValidator[IO](
       httpClient = mockHttpClient(jwksJson),
       config = testOidcConfig(issuerUrl = issuer, clientId = clientId),
       jwksUri = testJwksUri,
-      jwksCacheTtl = 1.hour
+      jwksCacheTtl = 1.hour,
     )
 
   // ==================== Valid Token Tests ====================
@@ -44,7 +44,7 @@ class JwtValidatorTest extends AsyncFlatSpec with AsyncIOSpec with Matchers with
     val token     = createJwt(
       subject = "user-123",
       email = "test@example.com",
-      audience = Some(testAudience)
+      audience = Some(testAudience),
     )
 
     validator.validate(token).asserting { result =>
@@ -72,7 +72,7 @@ class JwtValidatorTest extends AsyncFlatSpec with AsyncIOSpec with Matchers with
     val token     = createJwt(
       subject = "user-123",
       email = "test@example.com",
-      issuer = "https://wrong-issuer.com"
+      issuer = "https://wrong-issuer.com",
     )
 
     validator.validate(token).asserting { result =>
@@ -87,7 +87,7 @@ class JwtValidatorTest extends AsyncFlatSpec with AsyncIOSpec with Matchers with
     val token     = createJwt(
       subject = "user-123",
       email = "test@example.com",
-      audience = Some("wrong-audience")
+      audience = Some("wrong-audience"),
     )
 
     validator.validate(token).asserting { result =>
@@ -102,7 +102,7 @@ class JwtValidatorTest extends AsyncFlatSpec with AsyncIOSpec with Matchers with
     val token     = createJwt(
       subject = "user-123",
       email = "test@example.com",
-      audience = None
+      audience = None,
     )
 
     validator.validate(token).asserting { result =>
@@ -128,7 +128,7 @@ class JwtValidatorTest extends AsyncFlatSpec with AsyncIOSpec with Matchers with
     val token     = createJwt(
       subject = "user-123",
       email = "test@example.com",
-      kid = "unknown-key-id"
+      kid = "unknown-key-id",
     )
 
     validator.validate(token).asserting { result =>
@@ -163,7 +163,7 @@ class JwtValidatorTest extends AsyncFlatSpec with AsyncIOSpec with Matchers with
     val token     = createJwt(
       subject = "user-123",
       email = "primary@example.com",
-      usePreferredUsername = false
+      usePreferredUsername = false,
     )
 
     validator.validate(token).asserting { result =>
@@ -177,7 +177,7 @@ class JwtValidatorTest extends AsyncFlatSpec with AsyncIOSpec with Matchers with
     val token     = createJwt(
       subject = "user-123",
       email = "username@example.com",
-      usePreferredUsername = true
+      usePreferredUsername = true,
     )
 
     validator.validate(token).asserting { result =>
@@ -244,7 +244,7 @@ class JwtValidatorTest extends AsyncFlatSpec with AsyncIOSpec with Matchers with
       httpClient = countingClient,
       config = testOidcConfig(),
       jwksUri = testJwksUri,
-      jwksCacheTtl = 1.hour
+      jwksCacheTtl = 1.hour,
     )
 
     val token = createJwt(subject = "user-123", email = "test@example.com")
@@ -271,7 +271,7 @@ class JwtValidatorTest extends AsyncFlatSpec with AsyncIOSpec with Matchers with
         testOidcConfig(issuerUrl = testIssuer),
         testJwksUri,
         1.hour,
-        0.seconds
+        0.seconds,
       )
       first  <- validator.validate(createJwt("user-1", "a@example.com", kid = "old-key"))
       _      <- ref.set(createJwksJson(kid = "rotated-key"))
@@ -288,7 +288,7 @@ class JwtValidatorTest extends AsyncFlatSpec with AsyncIOSpec with Matchers with
       "kid" -> io.circe.Json.fromString("ec-1"),
       "crv" -> io.circe.Json.fromString("P-256"),
       "x"   -> io.circe.Json.fromString("abc"),
-      "y"   -> io.circe.Json.fromString("def")
+      "y"   -> io.circe.Json.fromString("def"),
     )
     val rsaKeys = createJwksJson().hcursor.downField("keys").as[List[io.circe.Json]].toOption.get
     val jwks    = io.circe.Json.obj("keys" -> io.circe.Json.arr((ecKey :: rsaKeys)*))

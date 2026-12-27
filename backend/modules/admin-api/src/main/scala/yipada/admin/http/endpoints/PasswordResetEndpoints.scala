@@ -24,7 +24,7 @@ object RequestPasswordResetRequest {
 case class PasswordResetInfoResponse(
     email: String,
     expired: Boolean,
-    used: Boolean
+    used: Boolean,
 )
 
 object PasswordResetInfoResponse {
@@ -43,7 +43,7 @@ object SetPasswordRequest {
 /** Response after setting a new password */
 case class SetPasswordResponse(
     success: Boolean,
-    message: String
+    message: String,
 )
 
 object SetPasswordResponse {

@@ -7,7 +7,7 @@ trait Metrics[F[_]] {
       project: String,
       env: String,
       flagKey: String,
-      durationSeconds: Double
+      durationSeconds: Double,
   ): F[Unit]
   def flagCacheHit: F[Unit]
   def flagCacheMiss: F[Unit]

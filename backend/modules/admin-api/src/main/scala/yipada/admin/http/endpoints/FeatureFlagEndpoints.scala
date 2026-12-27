@@ -35,7 +35,7 @@ object FeatureFlagEndpoints {
     (OrgId, ProjectId, Option[String], Option[Int], Option[Int]),
     ErrorResponse,
     PaginatedFlagsResponse,
-    Any
+    Any,
   ] =
     flagsBase.get
       .in(query[Option[String]]("search"))
@@ -84,7 +84,7 @@ object FeatureFlagEndpoints {
     (OrgId, ProjectId, Option[String], Option[Int], Option[Int]),
     ErrorResponse,
     PaginatedDeletedFlagsResponse,
-    Any
+    Any,
   ] =
     flagsBase.get
       .in("deleted")

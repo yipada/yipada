@@ -26,7 +26,7 @@ class UsageMetricsRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
       projectId: Int,
       orgId: Int,
       singleCount: Long,
-      bulkCount: Long
+      bulkCount: Long,
   ): ConnectionIO[Unit] = {
     val requestCount = singleCount + bulkCount
     if requestCount <= 0 then org.typelevel.doobie.free.connection.pure(())
@@ -52,7 +52,7 @@ class UsageMetricsRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
       envId: Int,
       apiKeyPrefix: String,
       sdkInfo: SdkTelemetry,
-      ipAddress: Option[String]
+      ipAddress: Option[String],
   ): ConnectionIO[Int] = {
     val sdkName    = sdkInfo.sdkName
     val sdkVersion = sdkInfo.sdkVersion
@@ -147,7 +147,7 @@ class UsageMetricsRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
       envId: Int,
       projectId: Int,
       orgId: Int,
-      count: Long
+      count: Long,
   ): ConnectionIO[Unit] =
     if count <= 0 then org.typelevel.doobie.free.connection.pure(())
     else

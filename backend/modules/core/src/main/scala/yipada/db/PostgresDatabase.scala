@@ -45,7 +45,7 @@ object PostgresDatabase {
 
   private def dbExecute[F[_]: Async](
       config: DatabaseConfig,
-      dbProgram: HikariConfig => F[Unit]
+      dbProgram: HikariConfig => F[Unit],
   ): Resource[F, Transactor[F]] = {
     val hConfig = hikariConfig(config)
     for {

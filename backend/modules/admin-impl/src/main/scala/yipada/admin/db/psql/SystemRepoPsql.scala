@@ -19,7 +19,7 @@ import yipada.admin.db.{
   SystemRepo,
   SystemStats,
   SystemUser,
-  UsageTrends
+  UsageTrends,
 }
 
 class SystemRepoPsql extends SystemRepo[ConnectionIO] with DoobieOps {
@@ -78,7 +78,7 @@ class SystemRepoPsql extends SystemRepo[ConnectionIO] with DoobieOps {
   override def getConnections(
       limit: Int,
       offset: Int,
-      organizationId: Option[Int]
+      organizationId: Option[Int],
   ): ConnectionIO[PaginatedResult[SystemConnection]] = {
     val orgFilter = organizationId.fold(fr"")(id => fr"AND o.id = $id")
 

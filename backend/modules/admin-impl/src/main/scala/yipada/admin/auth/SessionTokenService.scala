@@ -18,7 +18,7 @@ case class SessionPayload(
     userId: UserId,
     email: String,
     authMethod: String,
-    issuedAtEpochMillis: Long = 0L
+    issuedAtEpochMillis: Long = 0L,
 ) {
 
   /**
@@ -66,7 +66,7 @@ object SessionTokenService {
   def apply[F[_]: Sync](
       secret: String,
       ttl: FiniteDuration,
-      isSessionValid: SessionPayload => F[Boolean]
+      isSessionValid: SessionPayload => F[Boolean],
   ): SessionTokenService[F] =
     new SessionTokenService[F] {
       private val algorithm  = JwtAlgorithm.HS256
@@ -79,18 +79,18 @@ object SessionTokenService {
             userId = user.id,
             email = user.email,
             authMethod = user.authMethod.toString.toLowerCase,
-            issuedAtEpochMillis = now.toEpochMilli
+            issuedAtEpochMillis = now.toEpochMilli,
           )
           val claim = JwtClaim(
             content = payload.asJson.noSpaces,
             issuedAt = Some(now.getEpochSecond),
             expiration = Some(now.plusSeconds(ttlSeconds).getEpochSecond),
-            subject = Some(user.id.toString)
+            subject = Some(user.id.toString),
           )
           val token = JwtCirce.encode(claim, secret, algorithm)
           SessionTokenResponse(
             accessToken = token,
-            expiresIn = ttlSeconds
+            expiresIn = ttlSeconds,
           )
         }
 

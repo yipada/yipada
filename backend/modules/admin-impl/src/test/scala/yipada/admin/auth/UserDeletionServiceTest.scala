@@ -17,7 +17,7 @@ import yipada.admin.model.{
   EntityType,
   Group,
   Organization,
-  OrganizationData
+  OrganizationData,
 }
 import yipada.core.model.{AuditEntryId, OrgId, ProjectId, UserId}
 import yipada.test.TestSupport
@@ -79,7 +79,7 @@ class UserDeletionServiceTest
         entityType: EntityType,
         entityId: Int,
         beforeValue: Option[String],
-        afterValue: Option[String]
+        afterValue: Option[String],
     ): ConnectionIO[AuditEntryId] = {
       recordedAudits += ((organizationId, userId, action, entityType, entityId))
       connPure(AuditEntryId(1))
@@ -96,7 +96,7 @@ class UserDeletionServiceTest
       userRepo: UserRepo[ConnectionIO],
       orgMemberRepo: OrgMemberRepo[ConnectionIO],
       groupRepo: GroupRepo[ConnectionIO],
-      organizationRepo: OrganizationRepo[ConnectionIO]
+      organizationRepo: OrganizationRepo[ConnectionIO],
   ): UserDeletionService[IO] =
     new UserDeletionServiceImpl[IO](
       userRepo,
@@ -106,7 +106,7 @@ class UserDeletionServiceTest
       auditLogRepoStub,
       recordingRefreshTokenService,
       noopPermissionService,
-      testTransact
+      testTransact,
     )
 
   "deleteUser" should "perform full deletion when user has no orgs" in {

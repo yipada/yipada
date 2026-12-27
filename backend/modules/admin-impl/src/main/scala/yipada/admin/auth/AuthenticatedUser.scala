@@ -18,7 +18,7 @@ case class AuthenticatedUser(
     email: String,
     firstName: String,
     lastName: String,
-    authMethod: AuthMethod
+    authMethod: AuthMethod,
 )
 
 object AuthenticatedUser {

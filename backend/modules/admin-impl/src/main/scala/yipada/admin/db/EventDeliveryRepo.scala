@@ -37,7 +37,7 @@ case class EventDeliveryWrite(
     deliveryId: String,
     eventOutboxId: Long,
     eventId: String,
-    destinationId: Int
+    destinationId: Int,
 )
 
 case class DeliveryTask(
@@ -59,7 +59,7 @@ case class DeliveryTask(
     oldSecretValidUntil: Option[Instant],
     timeoutMs: Int,
     maxAttempts: Int,
-    attemptCount: Int
+    attemptCount: Int,
 )
 
 case class DeliveryAttemptWrite(
@@ -73,7 +73,7 @@ case class DeliveryAttemptWrite(
     responseStatus: Option[Int],
     responseHeadersJson: Option[String],
     errorClass: Option[String],
-    errorMessage: Option[String]
+    errorMessage: Option[String],
 )
 
 case class DeliveryLogEntry(
@@ -86,7 +86,7 @@ case class DeliveryLogEntry(
     lastHttpStatus: Option[Int],
     lastError: Option[String],
     createdAt: Instant,
-    updatedAt: Instant
+    updatedAt: Instant,
 )
 
 case class DeliveryAttemptEntry(
@@ -97,7 +97,7 @@ case class DeliveryAttemptEntry(
     durationMs: Option[Int],
     responseStatus: Option[Int],
     errorClass: Option[String],
-    errorMessage: Option[String]
+    errorMessage: Option[String],
 )
 
 trait EventDeliveryRepo[F[_]] {
@@ -112,12 +112,12 @@ trait EventDeliveryRepo[F[_]] {
   def autoDisableDestinationIfNeeded(
       destinationId: Int,
       terminalStatusCode: Option[Int],
-      isPermanentFailure: Boolean
+      isPermanentFailure: Boolean,
   ): F[Option[String]]
   def listDeliveriesForDestination(
       destinationId: Int,
       limit: Int,
-      offset: Int
+      offset: Int,
   ): F[(List[DeliveryLogEntry], Int)]
   def listAttemptsForDelivery(deliveryId: Long, destinationId: Int): F[List[DeliveryAttemptEntry]]
 }

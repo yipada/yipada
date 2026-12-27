@@ -48,7 +48,7 @@ class OFREPServerEndpoints[F[_]: Monad](flagService: FlagService[F]) {
               runtimeVersion = headers.runtime,
               os = os,
               arch = arch,
-              features = features
+              features = features,
             )
           case _ =>
             // Malformed SDK header, treat as unknown but preserve what we can
@@ -59,7 +59,7 @@ class OFREPServerEndpoints[F[_]: Monad](flagService: FlagService[F]) {
               runtimeVersion = headers.runtime,
               os = os,
               arch = arch,
-              features = features
+              features = features,
             )
         }
 
@@ -72,7 +72,7 @@ class OFREPServerEndpoints[F[_]: Monad](flagService: FlagService[F]) {
           runtimeVersion = None,
           os = None,
           arch = None,
-          features = None
+          features = None,
         )
     }
   }

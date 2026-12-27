@@ -9,7 +9,7 @@ import scala.concurrent.duration.*
 class RateLimiter[F[_]: Temporal](
     state: Ref[F, Map[String, RateLimiter.TokenBucket]],
     maxTokens: Double,
-    refillRate: Double
+    refillRate: Double,
 ) {
 
   def allow(key: String): F[RateLimiter.Result] =
@@ -33,7 +33,7 @@ class RateLimiter[F[_]: Temporal](
           val resetSecs = math.ceil((1.0 - newTokens) / refillRate)
           (
             buckets.updated(key0, updated),
-            RateLimiter.Result(allowed = false, maxTokens, newTokens, refillRate, resetSecs)
+            RateLimiter.Result(allowed = false, maxTokens, newTokens, refillRate, resetSecs),
           )
         }
       }
@@ -50,7 +50,7 @@ object RateLimiter {
       limit: Double,
       remaining: Double,
       refillRate: Double,
-      resetSeconds: Double = 0.0
+      resetSeconds: Double = 0.0,
   )
 
   private[http] case class TokenBucket(tokens: Double, lastRefillNanos: Long)

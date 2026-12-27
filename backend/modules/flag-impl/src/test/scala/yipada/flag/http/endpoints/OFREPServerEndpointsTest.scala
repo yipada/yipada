@@ -28,7 +28,7 @@ class OFREPServerEndpointsTest extends AsyncFlatSpec with AsyncIOSpec with Match
         project: String,
         env: String,
         flagKey: String,
-        durationSeconds: Double
+        durationSeconds: Double,
     ): IO[Unit]                                                                  = IO.unit
     def flagCacheHit: IO[Unit]                                                   = IO.unit
     def flagCacheMiss: IO[Unit]                                                  = IO.unit
@@ -54,21 +54,21 @@ class OFREPServerEndpointsTest extends AsyncFlatSpec with AsyncIOSpec with Match
 
   private def mockFlagService(
       evaluateFlagResult: Either[OFREPError, EvaluationSuccess],
-      evaluateFlagsResult: Either[OFREPError, BulkEvaluationSuccess]
+      evaluateFlagsResult: Either[OFREPError, BulkEvaluationSuccess],
   ): FlagService[IO] =
     new FlagService[IO](noopCache, noopMetrics, onRequest = noopOnRequest) {
       override def evaluateFlagOFREP(
           apiKey: String,
           flagKey: String,
           ctx: EvaluationContext,
-          telemetry: SdkTelemetry
+          telemetry: SdkTelemetry,
       ): IO[Either[OFREPError, EvaluationSuccess]] =
         IO.pure(evaluateFlagResult)
 
       override def evaluateFlagsOFREP(
           apiKey: String,
           ctx: EvaluationContext,
-          telemetry: SdkTelemetry
+          telemetry: SdkTelemetry,
       ): IO[Either[OFREPError, BulkEvaluationSuccess]] =
         IO.pure(evaluateFlagsResult)
     }
@@ -83,7 +83,7 @@ class OFREPServerEndpointsTest extends AsyncFlatSpec with AsyncIOSpec with Match
     val success = EvaluationSuccess("test-flag", Some(Json.fromBoolean(true)), Reason.Default, Some("default"))
     val service = mockFlagService(
       evaluateFlagResult = Right(success),
-      evaluateFlagsResult = Right(BulkEvaluationSuccess(Seq.empty, None))
+      evaluateFlagsResult = Right(BulkEvaluationSuccess(Seq.empty, None)),
     )
     val endpoints = OFREPServerEndpoints[IO](service)
     val backend   = TapirStubInterpreter(SttpBackendStub(implicitly[MonadError[IO]]))
@@ -107,7 +107,7 @@ class OFREPServerEndpointsTest extends AsyncFlatSpec with AsyncIOSpec with Match
   it should "return 401 for unauthorized API key" in {
     val service = mockFlagService(
       evaluateFlagResult = Left(OFREPError.Unauthorized),
-      evaluateFlagsResult = Right(BulkEvaluationSuccess(Seq.empty, None))
+      evaluateFlagsResult = Right(BulkEvaluationSuccess(Seq.empty, None)),
     )
     val endpoints = OFREPServerEndpoints[IO](service)
     val backend   = TapirStubInterpreter(SttpBackendStub(implicitly[MonadError[IO]]))
@@ -128,7 +128,7 @@ class OFREPServerEndpointsTest extends AsyncFlatSpec with AsyncIOSpec with Match
     val failure = EvaluationFailure("nonexistent", ErrorCode.FlagNotFound, Some("Flag not found"))
     val service = mockFlagService(
       evaluateFlagResult = Left(OFREPError.NotFound(failure)),
-      evaluateFlagsResult = Right(BulkEvaluationSuccess(Seq.empty, None))
+      evaluateFlagsResult = Right(BulkEvaluationSuccess(Seq.empty, None)),
     )
     val endpoints = OFREPServerEndpoints[IO](service)
     val backend   = TapirStubInterpreter(SttpBackendStub(implicitly[MonadError[IO]]))
@@ -151,7 +151,7 @@ class OFREPServerEndpointsTest extends AsyncFlatSpec with AsyncIOSpec with Match
     val success = EvaluationSuccess("int-flag", Some(Json.fromInt(42)), Reason.Default, Some("default"))
     val service = mockFlagService(
       evaluateFlagResult = Right(success),
-      evaluateFlagsResult = Right(BulkEvaluationSuccess(Seq.empty, None))
+      evaluateFlagsResult = Right(BulkEvaluationSuccess(Seq.empty, None)),
     )
     val endpoints = OFREPServerEndpoints[IO](service)
     val backend   = TapirStubInterpreter(SttpBackendStub(implicitly[MonadError[IO]]))
@@ -177,11 +177,11 @@ class OFREPServerEndpointsTest extends AsyncFlatSpec with AsyncIOSpec with Match
       EvaluationResult.Success(EvaluationSuccess("flag-1", Some(Json.fromBoolean(true)), Reason.Default, None)),
       EvaluationResult.Success(
         EvaluationSuccess("flag-2", Some(Json.fromString("value")), Reason.TargetingMatch, Some("rule-0"))
-      )
+      ),
     )
     val service = mockFlagService(
       evaluateFlagResult = Right(EvaluationSuccess("", None, "", None)),
-      evaluateFlagsResult = Right(BulkEvaluationSuccess(flags, None))
+      evaluateFlagsResult = Right(BulkEvaluationSuccess(flags, None)),
     )
     val endpoints = OFREPServerEndpoints[IO](service)
     val backend   = TapirStubInterpreter(SttpBackendStub(implicitly[MonadError[IO]]))
@@ -203,7 +203,7 @@ class OFREPServerEndpointsTest extends AsyncFlatSpec with AsyncIOSpec with Match
   it should "return 401 for unauthorized API key" in {
     val service = mockFlagService(
       evaluateFlagResult = Right(EvaluationSuccess("", None, "", None)),
-      evaluateFlagsResult = Left(OFREPError.Unauthorized)
+      evaluateFlagsResult = Left(OFREPError.Unauthorized),
     )
     val endpoints = OFREPServerEndpoints[IO](service)
     val backend   = TapirStubInterpreter(SttpBackendStub(implicitly[MonadError[IO]]))
@@ -223,7 +223,7 @@ class OFREPServerEndpointsTest extends AsyncFlatSpec with AsyncIOSpec with Match
   it should "return empty flags list for environment with no flags" in {
     val service = mockFlagService(
       evaluateFlagResult = Right(EvaluationSuccess("", None, "", None)),
-      evaluateFlagsResult = Right(BulkEvaluationSuccess(Seq.empty, None))
+      evaluateFlagsResult = Right(BulkEvaluationSuccess(Seq.empty, None)),
     )
     val endpoints = OFREPServerEndpoints[IO](service)
     val backend   = TapirStubInterpreter(SttpBackendStub(implicitly[MonadError[IO]]))
@@ -250,7 +250,7 @@ class OFREPServerEndpointsTest extends AsyncFlatSpec with AsyncIOSpec with Match
     )
     val service = mockFlagService(
       evaluateFlagResult = Right(EvaluationSuccess("", None, "", None)),
-      evaluateFlagsResult = Right(BulkEvaluationSuccess(flags, None))
+      evaluateFlagsResult = Right(BulkEvaluationSuccess(flags, None)),
     )
     val endpoints = OFREPServerEndpoints[IO](service)
     val backend   = TapirStubInterpreter(SttpBackendStub(implicitly[MonadError[IO]]))

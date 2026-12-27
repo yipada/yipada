@@ -30,7 +30,7 @@ class PasswordResetServerEndpoints[F[_]: Async: Logger](
     refreshTokenService: RefreshTokenService[F],
     sessionInvalidationRepo: SessionInvalidationRepo[ConnectionIO],
     transact: ConnectionIO ~> F,
-    baseUrl: String = ""
+    baseUrl: String = "",
 ) {
 
   private val logger = Logger[F]
@@ -54,7 +54,7 @@ class PasswordResetServerEndpoints[F[_]: Async: Logger](
               val resetUrl  = PasswordResetServerEndpoints.resetUrl(baseUrl, token)
               val emailData = PasswordResetEmailData(
                 recipientEmail = user.data.details.email.value,
-                resetUrl = resetUrl
+                resetUrl = resetUrl,
               )
               emailService
                 .sendPasswordReset(emailData)
@@ -96,7 +96,7 @@ class PasswordResetServerEndpoints[F[_]: Async: Logger](
                     PasswordResetInfoResponse(
                       email = user.data.details.email.value,
                       expired = resetToken.isExpired(ts),
-                      used = resetToken.isUsed
+                      used = resetToken.isUsed,
                     )
                   }
                 }
@@ -151,6 +151,6 @@ class PasswordResetServerEndpoints[F[_]: Async: Logger](
   val all: List[ServerEndpoint[Any, F]] = List(
     requestPasswordReset,
     getPasswordResetInfo,
-    setPassword
+    setPassword,
   )
 }

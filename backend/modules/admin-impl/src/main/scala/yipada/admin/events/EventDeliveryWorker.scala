@@ -16,7 +16,7 @@ class EventDeliveryWorker[F[_]: Temporal: Random](
     deliveryRepo: EventDeliveryRepo[ConnectionIO],
     sender: EventDeliverySender[F],
     transact: ConnectionIO ~> F,
-    maxParallelism: Int = 8
+    maxParallelism: Int = 8,
 )(using logger: Logger[F]) {
 
   private val maxBackoff: FiniteDuration  = 15.minutes
@@ -58,7 +58,7 @@ class EventDeliveryWorker[F[_]: Temporal: Random](
       result: DeliveryResult,
       startedAt: Instant,
       finishedAt: Instant,
-      durationMs: Int
+      durationMs: Int,
   ): F[Boolean] = {
     val attemptWrite = DeliveryAttemptWrite(
       deliveryId = task.id,
@@ -78,7 +78,7 @@ class EventDeliveryWorker[F[_]: Temporal: Random](
       errorMessage = result match {
         case _: DeliverySuccess => None
         case other              => Some(other.message)
-      }
+      },
     )
 
     result match {
@@ -106,7 +106,7 @@ class EventDeliveryWorker[F[_]: Temporal: Random](
           deliveryRepo.addAttempt(attemptWrite) *> deliveryRepo.markPermanentFailure(
             task.id,
             permanent.statusCode,
-            permanent.message
+            permanent.message,
           )
         ) *> maybeAutoDisableDestination(task, permanent.statusCode, isPermanentFailure = true).as(false)
     }
@@ -115,7 +115,7 @@ class EventDeliveryWorker[F[_]: Temporal: Random](
   private def maybeAutoDisableDestination(
       task: DeliveryTask,
       statusCode: Option[Int],
-      isPermanentFailure: Boolean
+      isPermanentFailure: Boolean,
   ): F[Unit] =
     transact(
       deliveryRepo.autoDisableDestinationIfNeeded(task.destinationId, statusCode, isPermanentFailure)

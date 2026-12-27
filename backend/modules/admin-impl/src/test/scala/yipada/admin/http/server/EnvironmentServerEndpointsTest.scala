@@ -40,7 +40,7 @@ class EnvironmentServerEndpointsTest
       apiKeyRepo: ApiKeyRepo[ConnectionIO] = mock[ApiKeyRepo[ConnectionIO]],
       auditRepo: AuditLogRepo[ConnectionIO] = mock[AuditLogRepo[ConnectionIO]],
       permissions: PermissionChecks[IO] = allowAllPermissions,
-      security: String => IO[Either[ErrorResponse, AuthenticatedUser]] = authenticatedAs(testUser)
+      security: String => IO[Either[ErrorResponse, AuthenticatedUser]] = authenticatedAs(testUser),
   ): ApiKeyServerEndpoints[IO] =
     ApiKeyServerEndpoints(apiKeyRepo, auditRepo, noopOutboxRepo, permissions, security, testTransact)
 
@@ -50,7 +50,7 @@ class EnvironmentServerEndpointsTest
       auditRepo: AuditLogRepo[ConnectionIO] = mock[AuditLogRepo[ConnectionIO]],
       apiKeyEndpoints: ApiKeyServerEndpoints[IO] = createMockApiKeyEndpoints(),
       permissions: PermissionChecks[IO] = allowAllPermissions,
-      security: String => IO[Either[ErrorResponse, AuthenticatedUser]] = authenticatedAs(testUser)
+      security: String => IO[Either[ErrorResponse, AuthenticatedUser]] = authenticatedAs(testUser),
   ): EnvironmentServerEndpoints[IO] =
     EnvironmentServerEndpoints(
       envRepo,
@@ -59,7 +59,7 @@ class EnvironmentServerEndpointsTest
       apiKeyEndpoints,
       permissions,
       security,
-      testTransact
+      testTransact,
     )
 
   // ==================== listEnvironments tests ====================

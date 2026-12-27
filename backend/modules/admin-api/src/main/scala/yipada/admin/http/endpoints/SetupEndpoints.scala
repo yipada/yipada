@@ -17,7 +17,7 @@ case class SetupStatusResponse(
     /** How this instance signs users in: "password" or "oidc". */
     authMode: String,
     /** Whether this instance can send emails. If not, invitation links have to be shared by hand. */
-    emailEnabled: Boolean
+    emailEnabled: Boolean,
 )
 
 object SetupStatusResponse {
@@ -30,7 +30,7 @@ case class SetupRequest(
     email: Email,
     password: String,
     firstName: String,
-    lastName: String
+    lastName: String,
 )
 
 object SetupRequest {
@@ -41,7 +41,7 @@ object SetupRequest {
 /** Response for successful setup. */
 case class SetupResponse(
     userId: UserId,
-    message: String
+    message: String,
 )
 
 object SetupResponse {

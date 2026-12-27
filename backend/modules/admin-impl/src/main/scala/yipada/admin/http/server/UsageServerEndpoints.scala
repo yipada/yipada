@@ -16,7 +16,7 @@ class UsageServerEndpoints[F[_]: Async](
     environmentRepo: EnvironmentRepo[ConnectionIO],
     permissionChecks: PermissionChecks[F],
     securityLogic: String => F[Either[ErrorResponse, AuthenticatedUser]],
-    transact: ConnectionIO ~> F
+    transact: ConnectionIO ~> F,
 ) {
 
   private def monthlyUsageToResponse(usage: MonthlyUsageRecord): MonthlyUsageResponse =
@@ -25,7 +25,7 @@ class UsageServerEndpoints[F[_]: Async](
       totalRequests = usage.totalRequests,
       totalCompletedSseSessions = usage.totalCompletedSseSessions,
       totalSseConnectionHours = usage.totalSseConnectionHours,
-      totalSseEvents = usage.totalSseEvents
+      totalSseEvents = usage.totalSseEvents,
     )
 
   private def sseConnectionToResponse(conn: SseConnectionRecord): SseConnectionResponse =
@@ -36,7 +36,7 @@ class UsageServerEndpoints[F[_]: Async](
       sdkName = conn.sdkName,
       sdkVersion = conn.sdkVersion,
       connectedAt = conn.connectedAt,
-      ipAddress = conn.ipAddress
+      ipAddress = conn.ipAddress,
     )
 
   val getOrganizationUsage: ServerEndpoint[Any, F] =
@@ -50,7 +50,7 @@ class UsageServerEndpoints[F[_]: Async](
           } yield Right(
             OrganizationUsageResponse(
               monthlyUsage = monthlyUsage.map(monthlyUsageToResponse),
-              activeSseConnections = activeConnections
+              activeSseConnections = activeConnections,
             )
           )
         }
@@ -68,7 +68,7 @@ class UsageServerEndpoints[F[_]: Async](
                 EnvironmentUsageResponse(
                   environmentId = env.id.value,
                   environmentName = env.data.name,
-                  activeSseConnections = connections.map(sseConnectionToResponse)
+                  activeSseConnections = connections.map(sseConnectionToResponse),
                 )
               }
             }
@@ -78,6 +78,6 @@ class UsageServerEndpoints[F[_]: Async](
 
   val all: List[ServerEndpoint[Any, F]] = List(
     getOrganizationUsage,
-    getProjectConnections
+    getProjectConnections,
   )
 }

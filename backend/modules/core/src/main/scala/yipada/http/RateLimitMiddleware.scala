@@ -21,7 +21,7 @@ object RateLimitMiddleware {
 
   def apply[F[_]: Temporal](
       flagLimiter: RateLimiter[F],
-      adminLimiter: RateLimiter[F]
+      adminLimiter: RateLimiter[F],
   ): HttpApp[F] => HttpApp[F] = { http =>
     Kleisli { req =>
       val path        = req.uri.path.renderString
@@ -50,7 +50,7 @@ object RateLimitMiddleware {
     resp.putHeaders(
       Header.Raw(rateLimitLimit, result.limit.toInt.toString),
       Header.Raw(rateLimitRemaining, result.remaining.toInt.toString),
-      Header.Raw(rateLimitReset, math.ceil((result.limit - result.remaining) / result.refillRate).toInt.toString)
+      Header.Raw(rateLimitReset, math.ceil((result.limit - result.remaining) / result.refillRate).toInt.toString),
     )
 
   private def extractIp[F[_]](req: Request[F]): String =
@@ -74,7 +74,7 @@ object RateLimitMiddleware {
           `Retry-After`.unsafeFromLong(math.max(1L, result.resetSeconds.toLong)),
           Header.Raw(rateLimitLimit, result.limit.toInt.toString),
           Header.Raw(rateLimitRemaining, "0"),
-          Header.Raw(rateLimitReset, math.max(1, result.resetSeconds.toInt).toString)
+          Header.Raw(rateLimitReset, math.max(1, result.resetSeconds.toInt).toString),
         )
         .withEntity("""{"error":"Rate limit exceeded"}""")
     )

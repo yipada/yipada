@@ -16,7 +16,7 @@ import java.time.Instant
 /** Request to create a group */
 case class CreateGroupRequest(
     name: String,
-    description: Option[String]
+    description: Option[String],
 )
 
 object CreateGroupRequest {
@@ -26,7 +26,7 @@ object CreateGroupRequest {
 /** Request to update a group */
 case class UpdateGroupRequest(
     name: String,
-    description: Option[String]
+    description: Option[String],
 )
 
 object UpdateGroupRequest {
@@ -41,7 +41,7 @@ case class GroupResponse(
     memberCount: Int,
     isProtected: Boolean,
     createdAt: Instant,
-    updatedAt: Instant
+    updatedAt: Instant,
 )
 
 object GroupResponse {
@@ -54,7 +54,7 @@ case class GroupMemberResponse(
     email: String,
     firstName: String,
     lastName: String,
-    addedAt: Instant
+    addedAt: Instant,
 )
 
 object GroupMemberResponse {
@@ -64,7 +64,7 @@ object GroupMemberResponse {
 /** Paginated response for group members */
 case class PaginatedGroupMembersResponse(
     items: List[GroupMemberResponse],
-    total: Int
+    total: Int,
 )
 
 object PaginatedGroupMembersResponse {
@@ -99,7 +99,7 @@ case class GroupPermissionResponse(
     projectId: Option[ProjectId],
     projectName: Option[String],
     environmentId: Option[EnvId],
-    environmentName: Option[String]
+    environmentName: Option[String],
 )
 
 object GroupPermissionResponse {
@@ -110,7 +110,7 @@ object GroupPermissionResponse {
 case class GroupPermissionEntry(
     action: String,
     projectId: Option[ProjectId],
-    environmentId: Option[EnvId]
+    environmentId: Option[EnvId],
 )
 
 object GroupPermissionEntry {
@@ -176,7 +176,7 @@ object GroupEndpoints {
     (OrgId, GroupId, Option[String], Option[Int], Option[Int]),
     ErrorResponse,
     PaginatedGroupMembersResponse,
-    Any
+    Any,
   ] =
     membersBase.get
       .in(query[Option[String]]("search"))
@@ -237,6 +237,6 @@ object GroupEndpoints {
     addGroupMembers,
     removeGroupMember,
     listGroupPermissions,
-    updateGroupPermissions
+    updateGroupPermissions,
   )
 }

@@ -28,7 +28,7 @@ class ProjectServerEndpoints[F[_]: Async: UUIDGen](
     permissionService: PermissionService[F],
     securityLogic: String => F[Either[ErrorResponse, AuthenticatedUser]],
     transact: ConnectionIO ~> F,
-    resolveOrgName: OrgId => ConnectionIO[Option[String]] = _ => none[String].pure[ConnectionIO]
+    resolveOrgName: OrgId => ConnectionIO[Option[String]] = _ => none[String].pure[ConnectionIO],
 ) {
 
   val listProjects: ServerEndpoint[Any, F] =
@@ -96,7 +96,7 @@ class ProjectServerEndpoints[F[_]: Async: UUIDGen](
                   entityType = EntityType.Project,
                   entityId = pid.value,
                   beforeValue = None,
-                  afterValue = Some(projectData.asJson.noSpaces)
+                  afterValue = Some(projectData.asJson.noSpaces),
                 )
                 .void
             )
@@ -114,7 +114,7 @@ class ProjectServerEndpoints[F[_]: Async: UUIDGen](
                         entityType = EntityType.Environment,
                         entityId = eid.value,
                         beforeValue = None,
-                        afterValue = Some(envData.asJson.noSpaces)
+                        afterValue = Some(envData.asJson.noSpaces),
                       )
                       .void
                   )
@@ -160,7 +160,7 @@ class ProjectServerEndpoints[F[_]: Async: UUIDGen](
                         entityType = EntityType.Project,
                         entityId = projectId.value,
                         beforeValue = before.map(_.data.asJson.noSpaces),
-                        afterValue = Some(projectData.asJson.noSpaces)
+                        afterValue = Some(projectData.asJson.noSpaces),
                       )
                       _ <- OutboxEventHelper.enqueueEvent(
                         outboxRepo = outboxRepo,
@@ -177,8 +177,8 @@ class ProjectServerEndpoints[F[_]: Async: UUIDGen](
                         projectName = before.map(_.data.name).orElse(Some(projectData.name)),
                         payload = Json.obj(
                           "before" -> before.map(_.data).asJson,
-                          "after"  -> projectData.asJson
-                        )
+                          "after"  -> projectData.asJson,
+                        ),
                       )
                     } yield ()
                   case Left(_) => ().pure[ConnectionIO]
@@ -213,7 +213,7 @@ class ProjectServerEndpoints[F[_]: Async: UUIDGen](
                     entityType = EntityType.Project,
                     entityId = projectId.value,
                     beforeValue = before.map(_.data.asJson.noSpaces),
-                    afterValue = None
+                    afterValue = None,
                   )
                 else ().pure[ConnectionIO]
             } yield deleted
@@ -229,6 +229,6 @@ class ProjectServerEndpoints[F[_]: Async: UUIDGen](
     getProject,
     createProject,
     updateProject,
-    deleteProject
+    deleteProject,
   )
 }

@@ -24,7 +24,7 @@ class PasswordResetRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
   override def create(
       userId: UserId,
       createdBy: UserId,
-      expiresAt: Instant
+      expiresAt: Instant,
   ): ConnectionIO[Either[String, (PasswordResetTokenId, String)]] =
     clock.realTimeInstant.flatMap { ts =>
       val token = generateToken()

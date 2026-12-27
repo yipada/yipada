@@ -21,7 +21,7 @@ import scala.concurrent.duration.*
 class HttpWebhookEventDeliverySender[F[_]: Async](
     client: Client[F],
     slackSender: SlackIncomingWebhookSender[F],
-    allowLocalUrls: Boolean = false
+    allowLocalUrls: Boolean = false,
 ) extends EventDeliverySender[F] {
 
   override def send(task: DeliveryTask): F[DeliveryResult] =
@@ -58,7 +58,7 @@ class HttpWebhookEventDeliverySender[F[_]: Async](
           "occurredAt"           -> task.occurredAt.toString.asJson,
           "eventVersion"         -> task.eventVersion.asJson,
           "payloadSchemaVersion" -> task.payloadSchemaVersion.asJson,
-          "payload"              -> payloadJson
+          "payload"              -> payloadJson,
         )
         .noSpaces
       val payloadToSign = s"$timestamp:$body"
@@ -75,7 +75,7 @@ class HttpWebhookEventDeliverySender[F[_]: Async](
         Header.Raw(ci"X-Yipada-Delivery-Id", task.deliveryId),
         Header.Raw(ci"X-Yipada-Event-Type", task.eventType),
         Header.Raw(ci"X-Yipada-Signature", signature),
-        Header.Raw(ci"X-Yipada-Timestamp", timestamp)
+        Header.Raw(ci"X-Yipada-Timestamp", timestamp),
       )
 
       val configHeaders = Headers(config.headers.toList.map { case (name, value) =>
@@ -106,7 +106,7 @@ class HttpWebhookEventDeliverySender[F[_]: Async](
         task.timeoutMs.millis,
         Async[F].pure(
           DeliveryRetryableFailure(None, s"Timeout after ${task.timeoutMs}ms")
-        )
+        ),
       )
     }
 
@@ -117,7 +117,7 @@ class HttpWebhookEventDeliverySender[F[_]: Async](
         url <- c.get[String]("url").leftMap(_.message)
       } yield WebhookConfig(
         url = url,
-        headers = c.get[Map[String, String]]("headers").toOption.getOrElse(Map.empty)
+        headers = c.get[Map[String, String]]("headers").toOption.getOrElse(Map.empty),
       )
     }
 
@@ -158,5 +158,5 @@ class HttpWebhookEventDeliverySender[F[_]: Async](
 
 private case class WebhookConfig(
     url: String,
-    headers: Map[String, String]
+    headers: Map[String, String],
 )

@@ -9,7 +9,7 @@ trait PostgresItconstants {
       url = s"jdbc:postgresql://localhost:5432/integration_test",
       username = "yipada",
       password = Secret("yipada"),
-      poolSize = 2 // Small pool to avoid exhausting connections across test suites
+      poolSize = 2, // Small pool to avoid exhausting connections across test suites
     )
 }
 

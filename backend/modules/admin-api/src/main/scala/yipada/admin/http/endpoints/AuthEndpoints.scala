@@ -15,7 +15,7 @@ import yipada.core.model.{Email, EnvId, OrgId, ProjectId, UserId}
 /** Request body for login endpoint. */
 case class LoginRequest(
     email: Email,
-    password: String
+    password: String,
 )
 
 object LoginRequest {
@@ -31,7 +31,7 @@ case class UserInfoResponse(
     lastName: String,
     authMethod: String,
     emailVerified: Boolean,
-    isSystemAdmin: Boolean
+    isSystemAdmin: Boolean,
 )
 
 object UserInfoResponse {
@@ -42,7 +42,7 @@ object UserInfoResponse {
 /** Request body for updating user profile. */
 case class UpdateProfileRequest(
     firstName: String,
-    lastName: String
+    lastName: String,
 )
 
 object UpdateProfileRequest {
@@ -75,7 +75,7 @@ case class UserPermission(
     action: String,
     scope: String, // "organization", "project", or "environment"
     projectId: Option[ProjectId],
-    environmentId: Option[EnvId]
+    environmentId: Option[EnvId],
 )
 
 object UserPermission {
@@ -86,7 +86,7 @@ object UserPermission {
 /** Response for user permissions endpoint. */
 case class UserPermissionsResponse(
     organizationId: OrgId,
-    permissions: List[UserPermission]
+    permissions: List[UserPermission],
 )
 
 object UserPermissionsResponse {
@@ -107,7 +107,7 @@ case class DeletionPreviewResponse(
     organizationsToDelete: List[OrgSummary],
     organizationsRequiringNewAdmin: List[OrgSummary],
     groupMemberships: Int,
-    canDelete: Boolean
+    canDelete: Boolean,
 )
 
 object DeletionPreviewResponse {
@@ -118,7 +118,7 @@ object DeletionPreviewResponse {
 /** Request body for deleting the current user's account. */
 case class DeleteAccountRequest(
     password: Option[String],
-    email: Option[String]
+    email: Option[String],
 )
 
 object DeleteAccountRequest {
@@ -134,7 +134,7 @@ object DeleteAccountRequest {
  */
 case class ChangePasswordRequest(
     currentPassword: Option[String],
-    newPassword: String
+    newPassword: String,
 )
 
 object ChangePasswordRequest {
@@ -290,6 +290,6 @@ object AuthEndpoints {
     updatePreferences,
     permissionsMe,
     deletionPreview,
-    deleteMe
+    deleteMe,
   )
 }

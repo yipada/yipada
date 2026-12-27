@@ -20,7 +20,7 @@ import yipada.flag.sync.{
   FlagEvent,
   PeriodicFlagSync,
   PostgresListener,
-  StaleSseConnectionCleanup
+  StaleSseConnectionCleanup,
 }
 import yipada.flag.{BatchedMetricsWriter, FlagService}
 import yipada.metrics.{PrometheusBatchedFlushMetrics, PrometheusMetrics, TapirMetricLabels}
@@ -33,7 +33,7 @@ case class FlagEvalResources(
     healthRoutes: HttpRoutes[IO],
     tapirMetrics: TapirPrometheusMetrics[IO],
     serverOptions: Http4sServerOptions[IO],
-    metricsRoutes: HttpRoutes[IO]
+    metricsRoutes: HttpRoutes[IO],
 )
 
 object FlagEvalResources {
@@ -41,7 +41,7 @@ object FlagEvalResources {
   private def scheduleApiKeyExpiryInvalidation(
       event: FlagEvent,
       flagCache: InMemoryFlagCache[IO],
-      logger: Logger[IO]
+      logger: Logger[IO],
   ): IO[Unit] =
     event match {
       case ApiKeyRotatedEvent(envId, Some(validUntil), _) =>
@@ -131,7 +131,7 @@ object FlagEvalResources {
         telemetryRepo,
         usageMetricsRepo,
         xa.trans,
-        batchedFlushMetrics
+        batchedFlushMetrics,
       )
       sseMetricsCallbacks <- Resource.eval(batchedWriter.sseCallbacks(metrics))
 
@@ -146,7 +146,7 @@ object FlagEvalResources {
         Some(batchedWriter.onEvaluation),
         Some(batchedWriter.onTelemetry),
         batchedWriter.onRequest,
-        Some(onApiKeyUsed)
+        Some(onApiKeyUsed),
       )
       ofrepEndpoints = new OFREPServerEndpoints[IO](flagService).all
       sseEndpoints   = FlagEventsServerEndpoints[IO](broadcaster, flagCache, envLoader, sseMetricsCallbacks).all
@@ -161,7 +161,7 @@ object FlagEvalResources {
             scheduleApiKeyExpiryInvalidation(event, flagCache, logger),
         onInvalidate = envId =>
           logger.debug(s"Invalidating environment $envId from cache") >>
-            flagCache.invalidateEnvironment(envId)
+            flagCache.invalidateEnvironment(envId),
       )
       _ <- pgListener.runForever.background
 

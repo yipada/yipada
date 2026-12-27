@@ -12,7 +12,7 @@ class PasswordResetTokenTest extends AnyFlatSpec with Matchers {
     UserId.applyUnsafe(42),
     java.time.Instant.now().minusSeconds(3600), // 1 hour ago
     java.time.Instant.now().plusSeconds(3600),  // in 1 hour
-    None
+    None,
   )
 
   it should "show expiration state" in {

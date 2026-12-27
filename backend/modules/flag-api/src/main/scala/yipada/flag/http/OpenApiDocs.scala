@@ -22,8 +22,8 @@ object OpenApiDocs {
           title = "Yipada Flag Evaluation API",
           version = "1.0.0",
           description =
-            Some("API for evaluating feature flags and setting up real-time flag updates. Fully OFREP Compliant")
-        )
+            Some("API for evaluating feature flags and setting up real-time flag updates. Fully OFREP Compliant"),
+        ),
       )
       .toYaml
 }

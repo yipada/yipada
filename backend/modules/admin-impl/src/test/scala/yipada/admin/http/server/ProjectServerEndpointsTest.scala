@@ -77,7 +77,7 @@ class ProjectServerEndpointsTest
       noopOutboxRepo,
       allowAllPermissions,
       authenticatedAs(testUser),
-      testTransact
+      testTransact,
     )
   }
 
@@ -89,7 +89,7 @@ class ProjectServerEndpointsTest
       apiKeyEndpoints: ApiKeyServerEndpoints[IO] = stubApiKeyEndpoints,
       permissions: PermissionChecks[IO] = allowAllPermissions,
       permissionService: PermissionService[IO] = mockPermissionService(),
-      security: String => IO[Either[ErrorResponse, AuthenticatedUser]] = authenticatedAs(testUser)
+      security: String => IO[Either[ErrorResponse, AuthenticatedUser]] = authenticatedAs(testUser),
   ): ProjectServerEndpoints[IO] =
     ProjectServerEndpoints(
       projectRepo,
@@ -100,7 +100,7 @@ class ProjectServerEndpointsTest
       permissions,
       permissionService,
       security,
-      testTransact
+      testTransact,
     )
 
   // ==================== listProjects tests ====================

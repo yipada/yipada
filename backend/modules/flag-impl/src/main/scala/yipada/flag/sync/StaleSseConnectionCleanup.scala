@@ -24,7 +24,7 @@ class StaleSseConnectionCleanup[F[_]: Async: Logger](
     usageMetricsRepo: UsageMetricsRepo[ConnectionIO],
     xa: Transactor[F],
     stalenessThresholdSeconds: Int = 45,
-    cleanupInterval: FiniteDuration = 60.seconds
+    cleanupInterval: FiniteDuration = 60.seconds,
 ) {
   private val logger = Logger[F]
 
@@ -53,7 +53,7 @@ class StaleSseConnectionCleanup[F[_]: Async: Logger](
 object StaleSseConnectionCleanup {
   def apply[F[_]: Async: Logger](
       usageMetricsRepo: UsageMetricsRepo[ConnectionIO],
-      xa: Transactor[F]
+      xa: Transactor[F],
   ): StaleSseConnectionCleanup[F] =
     new StaleSseConnectionCleanup(usageMetricsRepo, xa)
 }

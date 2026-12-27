@@ -35,9 +35,9 @@ class UnifiedAuthTest
       details = UserDetails(
         email = testEmail,
         firstName = "Test",
-        lastName = "User"
-      )
-    )
+        lastName = "User",
+      ),
+    ),
   )
 
   private val testPasswordUser = User(
@@ -48,15 +48,15 @@ class UnifiedAuthTest
       details = UserDetails(
         email = testEmail,
         firstName = "Test",
-        lastName = "User"
-      )
-    )
+        lastName = "User",
+      ),
+    ),
   )
 
   private val testSessionPayload = SessionPayload(
     userId = testUserId,
     email = testEmail.value,
-    authMethod = "password"
+    authMethod = "password",
   )
 
   // Mock service implementations

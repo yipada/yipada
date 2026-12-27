@@ -20,7 +20,7 @@ class DbFlagLoaderTest extends AsyncFlatSpec with AsyncIOSpec with Matchers {
     defaultValue = "false",
     rules = Seq.empty,
     variants = None,
-    enabled = true
+    enabled = true,
   )
 
   private val testEnvironment = Environment(
@@ -31,14 +31,14 @@ class DbFlagLoaderTest extends AsyncFlatSpec with AsyncIOSpec with Matchers {
     name = "Development",
     apiKeys = Seq("hashed-key"),
     flags = Seq(testFlag),
-    segments = Seq.empty
+    segments = Seq.empty,
   )
 
   // Create a test-friendly FlagLoader that works entirely in IO
   // This tests the same logic as DbFlagLoader but without ConnectionIO
   private class TestFlagLoader[F[_]: Logger](
       repoListAll: F[List[Environment]],
-      flagCache: FlagCache[F]
+      flagCache: FlagCache[F],
   )(using F: cats.effect.kernel.Async[F]) {
     import cats.syntax.applicativeError.*
     import cats.syntax.flatMap.*

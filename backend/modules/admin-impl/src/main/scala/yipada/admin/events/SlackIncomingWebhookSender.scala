@@ -14,7 +14,7 @@ import scala.concurrent.duration.*
 class SlackIncomingWebhookSender[F[_]: Async](
     client: Client[F],
     frontendUrl: Option[String] = None,
-    allowLocalUrls: Boolean = false
+    allowLocalUrls: Boolean = false,
 ) {
 
   def send(task: DeliveryTask): F[DeliveryResult] =
@@ -42,7 +42,7 @@ class SlackIncomingWebhookSender[F[_]: Async](
       .withHeaders(
         Headers(
           Header.Raw(ci"Content-Type", "application/json"),
-          Header.Raw(ci"User-Agent", "Yipada/1.0")
+          Header.Raw(ci"User-Agent", "Yipada/1.0"),
         )
       )
 
@@ -66,7 +66,7 @@ class SlackIncomingWebhookSender[F[_]: Async](
       task.timeoutMs.millis,
       Async[F].pure(
         DeliveryRetryableFailure(None, s"Timeout after ${task.timeoutMs}ms")
-      )
+      ),
     )
   }
 

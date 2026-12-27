@@ -35,12 +35,12 @@ object Dependencies {
 
     val fs2 = Seq(
       "co.fs2" %% "fs2-core" % Versions.fs2,
-      "co.fs2" %% "fs2-io"   % Versions.fs2
+      "co.fs2" %% "fs2-io"   % Versions.fs2,
     )
 
     val logging = Seq(
       "ch.qos.logback" % "logback-classic" % Versions.logBack,
-      "org.typelevel" %% "log4cats-slf4j"  % Versions.log4Cats
+      "org.typelevel" %% "log4cats-slf4j"  % Versions.log4Cats,
     )
 
     val ciris = Seq(
@@ -53,33 +53,33 @@ object Dependencies {
 
     val http4sServer = Seq(
       "org.http4s" %% "http4s-ember-server" % Versions.http4s,
-      "org.http4s" %% "http4s-dsl"          % Versions.http4s
+      "org.http4s" %% "http4s-dsl"          % Versions.http4s,
     )
 
     lazy val http4s = Seq(
       "org.http4s" %% "http4s-ember-server" % Versions.http4s,
       "org.http4s" %% "http4s-ember-client" % Versions.http4s,
       "org.http4s" %% "http4s-circe"        % Versions.http4s,
-      "org.http4s" %% "http4s-dsl"          % Versions.http4s
+      "org.http4s" %% "http4s-dsl"          % Versions.http4s,
     )
 
     lazy val httpClient = Seq(
       "org.http4s" %% "http4s-ember-client" % Versions.http4s,
       "org.http4s" %% "http4s-circe"        % Versions.http4s,
-      "org.http4s" %% "http4s-dsl"          % Versions.http4s
+      "org.http4s" %% "http4s-dsl"          % Versions.http4s,
     )
 
     lazy val circe = Seq(
       "io.circe" %% "circe-core"    % Versions.circe,
       "io.circe" %% "circe-parser"  % Versions.circe,
-      "io.circe" %% "circe-generic" % Versions.circe
+      "io.circe" %% "circe-generic" % Versions.circe,
     )
 
     lazy val circeYaml: ModuleID = "io.circe" %% "circe-yaml" % "0.16.1"
 
     lazy val jwtScala = Seq(
       "com.github.jwt-scala" %% "jwt-core"  % Versions.jwtScala,
-      "com.github.jwt-scala" %% "jwt-circe" % Versions.jwtScala
+      "com.github.jwt-scala" %% "jwt-circe" % Versions.jwtScala,
     )
 
     lazy val scalaTest = Seq(
@@ -87,12 +87,12 @@ object Dependencies {
       "org.scalatest"     %% "scalatest-shouldmatchers"      % Versions.scalaTest,
       "org.scalatestplus" %% "scalacheck-1-19"               % Versions.scalaTestPlusScalaCheck,
       "org.typelevel"     %% "cats-effect-testing-scalatest" % Versions.catsEffectScalaTest,
-      "org.scalamock"     %% "scalamock-scalatest"           % Versions.scalaMock
+      "org.scalamock"     %% "scalamock-scalatest"           % Versions.scalaMock,
     )
 
     lazy val flyway = Seq(
       "org.flywaydb" % "flyway-core"                % Versions.flyway,
-      "org.flywaydb" % "flyway-database-postgresql" % Versions.flyway
+      "org.flywaydb" % "flyway-database-postgresql" % Versions.flyway,
     )
 
     lazy val postgres: ModuleID = "org.postgresql" % "postgresql" % Versions.postgres
@@ -101,7 +101,7 @@ object Dependencies {
       "org.typelevel" %% "doobie-core"           % Versions.doobie,
       "org.typelevel" %% "doobie-postgres"       % Versions.doobie,
       "org.typelevel" %% "doobie-hikari"         % Versions.doobie,
-      "org.typelevel" %% "doobie-postgres-circe" % Versions.doobie
+      "org.typelevel" %% "doobie-postgres-circe" % Versions.doobie,
     )
 
     val tsecPassword = Seq(
@@ -115,7 +115,7 @@ object Dependencies {
     val iron = Seq(
       "io.github.iltotore" %% "iron"       % Versions.iron,
       "io.github.iltotore" %% "iron-cats"  % Versions.iron,
-      "io.github.iltotore" %% "iron-circe" % Versions.iron
+      "io.github.iltotore" %% "iron-circe" % Versions.iron,
     )
 
     val prometheusMetrics: ModuleID =
@@ -132,7 +132,7 @@ object Dependencies {
       "com.softwaremill.sttp.tapir" %% "tapir-json-circe"        % Versions.tapir,
       "com.softwaremill.sttp.tapir" %% "tapir-openapi-docs"      % Versions.tapir,
       "com.softwaremill.sttp.tapir" %% "tapir-swagger-ui-bundle" % Versions.tapir,
-      "com.softwaremill.sttp.tapir" %% "tapir-iron"              % Versions.tapir
+      "com.softwaremill.sttp.tapir" %% "tapir-iron"              % Versions.tapir,
     )
 
     val tapirPrometheusMetrics: ModuleID =
@@ -143,7 +143,7 @@ object Dependencies {
 
     val tapirTest = Seq(
       "com.softwaremill.sttp.tapir"   %% "tapir-sttp-stub-server" % Versions.tapir,
-      "com.softwaremill.sttp.client3" %% "cats"                   % "3.11.0"
+      "com.softwaremill.sttp.client3" %% "cats"                   % "3.11.0",
     )
 
     val smtp = Seq(
@@ -152,7 +152,7 @@ object Dependencies {
 
     val sentry = Seq(
       "io.sentry" % "sentry"         % Versions.sentry,
-      "io.sentry" % "sentry-logback" % Versions.sentry
+      "io.sentry" % "sentry-logback" % Versions.sentry,
     )
 
   }

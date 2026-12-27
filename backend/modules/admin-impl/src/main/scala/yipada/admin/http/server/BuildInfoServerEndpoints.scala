@@ -22,7 +22,7 @@ class BuildInfoServerEndpoints[F[_]: Async](
     systemAdminRepo: SystemAdminRepo[ConnectionIO],
     securityLogic: String => F[Either[ErrorResponse, AuthenticatedUser]],
     transact: ConnectionIO ~> F,
-    buildTime: Option[String] = BuildInfo.buildTime
+    buildTime: Option[String] = BuildInfo.buildTime,
 ) {
 
   private val version: String = sys.env.get("YIPADA_VERSION").filter(_.nonEmpty).getOrElse("dev")

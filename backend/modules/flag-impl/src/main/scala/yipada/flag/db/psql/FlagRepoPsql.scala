@@ -19,7 +19,7 @@ class FlagRepoPsql extends FlagRepo[ConnectionIO] with DoobieOps {
       flagValueType: FlagValueType,
       flagDefaultValue: String,
       variantsAttribute: String,
-      enabled: Boolean
+      enabled: Boolean,
   )
 
   // Row for variants
@@ -31,7 +31,7 @@ class FlagRepoPsql extends FlagRepo[ConnectionIO] with DoobieOps {
       variantName: String,
       variantValue: String,
       percentage: Int,
-      sortOrder: Int
+      sortOrder: Int,
   )
 
   // Row for rules with conditions
@@ -47,7 +47,7 @@ class FlagRepoPsql extends FlagRepo[ConnectionIO] with DoobieOps {
       conditionMatchType: Option[MatchType],
       conditionKey: Option[String],
       conditionValue: Option[String],
-      conditionOrderIndex: Option[Int]
+      conditionOrderIndex: Option[Int],
   )
 
   private def listAllFlags: ConnectionIO[List[FlagRow]] =
@@ -98,7 +98,7 @@ class FlagRepoPsql extends FlagRepo[ConnectionIO] with DoobieOps {
       projectId: Int,
       organizationId: Int,
       projectName: String,
-      envName: String
+      envName: String,
   )
 
   private def listAllEnvironments: ConnectionIO[List[EnvironmentRow]] =
@@ -125,7 +125,7 @@ class FlagRepoPsql extends FlagRepo[ConnectionIO] with DoobieOps {
       ruleIndex: Option[Int],
       matchType: Option[MatchType],
       key: Option[String],
-      value: Option[String]
+      value: Option[String],
   )
 
   private def listAllSegments: ConnectionIO[Map[Int, Seq[Segment]]] =
@@ -299,7 +299,7 @@ class FlagRepoPsql extends FlagRepo[ConnectionIO] with DoobieOps {
       variantRows: List[VariantRow],
       ruleRows: List[RuleConditionRow],
       apiKeys: Seq[String],
-      segments: Seq[Segment]
+      segments: Seq[Segment],
   ): Environment = {
     // Group rule rows by flag key
     val rulesByFlag: Map[String, Seq[FlagRule]] = ruleRows
@@ -351,7 +351,7 @@ class FlagRepoPsql extends FlagRepo[ConnectionIO] with DoobieOps {
         row.flagDefaultValue,
         rules,
         variants,
-        row.enabled
+        row.enabled,
       )
     }.sortBy(_.key)
 
@@ -363,7 +363,7 @@ class FlagRepoPsql extends FlagRepo[ConnectionIO] with DoobieOps {
       envRow.envName,
       apiKeys,
       flags,
-      segments
+      segments,
     )
   }
 
@@ -429,7 +429,7 @@ class FlagRepoPsql extends FlagRepo[ConnectionIO] with DoobieOps {
               row.flagDefaultValue,
               rules,
               variants,
-              row.enabled
+              row.enabled,
             )
           }.sortBy(_.key)
           envId -> flags
@@ -448,7 +448,7 @@ class FlagRepoPsql extends FlagRepo[ConnectionIO] with DoobieOps {
           envRow.envName,
           apiKeysForEnv,
           flags,
-          segmentsForProject
+          segmentsForProject,
         )
       }
     }

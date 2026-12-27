@@ -23,7 +23,7 @@ class OidcLoginService[F[_]: Async](
     config: OidcConfig,
     discovery: OidcDiscovery[F],
     validator: JwtValidator[F],
-    stateService: OAuthStateService[F]
+    stateService: OAuthStateService[F],
 ) {
 
   /** Returns the IdP authorization URL and the binding value to set in a cookie. */
@@ -81,7 +81,7 @@ class OidcLoginService[F[_]: Async](
             "redirect_uri"  -> config.redirectUrl,
             "client_id"     -> config.clientId,
             "client_secret" -> config.clientSecret,
-            "code_verifier" -> verifier
+            "code_verifier" -> verifier,
           )
         )
         .putHeaders(Header.Raw(org.typelevel.ci.CIString("Accept"), "application/json"))

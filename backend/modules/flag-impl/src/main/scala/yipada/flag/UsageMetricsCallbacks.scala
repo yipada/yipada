@@ -26,7 +26,7 @@ object UsageMetricsCallbacks {
   /** Create an onRequest callback for FlagService */
   def onRequest[F[_]](
       repo: UsageMetricsRepo[ConnectionIO],
-      xa: ConnectionIO ~> F
+      xa: ConnectionIO ~> F,
   ): OnRequest[F] = { (env: Environment, isBulk: Boolean) =>
     xa(repo.recordRequest(env.id, env.projectId, env.organizationId, isBulk))
   }
@@ -35,7 +35,7 @@ object UsageMetricsCallbacks {
   def sseCallbacks[F[_]: Concurrent](
       repo: UsageMetricsRepo[ConnectionIO],
       xa: ConnectionIO ~> F,
-      metrics: Metrics[F]
+      metrics: Metrics[F],
   ): F[SseMetricsCallbacks[F]] =
     Ref.of[F, Map[Int, SseConnectionInfo]](Map.empty).map { connectionInfo =>
       SseMetricsCallbacks[F](
@@ -54,7 +54,7 @@ object UsageMetricsCallbacks {
           } yield (),
         onEvent = env => xa(repo.recordSseEvent(env.id, env.projectId, env.organizationId)),
         onHeartbeat =
-          (env, connectionId) => xa(repo.recordSseHeartbeat(connectionId, env.id, env.projectId, env.organizationId))
+          (env, connectionId) => xa(repo.recordSseHeartbeat(connectionId, env.id, env.projectId, env.organizationId)),
       )
     }
 }

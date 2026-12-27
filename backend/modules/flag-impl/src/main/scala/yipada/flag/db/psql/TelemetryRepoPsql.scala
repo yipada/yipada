@@ -54,7 +54,7 @@ class TelemetryRepoPsql extends TelemetryRepo[ConnectionIO] with DoobieOps {
       features: Option[String],
       firstSeenAt: Instant,
       lastSeenAt: Instant,
-      requestCount: Long
+      requestCount: Long,
   )
 
   private def rowToRecord(row: TelemetryRow): SdkTelemetryRecord = {
@@ -72,7 +72,7 @@ class TelemetryRepoPsql extends TelemetryRepo[ConnectionIO] with DoobieOps {
       features = featuresMap,
       firstSeenAt = row.firstSeenAt,
       lastSeenAt = row.lastSeenAt,
-      requestCount = row.requestCount
+      requestCount = row.requestCount,
     )
   }
 

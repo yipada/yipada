@@ -8,7 +8,7 @@ case class RefreshTokenRecord(
     id: RefreshTokenId,
     userId: UserId,
     expiresAt: Instant,
-    revokedAt: Option[Instant]
+    revokedAt: Option[Instant],
 )
 
 trait RefreshTokenRepo[F[_]] {

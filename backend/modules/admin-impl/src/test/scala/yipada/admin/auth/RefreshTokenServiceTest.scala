@@ -35,7 +35,7 @@ class RefreshTokenServiceTest
     ttl = 7.days,
     cookieName = "test_refresh_token",
     cookiePath = "/api/test",
-    secure = true
+    secure = true,
   )
 
   private def createService(repo: RefreshTokenRepo[ConnectionIO]): RefreshTokenService[IO] =

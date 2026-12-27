@@ -24,7 +24,7 @@ import yipada.admin.db.{
   FlagRulesRepo,
   FlagRulesVersionRepo,
   OutboxEventWrite,
-  SegmentRepo
+  SegmentRepo,
 }
 import yipada.admin.events.EventTypes
 import yipada.admin.http.Codecs.given
@@ -44,7 +44,7 @@ import yipada.core.model.{
   OrgId,
   ProjectId,
   RuleCondition,
-  UserId
+  UserId,
 }
 import yipada.test.TestSupport
 
@@ -67,10 +67,10 @@ class FlagRulesServerEndpointsTest
     matchRules = Seq(
       MatchRule(
         RuleCondition.MatchConditions(NonEmptyList.one(MatchCondition("country", "US", MatchType.Equals))),
-        "on"
+        "on",
       )
     ),
-    variants = None
+    variants = None,
   )
 
   // Helper to create endpoints with mocked dependencies
@@ -82,7 +82,7 @@ class FlagRulesServerEndpointsTest
       outboxRepo: EventOutboxRepo[ConnectionIO] = mock[EventOutboxRepo[ConnectionIO]],
       segmentRepo: SegmentRepo[ConnectionIO] = mock[SegmentRepo[ConnectionIO]],
       permissions: PermissionChecks[IO] = allowAllPermissions,
-      security: String => IO[Either[ErrorResponse, AuthenticatedUser]] = authenticatedAs(testUser)
+      security: String => IO[Either[ErrorResponse, AuthenticatedUser]] = authenticatedAs(testUser),
   ): FlagRulesServerEndpoints[IO] =
     FlagRulesServerEndpoints(
       flagRulesRepo,
@@ -93,7 +93,7 @@ class FlagRulesServerEndpointsTest
       segmentRepo,
       permissions,
       security,
-      testTransact
+      testTransact,
     )
 
   // ==================== getFlagRules tests ====================
@@ -272,10 +272,10 @@ class FlagRulesServerEndpointsTest
       matchRules = Seq(
         MatchRule(
           RuleCondition.MatchConditions(NonEmptyList.one(MatchCondition("country", "US", MatchType.Equals))),
-          "" // Empty return value
+          "", // Empty return value
         )
       ),
-      variants = None
+      variants = None,
     )
 
     (flagRepo.getById)
@@ -307,10 +307,10 @@ class FlagRulesServerEndpointsTest
       matchRules = Seq(
         MatchRule(
           RuleCondition.MatchConditions(NonEmptyList.one(MatchCondition("", "US", MatchType.Equals))), // Empty key
-          "on"
+          "on",
         )
       ),
-      variants = None
+      variants = None,
     )
 
     (flagRepo.getById)
@@ -347,7 +347,7 @@ class FlagRulesServerEndpointsTest
       enabled = true,
       defaultValue = "false",
       matchRules = Seq.empty,
-      variants = None
+      variants = None,
     )
 
     (flagRepo.getById)
@@ -414,7 +414,7 @@ class FlagRulesServerEndpointsTest
       enabled = true,
       defaultValue = "false",
       matchRules = Seq.empty,
-      variants = None
+      variants = None,
     )
 
     (flagRepo.getById)
@@ -476,7 +476,7 @@ class FlagRulesServerEndpointsTest
     val enabledStatus = List(
       FlagEnabledStatus(featureFlagId(1), envId(1), enabled = true, hasTargetingRules = false, hasRollout = false),
       FlagEnabledStatus(featureFlagId(1), envId(2), enabled = false, hasTargetingRules = true, hasRollout = false),
-      FlagEnabledStatus(featureFlagId(2), envId(1), enabled = true, hasTargetingRules = false, hasRollout = true)
+      FlagEnabledStatus(featureFlagId(2), envId(1), enabled = true, hasTargetingRules = false, hasRollout = true),
     )
 
     (flagRulesRepo.getEnabledStatusByProject)

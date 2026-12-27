@@ -11,7 +11,7 @@ trait PasswordResetRepo[F[_]] {
   def create(
       userId: UserId,
       createdBy: UserId,
-      expiresAt: Instant
+      expiresAt: Instant,
   ): F[Either[String, (PasswordResetTokenId, String)]]
 
   def getByToken(token: String): F[Option[PasswordResetToken]]

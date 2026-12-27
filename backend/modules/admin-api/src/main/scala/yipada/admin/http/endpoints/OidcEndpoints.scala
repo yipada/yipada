@@ -29,7 +29,7 @@ object OidcEndpoints {
     (Option[String], Option[String], Option[String], Option[String]),
     ErrorResponse,
     (CookieValueWithMeta, String),
-    Any
+    Any,
   ] =
     oidcBase.get
       .in("callback")

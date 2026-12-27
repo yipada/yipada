@@ -5,7 +5,7 @@ import yipada.core.model.{FlagValueType, MatchCondition, SegmentRule, Variants}
 /** Internal identity representation for flag evaluation */
 case class Identity(
     id: String,
-    traits: Map[String, String]
+    traits: Map[String, String],
 )
 
 enum FlagRuleCondition {
@@ -15,7 +15,7 @@ enum FlagRuleCondition {
 
 case class FlagRule(
     condition: FlagRuleCondition,
-    flagValue: String
+    flagValue: String,
 )
 
 case class Flag(
@@ -24,12 +24,12 @@ case class Flag(
     defaultValue: String,
     rules: Seq[FlagRule],
     variants: Option[Variants] = None,
-    enabled: Boolean = true
+    enabled: Boolean = true,
 )
 
 case class Segment(
     id: Int,
-    rules: Seq[SegmentRule]
+    rules: Seq[SegmentRule],
 )
 
 case class Environment(
@@ -40,7 +40,7 @@ case class Environment(
     name: String,
     apiKeys: Seq[String],
     flags: Seq[Flag],
-    segments: Seq[Segment] = Seq.empty
+    segments: Seq[Segment] = Seq.empty,
 )
 
 /** Client type classification for SDK telemetry */
@@ -58,7 +58,7 @@ case class SdkTelemetry(
     runtimeVersion: Option[String] = None,
     os: Option[String] = None,
     arch: Option[String] = None,
-    features: Option[Map[String, String]] = None
+    features: Option[Map[String, String]] = None,
 )
 
 /** Aggregated SDK telemetry record stored in database */
@@ -73,7 +73,7 @@ case class SdkTelemetryRecord(
     features: Option[Map[String, String]],
     firstSeenAt: java.time.Instant,
     lastSeenAt: java.time.Instant,
-    requestCount: Long
+    requestCount: Long,
 )
 
 // =============================================================================
@@ -88,7 +88,7 @@ case class SseConnection(
     sdkName: Option[String],
     sdkVersion: Option[String],
     connectedAt: java.time.Instant,
-    ipAddress: Option[String]
+    ipAddress: Option[String],
 )
 
 /** Hourly usage metrics for an environment */
@@ -103,7 +103,7 @@ case class UsageMetrics(
     completedSseSessions: Int,
     sseConnectionSeconds: Long,
     sseEventsSent: Long,
-    sseHeartbeatsSent: Long
+    sseHeartbeatsSent: Long,
 )
 
 /** Monthly usage summary for an organization */
@@ -113,5 +113,5 @@ case class MonthlyUsage(
     totalRequests: Long,
     totalCompletedSseSessions: Long,
     totalSseConnectionHours: BigDecimal,
-    totalSseEvents: Long
+    totalSseEvents: Long,
 )

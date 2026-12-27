@@ -13,7 +13,7 @@ case class SlackIncomingWebhookInfo(
     url: String,
     channel: String,
     channelId: String,
-    configurationUrl: String
+    configurationUrl: String,
 )
 
 object SlackIncomingWebhookInfo {
@@ -30,7 +30,7 @@ case class SlackOAuthResponse(
     ok: Boolean,
     teamId: String,
     teamName: String,
-    incomingWebhook: SlackIncomingWebhookInfo
+    incomingWebhook: SlackIncomingWebhookInfo,
 )
 
 object SlackOAuthResponse {
@@ -50,7 +50,7 @@ enum SlackOAuthError {
 
 class SlackOAuthService[F[_]: Async: Logger](
     client: Client[F],
-    config: SlackOAuthConfig
+    config: SlackOAuthConfig,
 ) {
 
   private val logger = Logger[F]
@@ -60,7 +60,7 @@ class SlackOAuthService[F[_]: Async: Logger](
       "client_id"    -> config.clientId,
       "scope"        -> "incoming-webhook",
       "redirect_uri" -> config.callbackUrl,
-      "state"        -> state
+      "state"        -> state,
     )
     val query = params.map { case (k, v) => s"$k=${Uri.encode(v)}" }.mkString("&")
     s"${config.authorizeUrl}?$query"
@@ -72,7 +72,7 @@ class SlackOAuthService[F[_]: Async: Logger](
       "client_id"     -> config.clientId,
       "client_secret" -> config.clientSecret,
       "code"          -> code,
-      "redirect_uri"  -> config.callbackUrl
+      "redirect_uri"  -> config.callbackUrl,
     )
 
     val request = Request[F](Method.POST, uri)
@@ -97,7 +97,7 @@ class SlackOAuthService[F[_]: Async: Logger](
 object SlackOAuthService {
   def apply[F[_]: Async: Logger](
       client: Client[F],
-      config: SlackOAuthConfig
+      config: SlackOAuthConfig,
   ): SlackOAuthService[F] =
     new SlackOAuthService[F](client, config)
 }

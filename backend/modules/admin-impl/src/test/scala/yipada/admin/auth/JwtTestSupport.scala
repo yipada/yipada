@@ -39,7 +39,7 @@ trait JwtTestSupport {
           "use" -> "sig".asJson,
           "n"   -> n.asJson,
           "e"   -> e.asJson,
-          "alg" -> "RS256".asJson
+          "alg" -> "RS256".asJson,
         )
       )
     )
@@ -62,7 +62,7 @@ trait JwtTestSupport {
       lastName: String = "User",
       usePreferredUsername: Boolean = false,
       emailVerified: Option[Boolean] = None,
-      nonce: Option[String] = None
+      nonce: Option[String] = None,
   ): String = {
     val now = java.time.Instant.now()
     val exp = if expired then now.minusSeconds(3600) else now.plusSeconds(3600)
@@ -71,7 +71,7 @@ trait JwtTestSupport {
     val baseFields = List(
       (if usePreferredUsername then "preferred_username" else "email") -> email.asJson,
       "given_name"                                                     -> firstName.asJson,
-      "family_name"                                                    -> lastName.asJson
+      "family_name"                                                    -> lastName.asJson,
     )
     val withVerified = emailVerified.fold(baseFields)(v => baseFields :+ ("email_verified" -> v.asJson))
     val contentJson  = Json.obj(nonce.fold(withVerified)(n => withVerified :+ ("nonce" -> n.asJson))*)
@@ -82,13 +82,13 @@ trait JwtTestSupport {
       audience = audience.map(Set(_)),
       expiration = Some(exp.getEpochSecond),
       issuedAt = Some(iat.getEpochSecond),
-      content = contentJson.noSpaces
+      content = contentJson.noSpaces,
     )
 
     val header = JwtHeader(
       algorithm = Some(JwtAlgorithm.RS256),
       typ = Some("JWT"),
-      keyId = Some(kid)
+      keyId = Some(kid),
     )
 
     JwtCirce.encode(header, claim, testKeyPair.getPrivate)
@@ -97,7 +97,7 @@ trait JwtTestSupport {
   /** Create a JWT without a subject claim */
   def createJwtWithoutSubject(
       email: String,
-      issuer: String = testIssuer
+      issuer: String = testIssuer,
   ): String = {
     val now = java.time.Instant.now()
     val exp = now.plusSeconds(3600)
@@ -109,13 +109,13 @@ trait JwtTestSupport {
       issuer = Some(issuer),
       audience = Some(Set(testAudience)),
       expiration = Some(exp.getEpochSecond),
-      content = contentJson.noSpaces
+      content = contentJson.noSpaces,
     )
 
     val header = JwtHeader(
       algorithm = Some(JwtAlgorithm.RS256),
       typ = Some("JWT"),
-      keyId = Some(testKid)
+      keyId = Some(testKid),
     )
 
     JwtCirce.encode(header, claim, testKeyPair.getPrivate)
@@ -125,7 +125,7 @@ trait JwtTestSupport {
   def createMinimalJwt(
       subject: String,
       email: String,
-      issuer: String = testIssuer
+      issuer: String = testIssuer,
   ): String = {
     val now = java.time.Instant.now()
     val exp = now.plusSeconds(3600)
@@ -138,13 +138,13 @@ trait JwtTestSupport {
       issuer = Some(issuer),
       audience = Some(Set(testAudience)),
       expiration = Some(exp.getEpochSecond),
-      content = contentJson.noSpaces
+      content = contentJson.noSpaces,
     )
 
     val header = JwtHeader(
       algorithm = Some(JwtAlgorithm.RS256),
       typ = Some("JWT"),
-      keyId = Some(testKid)
+      keyId = Some(testKid),
     )
 
     JwtCirce.encode(header, claim, testKeyPair.getPrivate)
@@ -165,14 +165,14 @@ trait JwtTestSupport {
   /** Create OidcConfig for tests */
   def testOidcConfig(
       issuerUrl: String = testIssuer,
-      clientId: String = testAudience
+      clientId: String = testAudience,
   ): OidcConfig =
     OidcConfig(
       issuerUrl = issuerUrl,
       clientId = clientId,
       clientSecret = "test-secret",
       redirectUrl = "https://api.example.com/api/v1/auth/oidc/callback",
-      frontendUrl = "https://app.example.com"
+      frontendUrl = "https://app.example.com",
     )
 
   val testJwksUri: cats.effect.IO[String] = cats.effect.IO.pure("https://test-issuer.example.com/jwks")

@@ -14,7 +14,7 @@ private[server] object OutboxEventHelper {
   def namedEntityJson[A](id: A, name: Option[String])(using entityId: EntityId[A]): Json =
     Json.obj(
       "id"   -> entityId.value(id).asJson,
-      "name" -> name.asJson
+      "name" -> name.asJson,
     )
 
   def flagJson(flagId: FeatureFlagId, key: Option[String], name: Option[String])(using
@@ -23,14 +23,14 @@ private[server] object OutboxEventHelper {
     Json.obj(
       "id"   -> entityId.value(flagId).asJson,
       "key"  -> key.asJson,
-      "name" -> name.asJson
+      "name" -> name.asJson,
     )
 
   private def actorJson(user: AuthenticatedUser): Json =
     Json.obj(
       "id"    -> Json.fromInt(user.id.value),
       "email" -> user.email.asJson,
-      "name"  -> s"${user.firstName} ${user.lastName}".trim.asJson
+      "name"  -> s"${user.firstName} ${user.lastName}".trim.asJson,
     )
 
   private def scopeJson(
@@ -40,12 +40,12 @@ private[server] object OutboxEventHelper {
       projectId: ProjectId,
       projectName: Option[String],
       environmentId: Option[EnvId],
-      envName: Option[String]
+      envName: Option[String],
   )(using EntityId[OrgId], EntityId[ProjectId], EntityId[EnvId]): Json = {
     val base = List(
       "actor"   -> actorJson(user),
       "org"     -> namedEntityJson(orgId, orgName),
-      "project" -> namedEntityJson(projectId, projectName)
+      "project" -> namedEntityJson(projectId, projectName),
     )
     val env = environmentId.map(eid => "environment" -> namedEntityJson(eid, envName))
     Json.obj((base ++ env.toList)*)
@@ -64,7 +64,7 @@ private[server] object OutboxEventHelper {
       orgName: Option[String],
       projectName: Option[String],
       envName: Option[String] = None,
-      payload: Json
+      payload: Json,
   )(using EntityId[OrgId], EntityId[ProjectId], EntityId[EnvId]): ConnectionIO[Unit] =
     enqueueEvent(
       outboxRepo = outboxRepo,
@@ -80,7 +80,7 @@ private[server] object OutboxEventHelper {
       orgName = orgName,
       projectName = projectName,
       envName = envName,
-      payload = payload
+      payload = payload,
     )
 
   def enqueueEvent(
@@ -97,7 +97,7 @@ private[server] object OutboxEventHelper {
       orgName: Option[String],
       projectName: Option[String],
       envName: Option[String] = None,
-      payload: Json
+      payload: Json,
   )(using EntityId[OrgId], EntityId[ProjectId], EntityId[EnvId]): ConnectionIO[Unit] = {
     val scope       = scopeJson(user, orgId, orgName, projectId, projectName, environmentId, envName)
     val fullPayload = payload.deepMerge(Json.obj("scope" -> scope))
@@ -117,7 +117,7 @@ private[server] object OutboxEventHelper {
           resourceId = Some(resourceId),
           traceId = None,
           payloadJson = fullPayload.noSpaces,
-          payloadSchemaVersion = 1
+          payloadSchemaVersion = 1,
         )
       )
       .void

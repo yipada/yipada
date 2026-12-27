@@ -38,7 +38,7 @@ object FlagVersionEndpoints {
     (OrgId, ProjectId, FeatureFlagId, EnvId, Option[Int], Option[Int]),
     ErrorResponse,
     PaginatedVersionsResponse,
-    Any
+    Any,
   ] =
     versionsBase.get
       .in(query[Option[Int]]("limit"))
@@ -53,7 +53,7 @@ object FlagVersionEndpoints {
     (OrgId, ProjectId, FeatureFlagId, EnvId, Int),
     ErrorResponse,
     Unit,
-    Any
+    Any,
   ] =
     versionsBase.post
       .in(path[Int]("version") / "rollback")

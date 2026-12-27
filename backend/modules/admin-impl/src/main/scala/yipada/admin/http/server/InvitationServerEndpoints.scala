@@ -29,7 +29,7 @@ class InvitationServerEndpoints[F[_]: Async: Logger](
     permissionService: PermissionService[F],
     securityLogic: String => F[Either[ErrorResponse, AuthenticatedUser]],
     transact: ConnectionIO ~> F,
-    baseUrl: String = ""
+    baseUrl: String = "",
 ) {
 
   private val logger = Logger[F]
@@ -42,7 +42,7 @@ class InvitationServerEndpoints[F[_]: Async: Logger](
       orgId: OrgId,
       email: Email,
       groupIds: List[GroupId],
-      inviterId: UserId
+      inviterId: UserId,
   ): F[Either[ErrorResponse, CreateInvitationResponse]] = {
     val expiresAt = Instant.now().plus(defaultExpirationDays, ChronoUnit.DAYS)
     transact(
@@ -59,7 +59,7 @@ class InvitationServerEndpoints[F[_]: Async: Logger](
       orgId: OrgId,
       email: Email,
       groupIds: List[GroupId],
-      inviterId: UserId
+      inviterId: UserId,
   ): F[Either[ErrorResponse, CreateInvitationResponse]] =
     // Get org name and inviter email for the email
     transact {
@@ -77,7 +77,7 @@ class InvitationServerEndpoints[F[_]: Async: Logger](
               inviteUrl = response.inviteUrl,
               organizationName = org.data.name,
               inviterFirstName = inviter.data.details.firstName,
-              inviterLastName = inviter.data.details.lastName
+              inviterLastName = inviter.data.details.lastName,
             )
             emailService
               .sendInvitation(emailData)
@@ -148,7 +148,7 @@ class InvitationServerEndpoints[F[_]: Async: Logger](
                     createdAt = inv.createdAt,
                     expiresAt = inv.expiresAt,
                     accepted = inv.isAccepted,
-                    inviteUrl = Option.unless(inv.isAccepted || inv.isExpired(now))(inviteUrlFor(inv.token))
+                    inviteUrl = Option.unless(inv.isAccepted || inv.isExpired(now))(inviteUrlFor(inv.token)),
                   )
                 }
               } yield Right(responses)
@@ -207,7 +207,7 @@ class InvitationServerEndpoints[F[_]: Async: Logger](
                     inviteUrl = inviteUrl,
                     organizationName = org.data.name,
                     inviterFirstName = inviter.data.details.firstName,
-                    inviterLastName = inviter.data.details.lastName
+                    inviterLastName = inviter.data.details.lastName,
                   )
                   emailService
                     .sendInvitation(emailData)
@@ -257,7 +257,7 @@ class InvitationServerEndpoints[F[_]: Async: Logger](
                       accessDescription = description,
                       expiresAt = inv.expiresAt,
                       invitedByEmail = inviter.data.details.email.value,
-                      accountExists = inviteeOpt.isDefined
+                      accountExists = inviteeOpt.isDefined,
                     )
                   )
                 case _ => None
@@ -313,7 +313,7 @@ class InvitationServerEndpoints[F[_]: Async: Logger](
 
   private def addUserToGroupsAndAccept(
       userId: UserId,
-      inv: Invitation
+      inv: Invitation,
   ): F[Either[ErrorResponse, AcceptInvitationResponse]] =
     transact {
       for {
@@ -329,7 +329,7 @@ class InvitationServerEndpoints[F[_]: Async: Logger](
             AcceptInvitationResponse(
               userId = userId,
               organizationId = inv.organizationId,
-              message = "Successfully joined the organization"
+              message = "Successfully joined the organization",
             )
           )
         )
@@ -371,6 +371,6 @@ class InvitationServerEndpoints[F[_]: Async: Logger](
     resendInvitation,
     getInvitationByToken,
     acceptInvitation,
-    acceptInvitationAuthenticated
+    acceptInvitationAuthenticated,
   )
 }

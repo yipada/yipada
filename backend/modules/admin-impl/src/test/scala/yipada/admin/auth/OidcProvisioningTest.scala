@@ -52,7 +52,7 @@ class OidcProvisioningTest
       adminEmails: Set[String] = Set.empty,
       defaultOrg: Option[String] = None,
       defaultGroup: Option[String] = None,
-      trustEmail: Boolean = false
+      trustEmail: Boolean = false,
   ) =
     OidcConfig(
       issuerUrl = "https://idp.example.com",
@@ -63,7 +63,7 @@ class OidcProvisioningTest
       adminEmails = adminEmails,
       defaultOrg = defaultOrg,
       defaultGroup = defaultGroup,
-      trustEmail = trustEmail
+      trustEmail = trustEmail,
     )
 
   "provision" should "grant system admin to a verified email on the admin list" in {
@@ -158,7 +158,7 @@ class OidcProvisioningTest
       createdAt = Instant.now(),
       expiresAt = Instant.now().plusSeconds(3600),
       acceptedAt = None,
-      acceptedBy = None
+      acceptedBy = None,
     )
     r.users.findByExternalId.expects("sub-7").returning(connPure(Some(existingUser))).once()
     r.users.upsertFromOidc.expects("sub-7", email, "New", "User").returning(connPure(uid)).once()

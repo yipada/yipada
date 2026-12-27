@@ -108,7 +108,7 @@ class FlagEvaluationTest extends AnyFlatSpec with Matchers with TableDrivenPrope
     // Edge cases
     ("missing trait", MatchType.Equals, "v", "MISSING_TRAIT", false),
     ("empty strings equal", MatchType.Equals, "", "", true),
-    ("empty contains", MatchType.Contains, "", "anything", true)
+    ("empty contains", MatchType.Contains, "", "anything", true),
   )
 
   "conditionMatches" should "handle all match types correctly" in
@@ -138,7 +138,7 @@ class FlagEvaluationTest extends AnyFlatSpec with Matchers with TableDrivenPrope
     val rule = SegmentRule(
       Seq(
         MatchCondition("a", "1", MatchType.Equals),
-        MatchCondition("b", "2", MatchType.Equals)
+        MatchCondition("b", "2", MatchType.Equals),
       )
     )
     service.segmentRuleMatches(rule, mkIdentity("a" -> "1", "b" -> "2")) shouldBe true
@@ -148,7 +148,7 @@ class FlagEvaluationTest extends AnyFlatSpec with Matchers with TableDrivenPrope
     val rule = SegmentRule(
       Seq(
         MatchCondition("a", "1", MatchType.Equals),
-        MatchCondition("b", "2", MatchType.Equals)
+        MatchCondition("b", "2", MatchType.Equals),
       )
     )
     service.segmentRuleMatches(rule, mkIdentity("a" -> "wrong", "b" -> "2")) shouldBe false
@@ -158,7 +158,7 @@ class FlagEvaluationTest extends AnyFlatSpec with Matchers with TableDrivenPrope
     val rule = SegmentRule(
       Seq(
         MatchCondition("a", "1", MatchType.Equals),
-        MatchCondition("b", "2", MatchType.Equals)
+        MatchCondition("b", "2", MatchType.Equals),
       )
     )
     service.segmentRuleMatches(rule, mkIdentity("a" -> "1", "b" -> "wrong")) shouldBe false
@@ -168,7 +168,7 @@ class FlagEvaluationTest extends AnyFlatSpec with Matchers with TableDrivenPrope
     val rule = SegmentRule(
       Seq(
         MatchCondition("a", "1", MatchType.Equals),
-        MatchCondition("b", "2", MatchType.Equals)
+        MatchCondition("b", "2", MatchType.Equals),
       )
     )
     service.segmentRuleMatches(rule, mkIdentity("a" -> "wrong", "b" -> "wrong")) shouldBe false
@@ -184,16 +184,16 @@ class FlagEvaluationTest extends AnyFlatSpec with Matchers with TableDrivenPrope
       Seq(
         MatchCondition("country", "Sweden", MatchType.Equals),
         MatchCondition("email", "@company.com", MatchType.Contains),
-        MatchCondition("age", "18", MatchType.NumberGreaterThan)
+        MatchCondition("age", "18", MatchType.NumberGreaterThan),
       )
     )
     service.segmentRuleMatches(
       rule,
-      mkIdentity("country" -> "Sweden", "email" -> "user@company.com", "age" -> "25")
+      mkIdentity("country" -> "Sweden", "email" -> "user@company.com", "age" -> "25"),
     ) shouldBe true
     service.segmentRuleMatches(
       rule,
-      mkIdentity("country" -> "Sweden", "email" -> "user@company.com", "age" -> "15")
+      mkIdentity("country" -> "Sweden", "email" -> "user@company.com", "age" -> "15"),
     ) shouldBe false
   }
 
@@ -204,8 +204,8 @@ class FlagEvaluationTest extends AnyFlatSpec with Matchers with TableDrivenPrope
       1,
       Seq(
         SegmentRule(Seq(MatchCondition("tier", "premium", MatchType.Equals))),
-        SegmentRule(Seq(MatchCondition("tier", "enterprise", MatchType.Equals)))
-      )
+        SegmentRule(Seq(MatchCondition("tier", "enterprise", MatchType.Equals))),
+      ),
     )
     service.isInSegment(1, mkIdentity("tier" -> "premium"), Seq(segment)) shouldBe true
   }
@@ -215,8 +215,8 @@ class FlagEvaluationTest extends AnyFlatSpec with Matchers with TableDrivenPrope
       1,
       Seq(
         SegmentRule(Seq(MatchCondition("tier", "premium", MatchType.Equals))),
-        SegmentRule(Seq(MatchCondition("tier", "enterprise", MatchType.Equals)))
-      )
+        SegmentRule(Seq(MatchCondition("tier", "enterprise", MatchType.Equals))),
+      ),
     )
     service.isInSegment(1, mkIdentity("tier" -> "enterprise"), Seq(segment)) shouldBe true
   }
@@ -226,8 +226,8 @@ class FlagEvaluationTest extends AnyFlatSpec with Matchers with TableDrivenPrope
       1,
       Seq(
         SegmentRule(Seq(MatchCondition("tier", "premium", MatchType.Equals))),
-        SegmentRule(Seq(MatchCondition("tier", "enterprise", MatchType.Equals)))
-      )
+        SegmentRule(Seq(MatchCondition("tier", "enterprise", MatchType.Equals))),
+      ),
     )
     service.isInSegment(1, mkIdentity("tier" -> "basic"), Seq(segment)) shouldBe false
   }
@@ -263,11 +263,11 @@ class FlagEvaluationTest extends AnyFlatSpec with Matchers with TableDrivenPrope
         SegmentRule(
           Seq(
             MatchCondition("tier", "premium", MatchType.Equals),
-            MatchCondition("country", "Sweden", MatchType.Equals)
+            MatchCondition("country", "Sweden", MatchType.Equals),
           )
         ),
-        SegmentRule(Seq(MatchCondition("tier", "enterprise", MatchType.Equals)))
-      )
+        SegmentRule(Seq(MatchCondition("tier", "enterprise", MatchType.Equals))),
+      ),
     )
 
     // Matches first rule (both conditions)
@@ -286,7 +286,7 @@ class FlagEvaluationTest extends AnyFlatSpec with Matchers with TableDrivenPrope
       key: String = "test-flag",
       rules: Seq[FlagRule] = Seq.empty,
       variants: Option[Variants] = None,
-      enabled: Boolean = true
+      enabled: Boolean = true,
   ) = Flag(key, FlagValueType.String, "default", rules, variants, enabled)
 
   "evaluateFlag" should "return Disabled for disabled flag" in {
@@ -298,7 +298,7 @@ class FlagEvaluationTest extends AnyFlatSpec with Matchers with TableDrivenPrope
     service.evaluateFlag(
       mkFlag(enabled = false, rules = rules),
       mkIdentity("a" -> "1"),
-      Seq.empty
+      Seq.empty,
     ) shouldBe EvalResult.Disabled
   }
 
@@ -314,7 +314,7 @@ class FlagEvaluationTest extends AnyFlatSpec with Matchers with TableDrivenPrope
   it should "return Rule with index 0 for first matching rule" in {
     val rules = Seq(
       FlagRule(FlagRuleCondition.Conditions(Seq(MatchCondition("a", "1", MatchType.Equals))), "first"),
-      FlagRule(FlagRuleCondition.Conditions(Seq(MatchCondition("b", "2", MatchType.Equals))), "second")
+      FlagRule(FlagRuleCondition.Conditions(Seq(MatchCondition("b", "2", MatchType.Equals))), "second"),
     )
     service.evaluateFlag(mkFlag(rules = rules), mkIdentity("a" -> "1"), Seq.empty) shouldBe EvalResult.Rule("first", 0)
   }
@@ -322,7 +322,7 @@ class FlagEvaluationTest extends AnyFlatSpec with Matchers with TableDrivenPrope
   it should "return Rule with index 1 for second matching rule" in {
     val rules = Seq(
       FlagRule(FlagRuleCondition.Conditions(Seq(MatchCondition("a", "1", MatchType.Equals))), "first"),
-      FlagRule(FlagRuleCondition.Conditions(Seq(MatchCondition("b", "2", MatchType.Equals))), "second")
+      FlagRule(FlagRuleCondition.Conditions(Seq(MatchCondition("b", "2", MatchType.Equals))), "second"),
     )
     service.evaluateFlag(mkFlag(rules = rules), mkIdentity("b" -> "2"), Seq.empty) shouldBe EvalResult.Rule("second", 1)
   }
@@ -330,7 +330,7 @@ class FlagEvaluationTest extends AnyFlatSpec with Matchers with TableDrivenPrope
   it should "return first matching rule when multiple match" in {
     val rules = Seq(
       FlagRule(FlagRuleCondition.Conditions(Seq(MatchCondition("a", "1", MatchType.Equals))), "first"),
-      FlagRule(FlagRuleCondition.Conditions(Seq(MatchCondition("a", "1", MatchType.Equals))), "second")
+      FlagRule(FlagRuleCondition.Conditions(Seq(MatchCondition("a", "1", MatchType.Equals))), "second"),
     )
     service.evaluateFlag(mkFlag(rules = rules), mkIdentity("a" -> "1"), Seq.empty) shouldBe EvalResult.Rule("first", 0)
   }
@@ -350,7 +350,7 @@ class FlagEvaluationTest extends AnyFlatSpec with Matchers with TableDrivenPrope
     val flag = mkFlag(rules = Seq(rule), variants = Some(Variants(Seq(Variant("v1", "var-val", 100)), "uid")))
     service.evaluateFlag(flag, mkIdentity("vip" -> "true", "uid" -> "test"), Seq.empty) shouldBe EvalResult.Rule(
       "rule-val",
-      0
+      0,
     )
   }
 
@@ -359,7 +359,7 @@ class FlagEvaluationTest extends AnyFlatSpec with Matchers with TableDrivenPrope
     val flag = mkFlag(rules = Seq(rule), variants = Some(Variants(Seq(Variant("v1", "var-val", 100)), "uid")))
     service.evaluateFlag(flag, mkIdentity("vip" -> "false", "uid" -> "test"), Seq.empty) shouldBe EvalResult.Variant(
       "var-val",
-      "v1"
+      "v1",
     )
   }
 

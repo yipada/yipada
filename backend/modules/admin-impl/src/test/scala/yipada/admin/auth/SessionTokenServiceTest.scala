@@ -22,13 +22,13 @@ class SessionTokenServiceTest extends AsyncFlatSpec with AsyncIOSpec with Matche
     email = "test@example.com",
     firstName = "Test",
     lastName = "User",
-    authMethod = AuthMethod.Password
+    authMethod = AuthMethod.Password,
   )
 
   private def createService(
       secret: String = testSecret,
       ttl: FiniteDuration = testTtl,
-      isSessionValid: SessionPayload => IO[Boolean] = _ => IO.pure(true)
+      isSessionValid: SessionPayload => IO[Boolean] = _ => IO.pure(true),
   ): SessionTokenService[IO] =
     SessionTokenService[IO](secret, ttl, isSessionValid)
 
@@ -196,7 +196,7 @@ class SessionTokenServiceTest extends AsyncFlatSpec with AsyncIOSpec with Matche
     val users   = Seq(
       testUser.copy(id = userId(1)),
       testUser.copy(id = userId(100)),
-      testUser.copy(id = userId(999999))
+      testUser.copy(id = userId(999999)),
     )
 
     users.traverse { user =>

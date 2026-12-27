@@ -13,7 +13,7 @@ case class DeviceCode(
     createdAt: Instant,
     expiresAt: Instant,
     authorizedAt: Option[Instant],
-    polledAt: Option[Instant]
+    polledAt: Option[Instant],
 )
 
 trait DeviceCodeRepo[F[_]] {

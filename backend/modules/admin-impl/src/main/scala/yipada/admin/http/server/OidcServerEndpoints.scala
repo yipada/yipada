@@ -16,7 +16,7 @@ class OidcServerEndpoints[F[_]: Async: Logger](
     loginService: OidcLoginService[F],
     provisioning: OidcProvisioning[F],
     refreshTokenService: RefreshTokenService[F],
-    bindingCookie: String => ResponseCookie
+    bindingCookie: String => ResponseCookie,
 ) {
 
   private val logger = Logger[F]
@@ -35,7 +35,7 @@ class OidcServerEndpoints[F[_]: Async: Logger](
         case org.http4s.SameSite.Lax    => Cookie.SameSite.Lax
         case org.http4s.SameSite.None   => Cookie.SameSite.None
       },
-      otherDirectives = Map.empty
+      otherDirectives = Map.empty,
     )
 
   /** An empty refresh cookie: redirect-only responses must not leave a stale session behind. */

@@ -38,8 +38,8 @@ class SetupServerEndpointsTest
       externalId = None,
       authMethod = AuthMethod.Password,
       details =
-        UserDetails(email = Email.fromStringUnsafe("existing@example.com"), firstName = "Existing", lastName = "User")
-    )
+        UserDetails(email = Email.fromStringUnsafe("existing@example.com"), firstName = "Existing", lastName = "User"),
+    ),
   )
 
   // Mock PasswordAuth
@@ -57,7 +57,7 @@ class SetupServerEndpointsTest
   // Helper to create endpoints with mocked dependencies
   private def createEndpoints(
       userRepo: UserRepo[ConnectionIO],
-      passwordAuth: PasswordAuth[IO] = mockPasswordAuth
+      passwordAuth: PasswordAuth[IO] = mockPasswordAuth,
   ): SetupServerEndpoints[IO] =
     SetupServerEndpoints(
       userRepo,
@@ -65,7 +65,7 @@ class SetupServerEndpointsTest
       passwordAuth,
       AuthMode.Simple,
       emailEnabled = false,
-      testTransact
+      testTransact,
     )
 
   // ==================== status tests ====================

@@ -17,14 +17,14 @@ import yipada.admin.db.{
   EventDeliveryRepo,
   EventDestinationRepo,
   ProjectWebhook,
-  ProjectWebhookWrite
+  ProjectWebhookWrite,
 }
 import yipada.admin.events.{
   DeliveryPermanentFailure,
   DeliveryRetryableFailure,
   DeliverySuccess,
   EventDeliverySender,
-  EventType
+  EventType,
 }
 import yipada.admin.http.endpoints.BaseEndpoints.ErrorResponse
 import yipada.admin.http.endpoints.WebhookEndpoints
@@ -40,7 +40,7 @@ import yipada.admin.http.endpoints.WebhookEndpoints.{
   WebhookResponse,
   WebhookSecretResponse,
   WebhookSecretRotationStatus,
-  WebhookTestResponse
+  WebhookTestResponse,
 }
 import yipada.core.db.RepositoryError
 import yipada.core.model.{EnvId, OrgId, ProjectId}
@@ -57,7 +57,7 @@ class WebhookServerEndpoints[F[_]: Async: UUIDGen](
     permissionChecks: PermissionChecks[F],
     securityLogic: String => F[Either[ErrorResponse, AuthenticatedUser]],
     transact: ConnectionIO ~> F,
-    allowLocalUrls: Boolean = false
+    allowLocalUrls: Boolean = false,
 ) {
   private val secureRandom            = new SecureRandom()
   private val defaultDeliveryLogLimit = 50
@@ -141,7 +141,7 @@ class WebhookServerEndpoints[F[_]: Async: UUIDGen](
                     projectId = projectId,
                     userId = user.id,
                     request = request,
-                    existingSecret = existing.secretCurrent
+                    existingSecret = existing.secretCurrent,
                   )
                   transact(repo.updateProjectWebhook(orgId, projectId, webhookId, write)).map {
                     case Left(_: RepositoryError.UniqueConstraintViolation) =>
@@ -193,7 +193,7 @@ class WebhookServerEndpoints[F[_]: Async: UUIDGen](
                         Right(
                           WebhookSecretResponse(
                             signingSecret = secret,
-                            rotation = Some(WebhookSecretRotationStatus(oldSecretValidUntil = oldSecretValidUntil))
+                            rotation = Some(WebhookSecretRotationStatus(oldSecretValidUntil = oldSecretValidUntil)),
                           )
                         )
                       }
@@ -337,10 +337,10 @@ class WebhookServerEndpoints[F[_]: Async: UUIDGen](
                             lastHttpStatus = e.lastHttpStatus,
                             lastError = e.lastError,
                             createdAt = e.createdAt,
-                            updatedAt = e.updatedAt
+                            updatedAt = e.updatedAt,
                           )
                         ),
-                        total = total
+                        total = total,
                       )
                     )
                   }
@@ -368,7 +368,7 @@ class WebhookServerEndpoints[F[_]: Async: UUIDGen](
                       durationMs = a.durationMs,
                       responseStatus = a.responseStatus,
                       errorClass = a.errorClass,
-                      errorMessage = a.errorMessage
+                      errorMessage = a.errorMessage,
                     )
                   )
                 )
@@ -391,13 +391,13 @@ class WebhookServerEndpoints[F[_]: Async: UUIDGen](
       testProjectWebhook,
       testProjectWebhookDraft,
       listWebhookDeliveries,
-      listWebhookDeliveryAttempts
+      listWebhookDeliveryAttempts,
     )
 
   private def validateCreateRequest(
       orgId: OrgId,
       projectId: ProjectId,
-      request: CreateWebhookRequest
+      request: CreateWebhookRequest,
   ): F[Either[ErrorResponse, Unit]] =
     (for {
       _ <- validateCommonFields(
@@ -405,7 +405,7 @@ class WebhookServerEndpoints[F[_]: Async: UUIDGen](
         url = request.url,
         eventTypes = request.eventTypes,
         timeoutMs = request.timeoutMs,
-        maxAttempts = request.maxAttempts
+        maxAttempts = request.maxAttempts,
       )
     } yield ()).pure[F].flatMap {
       case Left(err) => Async[F].pure(Left(err))
@@ -415,7 +415,7 @@ class WebhookServerEndpoints[F[_]: Async: UUIDGen](
   private def validateUpdateRequest(
       orgId: OrgId,
       projectId: ProjectId,
-      request: UpdateWebhookRequest
+      request: UpdateWebhookRequest,
   ): F[Either[ErrorResponse, Unit]] =
     (for {
       _ <- validateCommonFields(
@@ -423,7 +423,7 @@ class WebhookServerEndpoints[F[_]: Async: UUIDGen](
         url = request.url,
         eventTypes = request.eventTypes,
         timeoutMs = request.timeoutMs,
-        maxAttempts = request.maxAttempts
+        maxAttempts = request.maxAttempts,
       )
       _ <- request.signingSecret match {
         case Some(value) if value.trim.isEmpty => Left(ErrorResponse("signingSecret cannot be empty"))
@@ -439,7 +439,7 @@ class WebhookServerEndpoints[F[_]: Async: UUIDGen](
       url: String,
       eventTypes: List[EventType],
       timeoutMs: Option[Int],
-      maxAttempts: Option[Int]
+      maxAttempts: Option[Int],
   ): Either[ErrorResponse, Unit] =
     if name.trim.isEmpty then Left(ErrorResponse("name cannot be empty"))
     else if url.trim.isEmpty then Left(ErrorResponse("url cannot be empty"))
@@ -482,7 +482,7 @@ class WebhookServerEndpoints[F[_]: Async: UUIDGen](
   private def validateEnvironment(
       orgId: OrgId,
       projectId: ProjectId,
-      environmentId: Option[EnvId]
+      environmentId: Option[EnvId],
   ): F[Either[ErrorResponse, Unit]] =
     environmentId match {
       case None        => Async[F].pure(Right(()))
@@ -497,7 +497,7 @@ class WebhookServerEndpoints[F[_]: Async: UUIDGen](
       projectId: ProjectId,
       userId: yipada.core.model.UserId,
       request: CreateWebhookRequest,
-      signingSecret: String
+      signingSecret: String,
   ): ProjectWebhookWrite =
     ProjectWebhookWrite(
       name = request.name.trim,
@@ -509,14 +509,14 @@ class WebhookServerEndpoints[F[_]: Async: UUIDGen](
       timeoutMs = request.timeoutMs.getOrElse(5000),
       maxAttempts = request.maxAttempts,
       eventTypes = normalizeEventTypes(request.eventTypes),
-      createdBy = userId
+      createdBy = userId,
     )
 
   private def toWrite(
       projectId: ProjectId,
       userId: yipada.core.model.UserId,
       request: UpdateWebhookRequest,
-      existingSecret: String
+      existingSecret: String,
   ): ProjectWebhookWrite =
     ProjectWebhookWrite(
       name = request.name.trim,
@@ -528,7 +528,7 @@ class WebhookServerEndpoints[F[_]: Async: UUIDGen](
       timeoutMs = request.timeoutMs.getOrElse(5000),
       maxAttempts = request.maxAttempts,
       eventTypes = normalizeEventTypes(request.eventTypes),
-      createdBy = userId
+      createdBy = userId,
     )
 
   private def normalizeEventTypes(eventTypes: List[EventType]): List[EventType] =
@@ -538,7 +538,7 @@ class WebhookServerEndpoints[F[_]: Async: UUIDGen](
     Json
       .obj(
         "url"     -> url.asJson,
-        "headers" -> headers.asJson
+        "headers" -> headers.asJson,
       )
       .noSpaces
 
@@ -564,7 +564,7 @@ class WebhookServerEndpoints[F[_]: Async: UUIDGen](
         disabledReason = webhook.disabledReason,
         disabledAt = webhook.disabledAt,
         timeoutMs = webhook.timeoutMs,
-        maxAttempts = webhook.maxAttempts
+        maxAttempts = webhook.maxAttempts,
       )
     }
 
@@ -586,7 +586,7 @@ class WebhookServerEndpoints[F[_]: Async: UUIDGen](
           "type"      -> "webhook.ping".asJson,
           "message"   -> "Test event from Yipada".asJson,
           "sentAt"    -> now.toString.asJson,
-          "webhookId" -> webhook.id.asJson
+          "webhookId" -> webhook.id.asJson,
         )
         .noSpaces
 
@@ -609,14 +609,14 @@ class WebhookServerEndpoints[F[_]: Async: UUIDGen](
         oldSecretValidUntil = webhook.oldSecretValidUntil,
         timeoutMs = webhook.timeoutMs,
         maxAttempts = webhook.maxAttempts.getOrElse(1),
-        attemptCount = 1
+        attemptCount = 1,
       )
     }
 
   private def toWebhookDraftTestTask(
       orgId: OrgId,
       request: WebhookDraftTestRequest,
-      signingSecret: String
+      signingSecret: String,
   ): F[DeliveryTask] =
     for {
       now        <- Clock[F].realTimeInstant
@@ -627,7 +627,7 @@ class WebhookServerEndpoints[F[_]: Async: UUIDGen](
         .obj(
           "type"    -> "webhook.ping".asJson,
           "message" -> "Test event from Yipada".asJson,
-          "sentAt"  -> now.toString.asJson
+          "sentAt"  -> now.toString.asJson,
         )
         .noSpaces
 
@@ -650,14 +650,14 @@ class WebhookServerEndpoints[F[_]: Async: UUIDGen](
         oldSecretValidUntil = None,
         timeoutMs = request.timeoutMs.getOrElse(5000),
         maxAttempts = 1,
-        attemptCount = 1
+        attemptCount = 1,
       )
     }
 
   private def toSecretResponse(webhook: ProjectWebhook, now: Instant): WebhookSecretResponse =
     WebhookSecretResponse(
       signingSecret = webhook.secretCurrent,
-      rotation = rotationStatus(webhook, now)
+      rotation = rotationStatus(webhook, now),
     )
 
   private def rotationStatus(webhook: ProjectWebhook, now: Instant): Option[WebhookSecretRotationStatus] =
@@ -673,7 +673,7 @@ class WebhookServerEndpoints[F[_]: Async: UUIDGen](
 
   private def validateDeliveryLogPagination(
       limit: Option[Int],
-      offset: Option[Int]
+      offset: Option[Int],
   ): Either[ErrorResponse, (Int, Int)] = {
     val resolvedLimit  = limit.getOrElse(defaultDeliveryLogLimit)
     val resolvedOffset = offset.getOrElse(0)
@@ -690,21 +690,21 @@ class WebhookServerEndpoints[F[_]: Async: UUIDGen](
           success = true,
           statusCode = success.statusCode,
           result = "success",
-          message = success.message
+          message = success.message,
         )
       case retryable: DeliveryRetryableFailure =>
         WebhookTestResponse(
           success = false,
           statusCode = retryable.statusCode,
           result = "retryable_failure",
-          message = retryable.message
+          message = retryable.message,
         )
       case permanent: DeliveryPermanentFailure =>
         WebhookTestResponse(
           success = false,
           statusCode = permanent.statusCode,
           result = "permanent_failure",
-          message = permanent.message
+          message = permanent.message,
         )
     }
 }

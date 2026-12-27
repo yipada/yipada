@@ -12,7 +12,7 @@ import scala.concurrent.duration.*
 /** Cached permission entry. */
 private case class CachedPermissions(
     permissions: Set[ResolvedPermission],
-    expiresAt: Long
+    expiresAt: Long,
 )
 
 /**
@@ -44,7 +44,7 @@ object PermissionService {
       groupPermissionRepo: GroupPermissionRepo[ConnectionIO],
       orgMemberRepo: OrgMemberRepo[ConnectionIO],
       transact: ConnectionIO ~> F,
-      cacheTtl: FiniteDuration = 30.seconds
+      cacheTtl: FiniteDuration = 30.seconds,
   ): F[PermissionService[F]] =
     Ref.of[F, Map[UserId, CachedPermissions]](Map.empty).map { cache =>
       new PermissionService[F] {

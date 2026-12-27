@@ -25,7 +25,7 @@ class BatchedMetricsWriterTest extends AsyncFlatSpec with AsyncIOSpec with Match
     projectName = "test-project",
     name = "Development",
     apiKeys = Seq("test-key"),
-    flags = Seq.empty
+    flags = Seq.empty,
   )
 
   private val testEnv2 = testEnv.copy(id = 43, projectId = 2, name = "Staging")
@@ -40,7 +40,7 @@ class BatchedMetricsWriterTest extends AsyncFlatSpec with AsyncIOSpec with Match
         project: String,
         env: String,
         flagKey: String,
-        durationSeconds: Double
+        durationSeconds: Double,
     ): IO[Unit]                                                                  = IO.unit
     def flagCacheHit: IO[Unit]                                                   = IO.unit
     def flagCacheMiss: IO[Unit]                                                  = IO.unit
@@ -61,7 +61,7 @@ class BatchedMetricsWriterTest extends AsyncFlatSpec with AsyncIOSpec with Match
       val telemetryLog: Ref[IO, List[TelemetryRecord]],
       val observedKeysLog: Ref[IO, List[ObservedKeysRecord]],
       val sseEventLog: Ref[IO, List[SseEventBatchRecord]],
-      val sseHeartbeatLog: Ref[IO, List[SseHeartbeatBatchRecord]]
+      val sseHeartbeatLog: Ref[IO, List[SseHeartbeatBatchRecord]],
   ) {
     val usageMetricsRepo: UsageMetricsRepo[IO] = new UsageMetricsRepo[IO] {
       def recordRequest(envId: Int, projectId: Int, orgId: Int, isBulk: Boolean): IO[Unit] =
@@ -75,7 +75,7 @@ class BatchedMetricsWriterTest extends AsyncFlatSpec with AsyncIOSpec with Match
           envId: Int,
           apiKeyPrefix: String,
           sdkInfo: SdkTelemetry,
-          ipAddress: Option[String]
+          ipAddress: Option[String],
       ): IO[Int] =
         IO.pure(1)
 
@@ -151,7 +151,7 @@ class BatchedMetricsWriterTest extends AsyncFlatSpec with AsyncIOSpec with Match
       observedKeys,
       sseEventCounts,
       sseHeartbeatCounts,
-      sseConnections
+      sseConnections,
     )
 
   // ==================== Tests ====================
@@ -203,7 +203,7 @@ class BatchedMetricsWriterTest extends AsyncFlatSpec with AsyncIOSpec with Match
       log1 shouldBe List(RequestBatchRecord(envId = 42, projectId = 1, orgId = 10, singleCount = 10, bulkCount = 0))
       log2 shouldBe List(
         RequestBatchRecord(envId = 42, projectId = 1, orgId = 10, singleCount = 10, bulkCount = 0),
-        RequestBatchRecord(envId = 42, projectId = 1, orgId = 10, singleCount = 5, bulkCount = 0)
+        RequestBatchRecord(envId = 42, projectId = 1, orgId = 10, singleCount = 5, bulkCount = 0),
       )
     }
   }
@@ -343,7 +343,7 @@ class BatchedMetricsWriterTest extends AsyncFlatSpec with AsyncIOSpec with Match
             envId: Int,
             apiKeyPrefix: String,
             sdkInfo: SdkTelemetry,
-            ipAddress: Option[String]
+            ipAddress: Option[String],
         ): IO[Int] =
           IO.pure(1)
         def recordSseDisconnect(connectionId: Int): IO[Unit]                                        = IO.unit
@@ -378,7 +378,7 @@ class BatchedMetricsWriterTest extends AsyncFlatSpec with AsyncIOSpec with Match
         observedKeys,
         sseEventCounts,
         sseHeartbeatCounts,
-        sseConnections
+        sseConnections,
       )
 
       // Add data and flush (should fail and restore)
@@ -413,7 +413,7 @@ class BatchedMetricsWriterTest extends AsyncFlatSpec with AsyncIOSpec with Match
             envId: Int,
             apiKeyPrefix: String,
             sdkInfo: SdkTelemetry,
-            ipAddress: Option[String]
+            ipAddress: Option[String],
         ): IO[Int] =
           IO.pure(1)
         def recordSseDisconnect(connectionId: Int): IO[Unit]                                        = IO.unit
@@ -448,7 +448,7 @@ class BatchedMetricsWriterTest extends AsyncFlatSpec with AsyncIOSpec with Match
         observedKeys,
         sseEventCounts,
         sseHeartbeatCounts,
-        sseConnections
+        sseConnections,
       )
 
       // env 42 fails permanently, env 43 is fine
@@ -494,7 +494,7 @@ class BatchedMetricsWriterTest extends AsyncFlatSpec with AsyncIOSpec with Match
           repos.flagRepo,
           repos.telemetryRepo,
           repos.usageMetricsRepo,
-          identityXa
+          identityXa,
         )
         .use { writer =>
           writer.onRequest(testEnv, false) >>

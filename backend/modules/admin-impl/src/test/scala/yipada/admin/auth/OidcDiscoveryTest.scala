@@ -18,7 +18,7 @@ class OidcDiscoveryTest extends AsyncFlatSpec with AsyncIOSpec with Matchers {
     "issuer"                 -> Json.fromString(issuer),
     "authorization_endpoint" -> Json.fromString("https://idp.example.com/auth"),
     "token_endpoint"         -> Json.fromString("https://idp.example.com/token"),
-    "jwks_uri"               -> Json.fromString("https://idp.example.com/keys")
+    "jwks_uri"               -> Json.fromString("https://idp.example.com/keys"),
   )
 
   "OidcDiscovery" should "read the endpoints from the discovery document" in {

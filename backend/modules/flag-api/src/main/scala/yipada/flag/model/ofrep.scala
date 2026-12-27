@@ -13,7 +13,7 @@ private given Schema[Json] = Schema.any
 /** OFREP evaluation context - the user/request context for flag evaluation */
 case class EvaluationContext(
     targetingKey: String,
-    properties: Option[Map[String, Json]] = None
+    properties: Option[Map[String, Json]] = None,
 )
 
 object EvaluationContext {
@@ -85,7 +85,7 @@ case class EvaluationSuccess(
     value: Option[Json],
     reason: String,
     variant: Option[String] = None,
-    metadata: Option[Map[String, Json]] = None
+    metadata: Option[Map[String, Json]] = None,
 )
 
 object EvaluationSuccess {
@@ -93,7 +93,7 @@ object EvaluationSuccess {
   given encoder: Encoder[EvaluationSuccess] = Encoder.instance { s =>
     val base = Json.obj(
       "key"    -> Json.fromString(s.key),
-      "reason" -> Json.fromString(s.reason)
+      "reason" -> Json.fromString(s.reason),
     )
     val withValue   = s.value.fold(base)(v => base.deepMerge(Json.obj("value" -> v)))
     val withVariant =
@@ -118,7 +118,7 @@ object EvaluationSuccess {
 case class EvaluationFailure(
     key: String,
     errorCode: String,
-    errorDetails: Option[String] = None
+    errorDetails: Option[String] = None,
 )
 
 object EvaluationFailure {
@@ -153,7 +153,7 @@ object EvaluationResult {
 /** Successful bulk evaluation response */
 case class BulkEvaluationSuccess(
     flags: Seq[EvaluationResult],
-    metadata: Option[Map[String, Json]] = None
+    metadata: Option[Map[String, Json]] = None,
 )
 
 object BulkEvaluationSuccess {
@@ -165,7 +165,7 @@ object BulkEvaluationSuccess {
 /** Request-level failure for bulk evaluation */
 case class BulkEvaluationFailure(
     errorCode: String,
-    errorDetails: Option[String] = None
+    errorDetails: Option[String] = None,
 )
 
 object BulkEvaluationFailure {

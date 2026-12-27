@@ -15,7 +15,7 @@ case class AuthConfig(
     refreshTokenTtl: FiniteDuration,
     secureCookies: Boolean,
     cookieDomain: Option[String],
-    oidc: Option[OidcConfig]
+    oidc: Option[OidcConfig],
 )
 
 case class CorsConfig(allowedOrigins: List[String])
@@ -58,7 +58,7 @@ object SharedConfig {
       adminEmails = adminEmails.split(",").map(_.trim.toLowerCase).filter(_.nonEmpty).toSet,
       defaultOrg = defaultOrg,
       defaultGroup = defaultGroup,
-      trustEmail = trustEmail
+      trustEmail = trustEmail,
     )
 
   val authConfig: ConfigValue[Effect, AuthConfig] =

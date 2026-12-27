@@ -10,13 +10,13 @@ case class RotationResult(
     newKeyId: ApiKeyId,
     newToken: String,
     newTokenPrefix: String,
-    oldKeyValidUntil: Instant
+    oldKeyValidUntil: Instant,
 )
 
 /** Abort rotation result */
 case class AbortRotationResult(
     success: Boolean,
-    newKeyWasUsed: Boolean // Warning if the new key was already used
+    newKeyWasUsed: Boolean, // Warning if the new key was already used
 )
 
 trait ApiKeyRepo[F[_]] {
@@ -26,7 +26,7 @@ trait ApiKeyRepo[F[_]] {
       orgId: OrgId,
       projectId: ProjectId,
       envId: EnvId,
-      apiKeyData: ApiKeyData
+      apiKeyData: ApiKeyData,
   ): F[Either[String, ApiKeyId]]
 
   /** Get the primary API key for an environment */
@@ -42,7 +42,7 @@ trait ApiKeyRepo[F[_]] {
       envId: EnvId,
       newToken: String,
       newTokenPrefix: String,
-      leewayHours: Int
+      leewayHours: Int,
   ): F[Either[String, RotationResult]]
 
   /** Abort an in-progress rotation - deletes new key, restores old key as primary */

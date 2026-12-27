@@ -12,13 +12,13 @@ object Codecs {
     Decoder.decodeString.emap { str =>
       Try(MatchType.valueOf(str)).toEither.left.map(_ => s"Invalid match type: $str")
     },
-    Encoder.encodeString.contramap(_.toString)
+    Encoder.encodeString.contramap(_.toString),
   )
   given flagValueTypeCodec: Codec[FlagValueType] = Codec.from(
     Decoder.decodeString.emap { str =>
       Try(FlagValueType.valueOf(str)).toEither.left.map(_ => s"Invalid flag value type: $str")
     },
-    Encoder.encodeString.contramap(_.toString)
+    Encoder.encodeString.contramap(_.toString),
   )
   given matchConditionCodec: Codec[MatchCondition] = deriveCodec
 

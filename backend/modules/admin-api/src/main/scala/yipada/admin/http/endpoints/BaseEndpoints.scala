@@ -24,7 +24,7 @@ object BaseEndpoints {
       oneOfVariant(StatusCode.Forbidden, jsonBody[ErrorResponse]),
       oneOfVariant(StatusCode.NotFound, jsonBody[ErrorResponse]),
       oneOfVariant(StatusCode.Conflict, jsonBody[ErrorResponse]),
-      oneOfDefaultVariant(jsonBody[ErrorResponse])
+      oneOfDefaultVariant(jsonBody[ErrorResponse]),
     )
 
   /** Base endpoint with bearer token authentication */

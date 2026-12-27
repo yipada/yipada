@@ -44,7 +44,7 @@ class PrometheusMetrics[F[_]: Applicative](registry: PrometheusRegistry) extends
       project: String,
       env: String,
       flagKey: String,
-      result: String
+      result: String,
   ): F[Unit] =
     flagEvaluationsTotal.labelValues(org, project, env, flagKey, result).inc().pure[F]
 
@@ -53,7 +53,7 @@ class PrometheusMetrics[F[_]: Applicative](registry: PrometheusRegistry) extends
       project: String,
       env: String,
       flagKey: String,
-      durationSeconds: Double
+      durationSeconds: Double,
   ): F[Unit] =
     flagEvaluationDurationHistogram.labelValues(org, project, env, flagKey).observe(durationSeconds).pure[F]
 

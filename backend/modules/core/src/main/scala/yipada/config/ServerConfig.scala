@@ -9,7 +9,7 @@ case class ServerConfig(
     port: Port,
     enableDocs: Boolean,
     metricsHost: Host,
-    metricsPort: Port
+    metricsPort: Port,
 )
 
 object ServerConfig {

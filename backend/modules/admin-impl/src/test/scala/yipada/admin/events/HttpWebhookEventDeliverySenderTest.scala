@@ -25,7 +25,7 @@ class HttpWebhookEventDeliverySenderTest extends AsyncFlatSpec with AsyncIOSpec 
       timeoutMs: Int = 5000,
       secretCurrent: String = "test-secret",
       secretPrevious: Option[String] = None,
-      oldSecretValidUntil: Option[Instant] = None
+      oldSecretValidUntil: Option[Instant] = None,
   ): DeliveryTask =
     DeliveryTask(
       id = 1L,
@@ -46,7 +46,7 @@ class HttpWebhookEventDeliverySenderTest extends AsyncFlatSpec with AsyncIOSpec 
       oldSecretValidUntil = oldSecretValidUntil,
       timeoutMs = timeoutMs,
       maxAttempts = 10,
-      attemptCount = 1
+      attemptCount = 1,
     )
 
   private def hmacSha256Hex(secret: String, data: String): String = {
@@ -162,7 +162,7 @@ class HttpWebhookEventDeliverySenderTest extends AsyncFlatSpec with AsyncIOSpec 
         baseTask(
           secretCurrent = "new-secret",
           secretPrevious = Some("old-secret"),
-          oldSecretValidUntil = Some(Instant.now().plusSeconds(24 * 60 * 60))
+          oldSecretValidUntil = Some(Instant.now().plusSeconds(24 * 60 * 60)),
         )
       )
       requestAndBody <- captured.get
@@ -190,7 +190,7 @@ class HttpWebhookEventDeliverySenderTest extends AsyncFlatSpec with AsyncIOSpec 
         baseTask(
           secretCurrent = "new-secret",
           secretPrevious = Some("old-secret"),
-          oldSecretValidUntil = Some(Instant.now().minusSeconds(60))
+          oldSecretValidUntil = Some(Instant.now().minusSeconds(60)),
         )
       )
       requestAndBody <- captured.get
@@ -231,7 +231,7 @@ class HttpWebhookEventDeliverySenderTest extends AsyncFlatSpec with AsyncIOSpec 
       slack   <- sender.send(
         baseTask(
           destinationType = DestinationType.SlackIncomingWebhook,
-          destinationConfigJson = """{"webhookUrl":"http://169.254.169.254/latest"}"""
+          destinationConfigJson = """{"webhookUrl":"http://169.254.169.254/latest"}""",
         )
       )
       count <- calls.get

@@ -47,7 +47,7 @@ class FlagVersionServerEndpointsTest
       permissions: PermissionChecks[IO] = allowAllPermissions,
       security: String => IO[Either[ErrorResponse, _root_.yipada.admin.auth.AuthenticatedUser]] = authenticatedAs(
         testUser
-      )
+      ),
   ): FlagVersionServerEndpoints[IO] =
     FlagVersionServerEndpoints(
       versionRepo,
@@ -56,7 +56,7 @@ class FlagVersionServerEndpointsTest
       outboxRepo,
       permissions,
       security,
-      testTransact
+      testTransact,
     )
 
   // ==================== listVersions tests ====================

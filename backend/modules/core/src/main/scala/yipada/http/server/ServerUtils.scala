@@ -21,7 +21,7 @@ object ServerUtils {
       logHeaders = true,
       logBody = false,
       redactHeadersWhen = SensitiveHeaders.isSensitive,
-      logAction = Some((msg: String) => logger.debug(msg))
+      logAction = Some((msg: String) => logger.debug(msg)),
     )(service)
     .orNotFound
 
@@ -47,7 +47,7 @@ object ServerUtils {
       .withAdditionalSocketOptions(
         List(
           SocketOption.keepAlive(true),
-          SocketOption.noDelay(true)
+          SocketOption.noDelay(true),
         )
       )
       .withShutdownTimeout(5.seconds)

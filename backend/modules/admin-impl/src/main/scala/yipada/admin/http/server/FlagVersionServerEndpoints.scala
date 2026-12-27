@@ -30,7 +30,7 @@ class FlagVersionServerEndpoints[F[_]: Async: UUIDGen](
       (Option[String], Option[String], Option[String])
     ] = (_, _, _) => (none[String], none[String], none[String]).pure[ConnectionIO],
     resolveFlagDisplay: (OrgId, ProjectId, FeatureFlagId) => ConnectionIO[Option[(String, String)]] = (_, _, _) =>
-      none[(String, String)].pure[ConnectionIO]
+      none[(String, String)].pure[ConnectionIO],
 ) {
 
   val listVersions: ServerEndpoint[Any, F] =
@@ -71,7 +71,7 @@ class FlagVersionServerEndpoints[F[_]: Async: UUIDGen](
                       entityType = EntityType.FlagRules,
                       entityId = id,
                       beforeValue = before.map(_.asJson.noSpaces),
-                      afterValue = Some(flagRules.asJson.noSpaces)
+                      afterValue = Some(flagRules.asJson.noSpaces),
                     )
                     _ <- versionRepo.insert(flagId, envId, flagRules, user.id)
                     _ <- enqueueFlagEvent(
@@ -90,11 +90,11 @@ class FlagVersionServerEndpoints[F[_]: Async: UUIDGen](
                         "flag" -> OutboxEventHelper.flagJson(
                           flagId,
                           flagDisplay.map(_._1),
-                          flagDisplay.map(_._2)
+                          flagDisplay.map(_._2),
                         ),
                         "before" -> before.asJson,
-                        "after"  -> flagRules.asJson
-                      )
+                        "after"  -> flagRules.asJson,
+                      ),
                     )
                   } yield ()
                 }
@@ -105,7 +105,7 @@ class FlagVersionServerEndpoints[F[_]: Async: UUIDGen](
 
   val all: List[ServerEndpoint[Any, F]] = List(
     listVersions,
-    rollbackToVersion
+    rollbackToVersion,
   )
 
   private def enqueueFlagEvent(
@@ -120,7 +120,7 @@ class FlagVersionServerEndpoints[F[_]: Async: UUIDGen](
       orgName: Option[String],
       projectName: Option[String],
       envName: Option[String],
-      payload: Json
+      payload: Json,
   ): ConnectionIO[Unit] =
     OutboxEventHelper.enqueueFlagEvent(
       outboxRepo,
@@ -135,7 +135,7 @@ class FlagVersionServerEndpoints[F[_]: Async: UUIDGen](
       orgName = orgName,
       projectName = projectName,
       envName = envName,
-      payload = payload
+      payload = payload,
     )
 
 }

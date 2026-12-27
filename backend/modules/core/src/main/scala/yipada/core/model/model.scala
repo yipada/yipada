@@ -59,12 +59,12 @@ case class FeatureFlagData(
     key: Key,
     name: String,
     description: Option[String],
-    flagValueType: FlagValueType
+    flagValueType: FlagValueType,
 )
 
 case class FeatureFlag(
     id: FeatureFlagId,
-    data: FeatureFlagData
+    data: FeatureFlagData,
 )
 
 enum MatchType {
@@ -85,7 +85,7 @@ enum MatchType {
 case class MatchCondition(
     key: String,
     value: String,
-    matchType: MatchType
+    matchType: MatchType,
 )
 
 enum RuleCondition {
@@ -95,25 +95,25 @@ enum RuleCondition {
 
 case class MatchRule(
     condition: RuleCondition,
-    flagValue: String
+    flagValue: String,
 )
 
 case class Variant(
     name: String,
     value: String,
-    percentage: Int
+    percentage: Int,
 )
 
 case class Variants(
     variants: Seq[Variant],
-    attribute: String
+    attribute: String,
 )
 
 case class FlagRules(
     enabled: Boolean,
     defaultValue: String,
     matchRules: Seq[MatchRule],
-    variants: Option[Variants]
+    variants: Option[Variants],
 )
 
 case class SegmentRule(
@@ -123,12 +123,12 @@ case class SegmentRule(
 case class SegmentData(
     name: String,
     description: Option[String],
-    rules: Seq[SegmentRule]
+    rules: Seq[SegmentRule],
 )
 
 case class Segment(
     id: SegmentId,
-    data: SegmentData
+    data: SegmentData,
 )
 
 case class FlagEnabledStatus(
@@ -136,5 +136,5 @@ case class FlagEnabledStatus(
     environmentId: EnvId,
     enabled: Boolean,
     hasTargetingRules: Boolean,
-    hasRollout: Boolean
+    hasRollout: Boolean,
 )

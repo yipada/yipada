@@ -73,7 +73,7 @@ class OrganizationServerEndpointsTest
       auditRepo: AuditLogRepo[ConnectionIO] = mock[AuditLogRepo[ConnectionIO]],
       permissions: PermissionChecks[IO] = allowAllPermissions,
       permissionService: PermissionService[IO] = mockPermissionService(),
-      security: String => IO[Either[ErrorResponse, AuthenticatedUser]] = authenticatedAs(testUser)
+      security: String => IO[Either[ErrorResponse, AuthenticatedUser]] = authenticatedAs(testUser),
   ): OrganizationServerEndpoints[IO] =
     OrganizationServerEndpoints(
       orgRepo,
@@ -84,7 +84,7 @@ class OrganizationServerEndpointsTest
       permissions,
       permissionService,
       security,
-      testTransact
+      testTransact,
     )
 
   // ==================== listOrganizations tests ====================

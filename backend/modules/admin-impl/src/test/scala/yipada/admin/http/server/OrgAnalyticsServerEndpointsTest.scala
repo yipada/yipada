@@ -33,7 +33,7 @@ class OrgAnalyticsServerEndpointsTest
     requestsToday = 100,
     requestsThisWeek = 500,
     requestsThisMonth = 2000,
-    requestsLastMonth = 1000
+    requestsLastMonth = 1000,
   )
   private val testDaily = List(DailyRequestRow("2025-01-01", 100))
 
@@ -42,7 +42,7 @@ class OrgAnalyticsServerEndpointsTest
       permissions: PermissionChecks[IO] = allowAllPermissions,
       security: String => IO[Either[ErrorResponse, _root_.yipada.admin.auth.AuthenticatedUser]] = authenticatedAs(
         testUser
-      )
+      ),
   ): OrgAnalyticsServerEndpoints[IO] =
     OrgAnalyticsServerEndpoints(systemRepo, permissions, security, testTransact)
 
@@ -104,7 +104,7 @@ class OrgAnalyticsServerEndpointsTest
       requestsToday = 100,
       requestsThisWeek = 500,
       requestsThisMonth = 2000,
-      requestsLastMonth = 0
+      requestsLastMonth = 0,
     )
     val repo = mock[SystemRepo[ConnectionIO]]
     (repo.getOrgStats).expects(1).returning(connPure(testStats)).once()

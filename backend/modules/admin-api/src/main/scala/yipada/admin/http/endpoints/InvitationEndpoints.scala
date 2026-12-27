@@ -16,7 +16,7 @@ import java.time.Instant
 /** Request to create an invitation */
 case class CreateInvitationRequest(
     email: Email,
-    groupIds: List[GroupId] // Groups the invitee will be added to
+    groupIds: List[GroupId], // Groups the invitee will be added to
 )
 
 object CreateInvitationRequest {
@@ -28,7 +28,7 @@ case class CreateInvitationResponse(
     id: InvitationId,
     token: String,
     inviteUrl: String,
-    emailSent: Boolean // False when email is not set up or sending failed: the inviter has to share inviteUrl
+    emailSent: Boolean, // False when email is not set up or sending failed: the inviter has to share inviteUrl
 )
 
 object CreateInvitationResponse {
@@ -42,7 +42,7 @@ case class InvitationDetailsResponse(
     accessDescription: String, // Human-readable description of access type
     expiresAt: Instant,
     invitedByEmail: String,
-    accountExists: Boolean // The invitee has to sign in instead of creating an account
+    accountExists: Boolean, // The invitee has to sign in instead of creating an account
 )
 
 object InvitationDetailsResponse {
@@ -58,7 +58,7 @@ case class InvitationListResponse(
     createdAt: Instant,
     expiresAt: Instant,
     accepted: Boolean,
-    inviteUrl: Option[String] // Only for invitations that can still be accepted
+    inviteUrl: Option[String], // Only for invitations that can still be accepted
 )
 
 object InvitationListResponse {
@@ -69,7 +69,7 @@ object InvitationListResponse {
 case class AcceptInvitationRequest(
     firstName: String,
     lastName: String,
-    password: String
+    password: String,
 )
 
 object AcceptInvitationRequest {
@@ -80,7 +80,7 @@ object AcceptInvitationRequest {
 case class AcceptInvitationResponse(
     userId: UserId,
     organizationId: OrgId,
-    message: String
+    message: String,
 )
 
 object AcceptInvitationResponse {
@@ -168,6 +168,6 @@ object InvitationEndpoints {
     resendInvitation,
     getInvitationByToken,
     acceptInvitation,
-    acceptInvitationAuthenticated
+    acceptInvitationAuthenticated,
   )
 }

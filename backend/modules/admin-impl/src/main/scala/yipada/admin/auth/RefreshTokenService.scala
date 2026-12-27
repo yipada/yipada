@@ -29,7 +29,7 @@ case class RefreshTokenConfig(
     cookieName: String = "refresh_token",
     cookiePath: String = "/api/v1/auth",
     secure: Boolean = true,
-    cookieDomain: Option[String] = None // e.g., ".yipada.dev" for cross-subdomain auth
+    cookieDomain: Option[String] = None, // e.g., ".yipada.dev" for cross-subdomain auth
 )
 
 /** Service for managing refresh tokens with httpOnly cookies. */
@@ -52,7 +52,7 @@ object RefreshTokenService {
   def apply[F[_]: Sync: Logger](
       repo: RefreshTokenRepo[ConnectionIO],
       transact: ConnectionIO ~> F,
-      config: RefreshTokenConfig
+      config: RefreshTokenConfig,
   ): RefreshTokenService[F] =
     new RefreshTokenService[F] {
       private val random     = new SecureRandom()
@@ -81,7 +81,7 @@ object RefreshTokenService {
           maxAge = Some(ttlSeconds),
           secure = config.secure,
           httpOnly = true,
-          sameSite = Some(SameSite.Lax)
+          sameSite = Some(SameSite.Lax),
         )
 
       override def createToken(userId: UserId): F[ResponseCookie] =
@@ -105,7 +105,7 @@ object RefreshTokenService {
               case None =>
                 (Left((RefreshTokenError.InvalidToken, "Refresh token not found in database")): Either[
                   (RefreshTokenError, String),
-                  (UserId, ResponseCookie)
+                  (UserId, ResponseCookie),
                 ]).pure[ConnectionIO]
               case Some(record) if record.revokedAt.nonEmpty =>
                 val secondsSinceRevoked =
@@ -114,7 +114,7 @@ object RefreshTokenService {
                   Left(
                     (
                       RefreshTokenError.InvalidToken,
-                      "Refresh token already rotated (benign race, within grace period)"
+                      "Refresh token already rotated (benign race, within grace period)",
                     )
                   ).pure[ConnectionIO]
                 else
@@ -124,7 +124,7 @@ object RefreshTokenService {
                       Left(
                         (
                           RefreshTokenError.ReuseDetected,
-                          s"Refresh token reuse detected for user ${record.userId}, revoking all tokens"
+                          s"Refresh token reuse detected for user ${record.userId}, revoking all tokens",
                         )
                       )
                     )
@@ -162,7 +162,7 @@ object RefreshTokenService {
           maxAge = Some(0), // Immediate expiry
           secure = config.secure,
           httpOnly = true,
-          sameSite = Some(SameSite.Lax)
+          sameSite = Some(SameSite.Lax),
         )
     }
 }

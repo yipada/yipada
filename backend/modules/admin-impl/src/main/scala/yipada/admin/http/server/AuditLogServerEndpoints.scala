@@ -15,7 +15,7 @@ class AuditLogServerEndpoints[F[_]: Async](
     repo: AuditLogRepo[ConnectionIO],
     permissionChecks: PermissionChecks[F],
     securityLogic: String => F[Either[ErrorResponse, AuthenticatedUser]],
-    transact: ConnectionIO ~> F
+    transact: ConnectionIO ~> F,
 ) {
 
   private def toApiEntry(entry: AuditEntryWithUser): AuditLogEntry =
@@ -27,7 +27,7 @@ class AuditLogServerEndpoints[F[_]: Async](
       entityType = entry.entityType,
       entityId = entry.entityId,
       beforeValue = entry.beforeValue,
-      afterValue = entry.afterValue
+      afterValue = entry.afterValue,
     )
 
   val listAuditLog: ServerEndpoint[Any, F] =

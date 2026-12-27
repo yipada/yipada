@@ -20,7 +20,7 @@ class ApiKeyRepoPsql(enc: EncryptionService, clock: Clock[ConnectionIO] = Clock[
       tokenEncrypted: String,
       isPrimary: Boolean,
       validUntil: Option[java.time.Instant],
-      lastUsedAt: Option[java.time.Instant]
+      lastUsedAt: Option[java.time.Instant],
   )
 
   private def rowToApiKey(row: ApiKeyRow): ApiKey =
@@ -31,15 +31,15 @@ class ApiKeyRepoPsql(enc: EncryptionService, clock: Clock[ConnectionIO] = Clock[
         token = enc.decrypt(row.tokenEncrypted),
         isPrimary = row.isPrimary,
         validUntil = row.validUntil,
-        lastUsedAt = row.lastUsedAt
-      )
+        lastUsedAt = row.lastUsedAt,
+      ),
     )
 
   override def createInitialKey(
       orgId: OrgId,
       projectId: ProjectId,
       envId: EnvId,
-      apiKeyData: ApiKeyData
+      apiKeyData: ApiKeyData,
   ): ConnectionIO[Either[String, ApiKeyId]] = {
     val tokenHash      = Crypto.sha256(apiKeyData.token)
     val tokenEncrypted = enc.encrypt(apiKeyData.token)
@@ -85,7 +85,7 @@ class ApiKeyRepoPsql(enc: EncryptionService, clock: Clock[ConnectionIO] = Clock[
       envId: EnvId,
       newToken: String,
       newTokenPrefix: String,
-      leewayHours: Int
+      leewayHours: Int,
   ): ConnectionIO[Either[String, RotationResult]] = {
     val newTokenHash      = Crypto.sha256(newToken)
     val newTokenEncrypted = enc.encrypt(newToken)
@@ -132,7 +132,7 @@ class ApiKeyRepoPsql(enc: EncryptionService, clock: Clock[ConnectionIO] = Clock[
   override def abortRotation(
       orgId: OrgId,
       projectId: ProjectId,
-      envId: EnvId
+      envId: EnvId,
   ): ConnectionIO[Either[String, AbortRotationResult]] =
     for {
       // Get the rotating-out key (the old key that was demoted)
@@ -166,7 +166,7 @@ class ApiKeyRepoPsql(enc: EncryptionService, clock: Clock[ConnectionIO] = Clock[
   override def completeRotation(
       orgId: OrgId,
       projectId: ProjectId,
-      envId: EnvId
+      envId: EnvId,
   ): ConnectionIO[Either[String, Unit]] =
     for {
       // Get the rotating-out key

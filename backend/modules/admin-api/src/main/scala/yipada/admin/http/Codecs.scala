@@ -14,7 +14,7 @@ object Codecs {
   private def entityIdCodec[A](using ev: EntityId[A]): Codec[A] =
     Codec.from(
       Decoder.decodeInt.emap(ev.fromInt),
-      Encoder.encodeInt.contramap(ev.value)
+      Encoder.encodeInt.contramap(ev.value),
     )
 
   // Typed entity ID codecs
@@ -35,26 +35,26 @@ object Codecs {
   // normalized at the JSON boundary. Overrides Iron's validate-only generic codec.
   given Codec[Email] = Codec.from(
     Decoder.decodeString.emap(Email.fromString),
-    Encoder.encodeString.contramap(_.value)
+    Encoder.encodeString.contramap(_.value),
   )
 
   given matchTypeCodec: Codec[MatchType] = Codec.from(
     Decoder.decodeString.emap { str =>
       Try(MatchType.valueOf(str)).toEither.left.map(_ => s"Invalid match type: $str")
     },
-    Encoder.encodeString.contramap(_.toString)
+    Encoder.encodeString.contramap(_.toString),
   )
   given flagValueTypeCodec: Codec[FlagValueType] = Codec.from(
     Decoder.decodeString.emap { str =>
       Try(FlagValueType.valueOf(str)).toEither.left.map(_ => s"Invalid flag value type: $str")
     },
-    Encoder.encodeString.contramap(_.toString)
+    Encoder.encodeString.contramap(_.toString),
   )
   given flagKeyStyleCodec: Codec[FlagKeyStyle] = Codec.from(
     Decoder.decodeString.emap { str =>
       Try(FlagKeyStyle.valueOf(str)).toEither.left.map(_ => s"Invalid flag key style: $str")
     },
-    Encoder.encodeString.contramap(_.toString)
+    Encoder.encodeString.contramap(_.toString),
   )
 
   // Custom decoder for EnvironmentData to make sortOrder optional with default
@@ -72,9 +72,9 @@ object Codecs {
         "name"        -> Encoder.encodeString(env.name),
         "description" -> Encoder.encodeOption[String].apply(env.description),
         "color"       -> Encoder.encodeString(env.color),
-        "sortOrder"   -> Encoder.encodeInt(env.sortOrder)
+        "sortOrder"   -> Encoder.encodeInt(env.sortOrder),
       )
-    }
+    },
   )
 
   // Custom decoder for ProjectData to make flagKeyStyle optional with default
@@ -90,9 +90,9 @@ object Codecs {
       io.circe.Json.obj(
         "name"         -> Encoder.encodeString(pd.name),
         "color"        -> Encoder.encodeString(pd.color),
-        "flagKeyStyle" -> Encoder[FlagKeyStyle].apply(pd.flagKeyStyle)
+        "flagKeyStyle" -> Encoder[FlagKeyStyle].apply(pd.flagKeyStyle),
       )
-    }
+    },
   )
   given createProjectRequestCodec: Codec[CreateProjectRequest] = Codec.from(
     Decoder.instance { cursor =>
@@ -108,9 +108,9 @@ object Codecs {
         "name"         -> Encoder.encodeString(req.name),
         "color"        -> Encoder.encodeString(req.color),
         "flagKeyStyle" -> Encoder[FlagKeyStyle].apply(req.flagKeyStyle),
-        "environments" -> Encoder.encodeOption[List[EnvironmentData]].apply(req.environments)
+        "environments" -> Encoder.encodeOption[List[EnvironmentData]].apply(req.environments),
       )
-    }
+    },
   )
   given projectCodec: Codec[Project] = deriveCodec
 

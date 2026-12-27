@@ -28,7 +28,7 @@ class AuthServerEndpoints[F[_]: Async](
     permissionService: PermissionService[F],
     unifiedAuth: UnifiedAuth[F],
     transact: ConnectionIO ~> F,
-    userDeletionService: UserDeletionService[F]
+    userDeletionService: UserDeletionService[F],
 ) {
 
   /** Convert http4s ResponseCookie to sttp CookieValueWithMeta. */
@@ -46,7 +46,7 @@ class AuthServerEndpoints[F[_]: Async](
         case org.http4s.SameSite.Lax    => Cookie.SameSite.Lax
         case org.http4s.SameSite.None   => Cookie.SameSite.None
       },
-      otherDirectives = Map.empty
+      otherDirectives = Map.empty,
     )
 
   val login: ServerEndpoint[Any, F] =
@@ -71,7 +71,7 @@ class AuthServerEndpoints[F[_]: Async](
                       email = user.data.details.email.value,
                       firstName = user.data.details.firstName,
                       lastName = user.data.details.lastName,
-                      authMethod = user.data.authMethod
+                      authMethod = user.data.authMethod,
                     )
                     for {
                       _             <- transact(userRepo.updateLastActive(user.id))
@@ -114,7 +114,7 @@ class AuthServerEndpoints[F[_]: Async](
                 email = user.data.details.email.value,
                 firstName = user.data.details.firstName,
                 lastName = user.data.details.lastName,
-                authMethod = user.data.authMethod
+                authMethod = user.data.authMethod,
               )
               for {
                 _           <- transact(userRepo.updateLastActive(user.id))
@@ -162,7 +162,7 @@ class AuthServerEndpoints[F[_]: Async](
               lastName = user.lastName,
               authMethod = user.authMethod.toString.toLowerCase,
               emailVerified = verified,
-              isSystemAdmin = isSystemAdmin
+              isSystemAdmin = isSystemAdmin,
             )
           )
         )
@@ -175,7 +175,7 @@ class AuthServerEndpoints[F[_]: Async](
         val details = UserDetails(
           email = Email.fromStringUnsafe(user.email), // Keep existing (already-normalized) email
           firstName = request.firstName,
-          lastName = request.lastName
+          lastName = request.lastName,
         )
         transact(userRepo.updateDetails(user.id, details).flatMap {
           case Left(err) => Left(ErrorResponse(err)).pure[ConnectionIO]
@@ -195,7 +195,7 @@ class AuthServerEndpoints[F[_]: Async](
                     lastName = updatedUser.data.details.lastName,
                     authMethod = updatedUser.data.authMethod.toString.toLowerCase,
                     emailVerified = verified,
-                    isSystemAdmin = isSystemAdmin
+                    isSystemAdmin = isSystemAdmin,
                   )
                 )
             }
@@ -253,7 +253,7 @@ class AuthServerEndpoints[F[_]: Async](
                           entityType = EntityType.User,
                           entityId = user.id.value,
                           beforeValue = None,
-                          afterValue = Some(s"""{"action":"$outcome"}""")
+                          afterValue = Some(s"""{"action":"$outcome"}"""),
                         )
                         .as(Right(()): Either[ErrorResponse, Unit])
                   })
@@ -309,7 +309,7 @@ class AuthServerEndpoints[F[_]: Async](
                 action = Action.toDbKey(perm.action),
                 scope = scopeName,
                 projectId = projectId,
-                environmentId = envId
+                environmentId = envId,
               )
             }
             .toList
@@ -361,7 +361,7 @@ class AuthServerEndpoints[F[_]: Async](
               .deleteUser(
                 actorUserId = user.id,
                 targetUserId = user.id,
-                beforeJson = beforeJson
+                beforeJson = beforeJson,
               )
               .map(_.left.map(ErrorResponse(_)))
         }
@@ -380,6 +380,6 @@ class AuthServerEndpoints[F[_]: Async](
       updatePreferences,
       permissionsMe,
       deletionPreview,
-      deleteMe
+      deleteMe,
     )
 }

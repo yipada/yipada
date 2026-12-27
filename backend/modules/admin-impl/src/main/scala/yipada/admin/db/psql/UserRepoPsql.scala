@@ -36,7 +36,7 @@ class UserRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO]) extends Use
       externalId: String,
       email: Email,
       firstName: String,
-      lastName: String
+      lastName: String,
   ): ConnectionIO[UserId] =
     clock.realTimeInstant.flatMap { ts =>
       sql"""INSERT INTO users (external_id, auth_method, email, first_name, last_name, created_at, updated_at)
@@ -60,7 +60,7 @@ class UserRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO]) extends Use
       email: Email,
       passwordHash: String,
       firstName: String,
-      lastName: String
+      lastName: String,
   ): ConnectionIO[Either[String, UserId]] =
     clock.realTimeInstant.flatMap { ts =>
       sql"""INSERT INTO users (auth_method, email, password_hash, first_name, last_name, created_at, updated_at)

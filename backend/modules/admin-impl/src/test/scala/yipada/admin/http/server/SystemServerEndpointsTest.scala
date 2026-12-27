@@ -40,7 +40,7 @@ class SystemServerEndpointsTest
     totalFlags = 200,
     totalEnvironments = 150,
     totalUsers = 100,
-    activeSseConnections = 25
+    activeSseConnections = 25,
   )
 
   private val testUser1 = SystemUser(
@@ -51,7 +51,7 @@ class SystemServerEndpointsTest
     authMethod = "password",
     createdAt = now,
     organizationCount = 2,
-    lastActiveAt = Some(now)
+    lastActiveAt = Some(now),
   )
 
   private val testOrg = SystemOrganization(
@@ -59,7 +59,7 @@ class SystemServerEndpointsTest
     name = "Test Org",
     projectCount = 5,
     userCount = 10,
-    createdAt = now
+    createdAt = now,
   )
 
   private val testConnection = SystemConnection(
@@ -73,7 +73,7 @@ class SystemServerEndpointsTest
     sdkName = Some("yipada-js"),
     sdkVersion = Some("1.0.0"),
     connectedAt = now,
-    ipAddress = Some("127.0.0.1")
+    ipAddress = Some("127.0.0.1"),
   )
 
   private val emptyPreview: DeletionPreviewResponse =
@@ -85,7 +85,7 @@ class SystemServerEndpointsTest
     override def deleteUser(
         actorUserId: UserId,
         targetUserId: UserId,
-        beforeJson: String
+        beforeJson: String,
     ): IO[Either[String, Unit]] = IO.pure(Right(()))
   }
 
@@ -97,7 +97,7 @@ class SystemServerEndpointsTest
       passwordResetRepo: PasswordResetRepo[ConnectionIO] = mock[PasswordResetRepo[ConnectionIO]],
       security: String => IO[Either[ErrorResponse, _root_.yipada.admin.auth.AuthenticatedUser]] = authenticatedAs(
         testUser
-      )
+      ),
   ): SystemServerEndpoints[IO] =
     SystemServerEndpoints(
       systemRepo,
@@ -107,7 +107,7 @@ class SystemServerEndpointsTest
       passwordResetRepo,
       security,
       testTransact,
-      "https://yipada.test"
+      "https://yipada.test",
     )
 
   private def mockAdminRepo(isAdmin: Boolean): SystemAdminRepo[ConnectionIO] = {
@@ -416,7 +416,7 @@ class SystemServerEndpointsTest
       organizationsToDelete = List(OrgSummary(orgId(7), "Acme")),
       organizationsRequiringNewAdmin = Nil,
       groupMemberships = 3,
-      canDelete = false
+      canDelete = false,
     )
     val service = new UserDeletionService[IO] {
       override def previewDeletion(targetUserId: UserId): IO[DeletionPreviewResponse] =
@@ -424,7 +424,7 @@ class SystemServerEndpointsTest
       override def deleteUser(
           actorUserId: UserId,
           targetUserId: UserId,
-          beforeJson: String
+          beforeJson: String,
       ): IO[Either[String, Unit]] = IO.pure(Right(()))
     }
 
@@ -432,7 +432,7 @@ class SystemServerEndpointsTest
       systemRepo,
       mockAdminRepo(true),
       userRepo = userRepo,
-      userDeletionService = service
+      userDeletionService = service,
     )
     val backend = TapirStubInterpreter(SttpBackendStub(implicitly[MonadError[IO]]))
       .whenServerEndpointRunLogic(endpoints.deletionPreview)
@@ -493,9 +493,9 @@ class SystemServerEndpointsTest
       details = yipada.admin.model.UserDetails(
         email = Email.fromStringUnsafe("target@example.com"),
         firstName = "Target",
-        lastName = "User"
-      )
-    )
+        lastName = "User",
+      ),
+    ),
   )
 
   "deleteUser" should "delete target user when caller is system admin" in {
@@ -510,7 +510,7 @@ class SystemServerEndpointsTest
       override def deleteUser(
           actorUserId: UserId,
           targetUserId: UserId,
-          beforeJson: String
+          beforeJson: String,
       ): IO[Either[String, Unit]] =
         IO.delay(recordedCalls += ((actorUserId, targetUserId))).as(Right(()))
     }
@@ -519,7 +519,7 @@ class SystemServerEndpointsTest
       systemRepo,
       mockAdminRepo(true),
       userRepo = userRepo,
-      userDeletionService = recorder
+      userDeletionService = recorder,
     )
     val backend = TapirStubInterpreter(SttpBackendStub(implicitly[MonadError[IO]]))
       .whenServerEndpointRunLogic(endpoints.deleteUser)
@@ -596,7 +596,7 @@ class SystemServerEndpointsTest
       override def deleteUser(
           actorUserId: UserId,
           targetUserId: UserId,
-          beforeJson: String
+          beforeJson: String,
       ): IO[Either[String, Unit]] =
         IO.pure(Left("User is the last admin of: Acme. Promote another admin before deletion."))
     }
@@ -605,7 +605,7 @@ class SystemServerEndpointsTest
       systemRepo,
       mockAdminRepo(true),
       userRepo = userRepo,
-      userDeletionService = blocking
+      userDeletionService = blocking,
     )
     val backend = TapirStubInterpreter(SttpBackendStub(implicitly[MonadError[IO]]))
       .whenServerEndpointRunLogic(endpoints.deleteUser)
@@ -643,7 +643,7 @@ class SystemServerEndpointsTest
         mock[SystemRepo[ConnectionIO]],
         mockAdminRepo(true),
         userRepo = userRepo,
-        passwordResetRepo = resetRepo
+        passwordResetRepo = resetRepo,
       )
     ).asserting { response =>
       decode[PasswordResetLinkResponse](response.body).map(_.resetUrl) shouldBe

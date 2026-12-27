@@ -16,7 +16,7 @@ class OrgAnalyticsServerEndpoints[F[_]: Async](
     systemRepo: SystemRepo[ConnectionIO],
     permissionChecks: PermissionChecks[F],
     securityLogic: String => F[Either[ErrorResponse, AuthenticatedUser]],
-    transact: ConnectionIO ~> F
+    transact: ConnectionIO ~> F,
 ) {
 
   val getOrgAnalytics: ServerEndpoint[Any, F] =
@@ -44,7 +44,7 @@ class OrgAnalyticsServerEndpoints[F[_]: Async](
                   totalProjects = stats.totalProjects,
                   totalFlags = stats.totalFlags,
                   totalEnvironments = stats.totalEnvironments,
-                  activeConnections = activeConns
+                  activeConnections = activeConns,
                 ),
                 usage = SystemEndpoints.UsageTrendsSection(
                   requestsToday = usage.requestsToday,
@@ -54,8 +54,8 @@ class OrgAnalyticsServerEndpoints[F[_]: Async](
                   weekOverWeekChangePercent = weekOverWeekChange,
                   dailyRequests = daily.map(d => SystemEndpoints.DailyRequestCount(d.date, d.requestCount)),
                   peakConnectionsToday = activeConns,
-                  peakConnectionsThisWeek = activeConns
-                )
+                  peakConnectionsThisWeek = activeConns,
+                ),
               )
             )
           }

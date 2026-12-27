@@ -34,7 +34,7 @@ class BatchedMetricsWriter[F[_]: Temporal: Logger, G[_]: Applicative] private[fl
     observedKeys: Ref[F, Map[Int, Set[String]]],
     sseEventCounts: Ref[F, Map[BatchedMetricsWriter.SseEventKey, Long]],
     sseHeartbeatCounts: Ref[F, Map[BatchedMetricsWriter.SseHeartbeatKey, Long]],
-    sseConnections: Ref[F, Map[Int, BatchedMetricsWriter.SseConnectionState]]
+    sseConnections: Ref[F, Map[Int, BatchedMetricsWriter.SseConnectionState]],
 ) {
   import BatchedMetricsWriter.*
 
@@ -104,7 +104,7 @@ class BatchedMetricsWriter[F[_]: Temporal: Logger, G[_]: Applicative] private[fl
         onHeartbeat = (env, connectionId) => {
           val key = SseHeartbeatKey(connectionId, env.id, env.projectId, env.organizationId)
           sseHeartbeatCounts.update(m => m.updatedWith(key)(n => Some(n.getOrElse(0L) + 1)))
-        }
+        },
       )
     }
 
@@ -118,7 +118,7 @@ class BatchedMetricsWriter[F[_]: Temporal: Logger, G[_]: Applicative] private[fl
       name: String,
       snapshot: Map[K, V],
       restore: Map[K, V] => F[Unit],
-      entries: List[(K, V)]
+      entries: List[(K, V)],
   )(write: ((K, V)) => G[Unit]): F[Unit] =
     transact(entries.traverse_(write)).handleErrorWith { err =>
       swallowInstrumentationError(flushMetrics.incrementSectionFailure(name)) >>
@@ -144,7 +144,7 @@ class BatchedMetricsWriter[F[_]: Temporal: Logger, G[_]: Applicative] private[fl
         "requests",
         snapshot,
         s => requestCounts.update(mergeRequests(s, _)),
-        snapshot.toList.sortBy(_._1)
+        snapshot.toList.sortBy(_._1),
       ) { case (key, counts) =>
         usageMetricsRepo.recordRequests(key.envId, key.projectId, key.orgId, counts.single, counts.bulk)
       }
@@ -184,7 +184,7 @@ class BatchedMetricsWriter[F[_]: Temporal: Logger, G[_]: Applicative] private[fl
         "sse-events",
         snapshot,
         s => sseEventCounts.update(mergeSseEvents(s, _)),
-        snapshot.toList.sortBy(_._1)
+        snapshot.toList.sortBy(_._1),
       ) { case (key, count) =>
         usageMetricsRepo.recordSseEvents(key.envId, key.projectId, key.orgId, count)
       }
@@ -200,7 +200,7 @@ class BatchedMetricsWriter[F[_]: Temporal: Logger, G[_]: Applicative] private[fl
         "sse-heartbeats",
         snapshot,
         s => sseHeartbeatCounts.update(mergeSseHeartbeats(s, _)),
-        snapshot.toList.sortBy(_._1)
+        snapshot.toList.sortBy(_._1),
       ) { case (key, count) =>
         usageMetricsRepo.recordSseHeartbeats(key.connectionId, key.envId, key.projectId, key.orgId, count)
       }
@@ -222,7 +222,7 @@ class BatchedMetricsWriter[F[_]: Temporal: Logger, G[_]: Applicative] private[fl
         observedKeys = keys,
         sseEvents = events,
         sseHeartbeats = heartbeats,
-        duration = cycleEnd - cycleStart
+        duration = cycleEnd - cycleStart,
       )
     } yield ()
   }
@@ -247,7 +247,7 @@ class BatchedMetricsWriter[F[_]: Temporal: Logger, G[_]: Applicative] private[fl
       observedKeys: Int,
       sseEvents: Int,
       sseHeartbeats: Int,
-      duration: FiniteDuration
+      duration: FiniteDuration,
   ): F[Unit] = {
     val totalEntries = requests + telemetry + observedKeys + sseEvents + sseHeartbeats
     if totalEntries <= 0 then Applicative[F].unit
@@ -269,7 +269,7 @@ class BatchedMetricsWriter[F[_]: Temporal: Logger, G[_]: Applicative] private[fl
 
   private def mergeRequests(
       a: Map[RequestKey, RequestCounts],
-      b: Map[RequestKey, RequestCounts]
+      b: Map[RequestKey, RequestCounts],
   ): Map[RequestKey, RequestCounts] =
     a.foldLeft(b) { case (acc, (key, counts)) =>
       acc.updatedWith(key) {
@@ -280,7 +280,7 @@ class BatchedMetricsWriter[F[_]: Temporal: Logger, G[_]: Applicative] private[fl
 
   private def mergeTelemetry(
       a: Map[TelemetryKey, TelemetryEntry],
-      b: Map[TelemetryKey, TelemetryEntry]
+      b: Map[TelemetryKey, TelemetryEntry],
   ): Map[TelemetryKey, TelemetryEntry] =
     a.foldLeft(b) { case (acc, (key, entry)) =>
       acc.updatedWith(key) {
@@ -291,7 +291,7 @@ class BatchedMetricsWriter[F[_]: Temporal: Logger, G[_]: Applicative] private[fl
 
   private def mergeObservedKeys(
       a: Map[Int, Set[String]],
-      b: Map[Int, Set[String]]
+      b: Map[Int, Set[String]],
   ): Map[Int, Set[String]] =
     a.foldLeft(b) { case (acc, (projectId, keys)) =>
       acc.updatedWith(projectId) {
@@ -302,7 +302,7 @@ class BatchedMetricsWriter[F[_]: Temporal: Logger, G[_]: Applicative] private[fl
 
   private def mergeSseEvents(
       a: Map[SseEventKey, Long],
-      b: Map[SseEventKey, Long]
+      b: Map[SseEventKey, Long],
   ): Map[SseEventKey, Long] =
     a.foldLeft(b) { case (acc, (key, count)) =>
       acc.updatedWith(key)(n => Some(n.getOrElse(0L) + count))
@@ -310,7 +310,7 @@ class BatchedMetricsWriter[F[_]: Temporal: Logger, G[_]: Applicative] private[fl
 
   private def mergeSseHeartbeats(
       a: Map[SseHeartbeatKey, Long],
-      b: Map[SseHeartbeatKey, Long]
+      b: Map[SseHeartbeatKey, Long],
   ): Map[SseHeartbeatKey, Long] =
     a.foldLeft(b) { case (acc, (key, count)) =>
       acc.updatedWith(key)(n => Some(n.getOrElse(0L) + count))
@@ -342,7 +342,7 @@ object BatchedMetricsWriter {
       readModelRepo: FlagRepo[ConnectionIO],
       telemetryRepo: TelemetryRepo[ConnectionIO],
       usageMetricsRepo: UsageMetricsRepo[ConnectionIO],
-      xa: ConnectionIO ~> F
+      xa: ConnectionIO ~> F,
   ): Resource[F, BatchedMetricsWriter[F, ConnectionIO]] =
     create(readModelRepo, telemetryRepo, usageMetricsRepo, xa, BatchedFlushMetrics.noop[F])
 
@@ -351,7 +351,7 @@ object BatchedMetricsWriter {
       telemetryRepo: TelemetryRepo[ConnectionIO],
       usageMetricsRepo: UsageMetricsRepo[ConnectionIO],
       xa: ConnectionIO ~> F,
-      flushMetrics: BatchedFlushMetrics[F]
+      flushMetrics: BatchedFlushMetrics[F],
   ): Resource[F, BatchedMetricsWriter[F, ConnectionIO]] =
     createGeneric(readModelRepo, telemetryRepo, usageMetricsRepo, xa, flushMetrics)
 
@@ -359,7 +359,7 @@ object BatchedMetricsWriter {
       readModelRepo: FlagRepo[G],
       telemetryRepo: TelemetryRepo[G],
       usageMetricsRepo: UsageMetricsRepo[G],
-      xa: G ~> F
+      xa: G ~> F,
   ): Resource[F, BatchedMetricsWriter[F, G]] =
     createGeneric(readModelRepo, telemetryRepo, usageMetricsRepo, xa, BatchedFlushMetrics.noop[F])
 
@@ -368,7 +368,7 @@ object BatchedMetricsWriter {
       telemetryRepo: TelemetryRepo[G],
       usageMetricsRepo: UsageMetricsRepo[G],
       xa: G ~> F,
-      flushMetrics: BatchedFlushMetrics[F]
+      flushMetrics: BatchedFlushMetrics[F],
   ): Resource[F, BatchedMetricsWriter[F, G]] =
     for {
       requestCounts      <- Resource.eval(Ref.of[F, Map[RequestKey, RequestCounts]](Map.empty))
@@ -389,7 +389,7 @@ object BatchedMetricsWriter {
         observedKeys,
         sseEventCounts,
         sseHeartbeatCounts,
-        sseConnections
+        sseConnections,
       )
 
       // Background fiber that flushes every 5 seconds

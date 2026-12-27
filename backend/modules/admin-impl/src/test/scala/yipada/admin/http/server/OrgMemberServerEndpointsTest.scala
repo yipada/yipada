@@ -38,7 +38,7 @@ class OrgMemberServerEndpointsTest
     firstName = "Test",
     lastName = "Member",
     authMethod = AuthMethod.Password,
-    groups = List(GroupSummary(groupId(1), "Developers"))
+    groups = List(GroupSummary(groupId(1), "Developers")),
   )
 
   private val adminGroupId = groupId(1)
@@ -71,7 +71,7 @@ class OrgMemberServerEndpointsTest
       orgMemberRepo: OrgMemberRepo[ConnectionIO] = noopOrgMemberRepo,
       permissions: PermissionChecks[IO] = allowAllPermissions,
       permissionService: PermissionService[IO] = noopPermissionService,
-      security: String => IO[Either[ErrorResponse, AuthenticatedUser]] = authenticatedAs(testUser)
+      security: String => IO[Either[ErrorResponse, AuthenticatedUser]] = authenticatedAs(testUser),
   ): OrgMemberServerEndpoints[IO] =
     OrgMemberServerEndpoints(orgRepo, groupRepo, orgMemberRepo, permissions, permissionService, security, testTransact)
 

@@ -22,7 +22,7 @@ object Server extends IOApp.Simple {
       SwaggerInterpreter().fromEndpoints[IO](
         OpenApiDocs.allEndpoints,
         "Yipada Flag Evaluation API",
-        "1.0.0"
+        "1.0.0",
       )
     )
 
@@ -46,7 +46,7 @@ object Server extends IOApp.Simple {
       router     = Router[IO](
         "/" -> flagEval.flagRoutes,
         "/" -> flagEval.healthRoutes,
-        "/" -> docsRoutes
+        "/" -> docsRoutes,
       )
 
       // Rate limiting (per API key for flag eval)
@@ -69,7 +69,7 @@ object Server extends IOApp.Simple {
       _ <- ServerUtils.buildEmberServer(
         cfg.server.metricsHost,
         cfg.server.metricsPort,
-        Router("/" -> flagEval.metricsRoutes).orNotFound
+        Router("/" -> flagEval.metricsRoutes).orNotFound,
       )
 
       _ <- Resource.eval(logger.info(s"API Server started on ${cfg.server.host}:${cfg.server.port}"))

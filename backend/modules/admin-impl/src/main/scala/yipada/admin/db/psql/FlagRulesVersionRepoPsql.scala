@@ -21,7 +21,7 @@ class FlagRulesVersionRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
       firstName: Option[String],
       lastName: Option[String],
       email: Option[String],
-      createdAt: Instant
+      createdAt: Instant,
   )
 
   private def toFlagRulesVersion(row: VersionRow): FlagRulesVersion = {
@@ -29,7 +29,7 @@ class FlagRulesVersionRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
       .decode[FlagRules](row.snapshotJson)
       .fold(
         err => sys.error(s"Failed to decode FlagRules snapshot for version ${row.version}: ${err.getMessage}"),
-        identity
+        identity,
       )
     val user = (row.firstName, row.lastName, row.email) match {
       case (Some(fn), Some(ln), Some(e)) => Some(AuditUser(fn, ln, e))
@@ -42,7 +42,7 @@ class FlagRulesVersionRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
       flagId: FeatureFlagId,
       envId: EnvId,
       snapshot: FlagRules,
-      userId: UserId
+      userId: UserId,
   ): ConnectionIO[Int] =
     clock.realTimeInstant.flatMap { ts =>
       val snapshotJson = snapshot.asJson.noSpaces
@@ -63,7 +63,7 @@ class FlagRulesVersionRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
       flagId: FeatureFlagId,
       envId: EnvId,
       limit: Int,
-      offset: Int
+      offset: Int,
   ): ConnectionIO[(List[FlagRulesVersion], Int)] =
     for {
       total <-
@@ -86,7 +86,7 @@ class FlagRulesVersionRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO])
   override def get(
       flagId: FeatureFlagId,
       envId: EnvId,
-      version: Int
+      version: Int,
   ): ConnectionIO[Option[FlagRulesVersion]] =
     sql"""SELECT v.version, v.snapshot::text, u.first_name, u.last_name, u.email, v.created_at
          |FROM flag_rules_versions v

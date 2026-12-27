@@ -24,7 +24,7 @@ case class DeviceAuthResponse(
     verificationUri: String,
     verificationUriComplete: String,
     expiresIn: Int,
-    interval: Int
+    interval: Int,
 )
 
 object DeviceAuthResponse {
@@ -47,7 +47,7 @@ case class DeviceTokenSuccess(
     accessToken: String,
     tokenType: String,
     expiresIn: Int,
-    refreshToken: Option[String]
+    refreshToken: Option[String],
 )
 
 object DeviceTokenSuccess {
@@ -56,7 +56,7 @@ object DeviceTokenSuccess {
       "access_token"  -> Json.fromString(s.accessToken),
       "token_type"    -> Json.fromString(s.tokenType),
       "expires_in"    -> Json.fromInt(s.expiresIn),
-      "refresh_token" -> s.refreshToken.fold(Json.Null)(Json.fromString)
+      "refresh_token" -> s.refreshToken.fold(Json.Null)(Json.fromString),
     )
   }
   given Decoder[DeviceTokenSuccess] = Decoder.instance { c =>
@@ -72,14 +72,14 @@ object DeviceTokenSuccess {
 /** Error response for device token polling. */
 case class DeviceTokenError(
     error: String,
-    errorDescription: Option[String]
+    errorDescription: Option[String],
 )
 
 object DeviceTokenError {
   given Encoder[DeviceTokenError] = Encoder.instance { e =>
     Json.obj(
       "error"             -> Json.fromString(e.error),
-      "error_description" -> e.errorDescription.fold(Json.Null)(Json.fromString)
+      "error_description" -> e.errorDescription.fold(Json.Null)(Json.fromString),
     )
   }
   given Decoder[DeviceTokenError] = Decoder.instance { c =>
@@ -112,7 +112,7 @@ object DeviceAuthorizeRequest {
 /** Response after authorizing a device. */
 case class DeviceAuthorizeResponse(
     success: Boolean,
-    message: String
+    message: String,
 )
 
 object DeviceAuthorizeResponse {
@@ -181,6 +181,6 @@ object DeviceAuthEndpoints {
     deviceAuth,
     deviceToken,
     deviceAuthorize,
-    deviceVerify
+    deviceVerify,
   )
 }

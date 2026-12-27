@@ -32,7 +32,7 @@ class PostgresListener[F[_]: Async: Logger](
     onInvalidate: Int => F[Unit],
     channel: String = "flag_change",
     pollInterval: FiniteDuration = 100.millis,
-    keepaliveEveryN: Int = 300 // Every 300 polls = 30 seconds at 100ms
+    keepaliveEveryN: Int = 300, // Every 300 polls = 30 seconds at 100ms
 ) {
   private val logger = Logger[F]
 
@@ -90,20 +90,20 @@ class PostgresListener[F[_]: Async: Logger](
           FlagUpdatedEvent(
             environmentId = p.environmentId,
             flagKey = p.flagKey.getOrElse("unknown"),
-            timestamp = now
+            timestamp = now,
           )
         case "api-key-rotated" =>
           ApiKeyRotatedEvent(
             environmentId = p.environmentId,
             validUntil = p.validUntil,
-            timestamp = now
+            timestamp = now,
           )
         case _ =>
           // config-updated or any other type
           ConfigUpdatedEvent(
             environmentId = p.environmentId,
             reason = p.reason.getOrElse("unknown"),
-            timestamp = now
+            timestamp = now,
           )
       }
     }
@@ -133,7 +133,7 @@ object PostgresListener {
       connectionResource: Resource[F, Connection],
       onEvent: FlagEvent => F[Unit],
       onInvalidate: Int => F[Unit],
-      channel: String = "flag_change"
+      channel: String = "flag_change",
   ): PostgresListener[F] =
     new PostgresListener[F](connectionResource, onEvent, onInvalidate, channel)
 

@@ -16,7 +16,7 @@ class InvitationTest extends AnyFlatSpec with Matchers {
     createdAt = java.time.Instant.now().minusSeconds(3600), // 1 hour ago
     expiresAt = java.time.Instant.now().minusSeconds(1800), // 30 minutes ago
     acceptedAt = None,
-    acceptedBy = None
+    acceptedBy = None,
   )
 
   it should "show expiration state" in {

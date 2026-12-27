@@ -69,7 +69,7 @@ class FeatureFlagServerEndpointsTest
       auditRepo: AuditLogRepo[ConnectionIO] = mock[AuditLogRepo[ConnectionIO]],
       outboxRepo: EventOutboxRepo[ConnectionIO] = noopOutboxRepo,
       permissions: PermissionChecks[IO] = allowAllPermissions,
-      security: String => IO[Either[ErrorResponse, AuthenticatedUser]] = authenticatedAs(testUser)
+      security: String => IO[Either[ErrorResponse, AuthenticatedUser]] = authenticatedAs(testUser),
   ): FeatureFlagServerEndpoints[IO] =
     FeatureFlagServerEndpoints(
       flagRepo,
@@ -77,7 +77,7 @@ class FeatureFlagServerEndpointsTest
       outboxRepo,
       permissions,
       security,
-      testTransact
+      testTransact,
     )
 
   // ==================== listFlags tests ====================

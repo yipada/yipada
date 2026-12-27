@@ -12,7 +12,7 @@ import yipada.admin.http.endpoints.BaseEndpoints.*
 case class EmailConfirmationInfoResponse(
     email: String,
     expired: Boolean,
-    confirmed: Boolean
+    confirmed: Boolean,
 )
 
 object EmailConfirmationInfoResponse {
@@ -22,7 +22,7 @@ object EmailConfirmationInfoResponse {
 /** Response after confirming email */
 case class ConfirmEmailResponse(
     success: Boolean,
-    message: String
+    message: String,
 )
 
 object ConfirmEmailResponse {

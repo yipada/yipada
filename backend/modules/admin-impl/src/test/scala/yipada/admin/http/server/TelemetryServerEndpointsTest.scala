@@ -41,7 +41,7 @@ class TelemetryServerEndpointsTest
     features = None,
     firstSeenAt = now,
     lastSeenAt = now,
-    requestCount = 100
+    requestCount = 100,
   )
   private val testSummaryMap = Map("yipada-js" -> 100L)
 
@@ -50,7 +50,7 @@ class TelemetryServerEndpointsTest
       permissions: PermissionChecks[IO] = allowAllPermissions,
       security: String => IO[Either[ErrorResponse, _root_.yipada.admin.auth.AuthenticatedUser]] = authenticatedAs(
         testUser
-      )
+      ),
   ): TelemetryServerEndpoints[IO] =
     TelemetryServerEndpoints(repo, permissions, security, testTransact)
 

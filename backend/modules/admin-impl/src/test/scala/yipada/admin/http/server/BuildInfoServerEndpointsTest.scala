@@ -37,7 +37,7 @@ class BuildInfoServerEndpointsTest
       systemAdminRepo: SystemAdminRepo[ConnectionIO],
       security: String => IO[Either[ErrorResponse, _root_.yipada.admin.auth.AuthenticatedUser]] = authenticatedAs(
         testUser
-      )
+      ),
   ): BuildInfoServerEndpoints[IO] =
     new BuildInfoServerEndpoints[IO](systemAdminRepo, security, testTransact, Some("2026-05-30T06:19:22Z"))
 

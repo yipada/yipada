@@ -12,7 +12,7 @@ import yipada.flag.model.Environment
 private[cache] case class CacheState(
     envById: Map[Int, Environment],
     apiKeyToEnvId: Map[String, Int],
-    etagByEnvId: Map[Int, String]
+    etagByEnvId: Map[Int, String],
 )
 
 private[cache] object CacheState {
@@ -47,7 +47,7 @@ class InMemoryFlagCache[F[_]: Sync](
       state.copy(
         envById = state.envById.updated(environment.id, environment),
         apiKeyToEnvId = environment.apiKeys.foldLeft(state.apiKeyToEnvId)((m, key) => m.updated(key, environment.id)),
-        etagByEnvId = state.etagByEnvId.updated(environment.id, etag)
+        etagByEnvId = state.etagByEnvId.updated(environment.id, etag),
       )
     }
   }
@@ -59,7 +59,7 @@ class InMemoryFlagCache[F[_]: Sync](
           state.copy(
             envById = state.envById.removed(envId),
             apiKeyToEnvId = env.apiKeys.foldLeft(state.apiKeyToEnvId)((m, key) => m.removed(key)),
-            etagByEnvId = state.etagByEnvId.removed(envId)
+            etagByEnvId = state.etagByEnvId.removed(envId),
           )
         case None =>
           // Environment not in cache, nothing to do

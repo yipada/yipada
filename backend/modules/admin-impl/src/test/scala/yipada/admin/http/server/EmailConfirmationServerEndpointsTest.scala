@@ -42,8 +42,8 @@ class EmailConfirmationServerEndpointsTest
     data = UserData(
       externalId = None,
       authMethod = AuthMethod.Password,
-      details = UserDetails(Email.fromStringUnsafe("test@example.com"), "Test", "User")
-    )
+      details = UserDetails(Email.fromStringUnsafe("test@example.com"), "Test", "User"),
+    ),
   )
 
   private val testToken = EmailConfirmationToken(
@@ -53,7 +53,7 @@ class EmailConfirmationServerEndpointsTest
     token = "test-token-123",
     createdAt = now,
     expiresAt = Instant.parse("2099-01-01T00:00:00Z"),
-    confirmedAt = None
+    confirmedAt = None,
   )
 
   private def createEndpoints(
@@ -62,7 +62,7 @@ class EmailConfirmationServerEndpointsTest
       emailService: EmailService[IO] = mock[EmailService[IO]],
       security: String => IO[Either[ErrorResponse, _root_.yipada.admin.auth.AuthenticatedUser]] = authenticatedAs(
         testUser
-      )
+      ),
   ): EmailConfirmationServerEndpoints[IO] =
     new EmailConfirmationServerEndpoints[IO](
       emailConfirmationRepo,
@@ -70,7 +70,7 @@ class EmailConfirmationServerEndpointsTest
       emailService,
       security,
       testTransact,
-      "http://test"
+      "http://test",
     )
 
   private val publicRequest: RequestT[Empty, String, Any] = basicRequest.response(asStringAlways)

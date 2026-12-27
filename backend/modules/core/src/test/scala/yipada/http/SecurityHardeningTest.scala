@@ -19,13 +19,13 @@ class SecurityHardeningTest extends AsyncFlatSpec with AsyncIOSpec with Matchers
       val req1 = Request[IO](method = Method.POST, uri = Uri.unsafeFromString("/ofrep/v1/evaluate/flags"))
         .putHeaders(
           Header.Raw(CIString("X-API-Key"), "shared-key"),
-          Header.Raw(CIString("X-Forwarded-For"), "1.1.1.1")
+          Header.Raw(CIString("X-Forwarded-For"), "1.1.1.1"),
         )
 
       val req2 = Request[IO](method = Method.POST, uri = Uri.unsafeFromString("/ofrep/v1/evaluate/flags"))
         .putHeaders(
           Header.Raw(CIString("X-API-Key"), "shared-key"),
-          Header.Raw(CIString("X-Forwarded-For"), "2.2.2.2")
+          Header.Raw(CIString("X-Forwarded-For"), "2.2.2.2"),
         )
 
       for {
@@ -44,7 +44,7 @@ class SecurityHardeningTest extends AsyncFlatSpec with AsyncIOSpec with Matchers
     val headers = Headers(
       Header.Raw(CIString("Authorization"), "Bearer abc"),
       Header.Raw(CIString("X-API-Key"), "secret"),
-      Header.Raw(CIString("X-Trace-Id"), "trace-123")
+      Header.Raw(CIString("X-Trace-Id"), "trace-123"),
     )
 
     val sanitized = SensitiveHeaders.sanitize(headers)

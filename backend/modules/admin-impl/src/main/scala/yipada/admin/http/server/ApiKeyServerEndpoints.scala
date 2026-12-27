@@ -27,7 +27,7 @@ class ApiKeyServerEndpoints[F[_]: Async: UUIDGen](
     securityLogic: String => F[Either[ErrorResponse, AuthenticatedUser]],
     transact: ConnectionIO ~> F,
     resolveNames: (OrgId, ProjectId, EnvId) => ConnectionIO[(Option[String], Option[String], Option[String])] =
-      (_, _, _) => (none[String], none[String], none[String]).pure[ConnectionIO]
+      (_, _, _) => (none[String], none[String], none[String]).pure[ConnectionIO],
 ) {
 
   val getStatus: ServerEndpoint[Any, F] =
@@ -48,7 +48,7 @@ class ApiKeyServerEndpoints[F[_]: Async: UUIDGen](
                 rotatingOutKey.data.validUntil.map { validUntil =>
                   RotationStatus(
                     oldKeyValidUntil = validUntil,
-                    newKeyUsed = primaryKey.data.lastUsedAt.isDefined
+                    newKeyUsed = primaryKey.data.lastUsedAt.isDefined,
                   )
                 }
               }
@@ -57,7 +57,7 @@ class ApiKeyServerEndpoints[F[_]: Async: UUIDGen](
                   token = primaryKey.data.token,
                   tokenPrefix = primaryKey.data.tokenPrefix,
                   lastUsedAt = primaryKey.data.lastUsedAt,
-                  rotation = rotationStatus
+                  rotation = rotationStatus,
                 )
               )
             case (None, _) =>
@@ -74,7 +74,7 @@ class ApiKeyServerEndpoints[F[_]: Async: UUIDGen](
           user,
           orgId,
           projectId,
-          envId
+          envId,
         )(Action.Env.ApiKeyManage) {
           val token       = Crypto.generateToken()
           val tokenPrefix = Crypto.tokenPrefix(token)
@@ -99,7 +99,7 @@ class ApiKeyServerEndpoints[F[_]: Async: UUIDGen](
                         entityType = EntityType.ApiKey,
                         entityId = rotationResult.newKeyId.value,
                         beforeValue = None,
-                        afterValue = Some(s"""{"action":"rotate","leewayHours":$leewayHours}""")
+                        afterValue = Some(s"""{"action":"rotate","leewayHours":$leewayHours}"""),
                       )
                       _ <- OutboxEventHelper.enqueueEvent(
                         outboxRepo = outboxRepo,
@@ -117,7 +117,7 @@ class ApiKeyServerEndpoints[F[_]: Async: UUIDGen](
                         envName = envName,
                         payload = Json.obj(
                           "leewayHours" -> leewayHours.asJson
-                        )
+                        ),
                       )
                     } yield ()
                   case Left(_) => ().pure[ConnectionIO]
@@ -130,7 +130,7 @@ class ApiKeyServerEndpoints[F[_]: Async: UUIDGen](
                 RotateApiKeyResponse(
                   newToken = rotationResult.newToken,
                   tokenPrefix = rotationResult.newTokenPrefix,
-                  oldKeyValidUntil = rotationResult.oldKeyValidUntil
+                  oldKeyValidUntil = rotationResult.oldKeyValidUntil,
                 )
               )
             case Left(err) => Left(ErrorResponse(err))
@@ -146,7 +146,7 @@ class ApiKeyServerEndpoints[F[_]: Async: UUIDGen](
           user,
           orgId,
           projectId,
-          envId
+          envId,
         )(Action.Env.ApiKeyManage) {
           transact {
             for {
@@ -161,7 +161,7 @@ class ApiKeyServerEndpoints[F[_]: Async: UUIDGen](
                     entityType = EntityType.ApiKey,
                     entityId = 0, // No specific key ID for abort
                     beforeValue = None,
-                    afterValue = Some("""{"action":"abort-rotation"}""")
+                    afterValue = Some("""{"action":"abort-rotation"}"""),
                   )
                 case Left(_) => ().pure[ConnectionIO]
               }
@@ -185,7 +185,7 @@ class ApiKeyServerEndpoints[F[_]: Async: UUIDGen](
           user,
           orgId,
           projectId,
-          envId
+          envId,
         )(Action.Env.ApiKeyManage) {
           transact {
             for {
@@ -200,7 +200,7 @@ class ApiKeyServerEndpoints[F[_]: Async: UUIDGen](
                     entityType = EntityType.ApiKey,
                     entityId = 0, // No specific key ID for complete
                     beforeValue = None,
-                    afterValue = Some("""{"action":"complete-rotation"}""")
+                    afterValue = Some("""{"action":"complete-rotation"}"""),
                   )
                 case Left(_) => ().pure[ConnectionIO]
               }
@@ -231,7 +231,7 @@ class ApiKeyServerEndpoints[F[_]: Async: UUIDGen](
       orgId: yipada.core.model.OrgId,
       projectId: yipada.core.model.ProjectId,
       envId: EnvId,
-      user: AuthenticatedUser
+      user: AuthenticatedUser,
   ): F[Either[ErrorResponse, ApiKeyInfo]] = {
     val token       = Crypto.generateToken()
     val tokenPrefix = Crypto.tokenPrefix(token)
@@ -240,7 +240,7 @@ class ApiKeyServerEndpoints[F[_]: Async: UUIDGen](
       token = token,
       isPrimary = true,
       validUntil = None,
-      lastUsedAt = None
+      lastUsedAt = None,
     )
     transact {
       for {
@@ -257,7 +257,7 @@ class ApiKeyServerEndpoints[F[_]: Async: UUIDGen](
               beforeValue = None,
               afterValue = Some(
                 apiKeyData.copy(token = "[REDACTED]").asJson.noSpaces
-              )
+              ),
             )
           case Left(_) => ().pure[ConnectionIO]
         }
@@ -269,7 +269,7 @@ class ApiKeyServerEndpoints[F[_]: Async: UUIDGen](
             id = keyId,
             token = token,
             tokenPrefix = tokenPrefix,
-            lastUsedAt = None
+            lastUsedAt = None,
           )
         )
       case Left(_) => Left(ErrorResponse("Failed to create API key"))
@@ -281,6 +281,6 @@ class ApiKeyServerEndpoints[F[_]: Async: UUIDGen](
     rotate,
     abortRotation,
     completeRotation,
-    listApiKeys
+    listApiKeys,
   )
 }

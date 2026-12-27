@@ -25,7 +25,7 @@ trait UserDeletionService[F[_]] {
   def deleteUser(
       actorUserId: UserId,
       targetUserId: UserId,
-      beforeJson: String
+      beforeJson: String,
   ): F[Either[String, Unit]]
 }
 
@@ -37,7 +37,7 @@ class UserDeletionServiceImpl[F[_]: Async](
     auditLogRepo: AuditLogRepo[ConnectionIO],
     refreshTokenService: RefreshTokenService[F],
     permissionService: PermissionService[F],
-    transact: ConnectionIO ~> F
+    transact: ConnectionIO ~> F,
 ) extends UserDeletionService[F] {
 
   /** Per-org analysis used by both preview and the deletion flow. */
@@ -45,7 +45,7 @@ class UserDeletionServiceImpl[F[_]: Async](
       org: Organization,
       memberCount: Int,
       isLastAdmin: Boolean,
-      userGroupCount: Int
+      userGroupCount: Int,
   )
 
   private def analyse(targetUserId: UserId, org: Organization): F[OrgState] =
@@ -72,14 +72,14 @@ class UserDeletionServiceImpl[F[_]: Async](
         organizationsToDelete = orgsToDelete,
         organizationsRequiringNewAdmin = orgsRequiringNewAdmin,
         groupMemberships = states.map(_.userGroupCount).sum,
-        canDelete = orgsRequiringNewAdmin.isEmpty
+        canDelete = orgsRequiringNewAdmin.isEmpty,
       )
     }
 
   override def deleteUser(
       actorUserId: UserId,
       targetUserId: UserId,
-      beforeJson: String
+      beforeJson: String,
   ): F[Either[String, Unit]] =
     analyseAll(targetUserId).flatMap { states =>
       val blockingAdmins = states.collect {
@@ -108,7 +108,7 @@ class UserDeletionServiceImpl[F[_]: Async](
                 entityType = EntityType.User,
                 entityId = targetUserId.value,
                 beforeValue = Some(beforeJson),
-                afterValue = None
+                afterValue = None,
               )
               _ <- userRepo.delete(targetUserId)
             } yield ()
