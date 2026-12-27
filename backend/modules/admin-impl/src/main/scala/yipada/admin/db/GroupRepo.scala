@@ -34,10 +34,10 @@ trait GroupRepo[F[_]] {
   def listByOrg(orgId: OrgId): F[List[Group]]
 
   // Group membership
-  /** Add a user to a group */
+  /** Add a user to a group. Does nothing unless the user is a member of the organization. */
   def addMember(orgId: OrgId, groupId: GroupId, userId: UserId): F[Unit]
 
-  /** Add multiple users to a group, returns count of newly added members */
+  /** Add multiple users to a group, skipping non-members of the organization. Returns count of newly added members. */
   def addMembers(orgId: OrgId, groupId: GroupId, userIds: List[UserId]): F[Int]
 
   /** Remove a user from a group */

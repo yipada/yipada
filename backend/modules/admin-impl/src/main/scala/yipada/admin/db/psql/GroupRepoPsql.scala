@@ -74,6 +74,7 @@ class GroupRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO]) extends Gr
       sql"""INSERT INTO group_members (group_id, user_id, created_at)
             SELECT $groupId, $userId, $ts
             FROM groups g
+            JOIN org_members om ON om.organization_id = g.organization_id AND om.user_id = $userId
             WHERE g.id = $groupId AND g.organization_id = $orgId
             ON CONFLICT (group_id, user_id) DO NOTHING""".update.run.void
     }
@@ -89,6 +90,7 @@ class GroupRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO]) extends Gr
                 SELECT v.group_id, v.user_id, v.created_at
                 FROM (VALUES """ ++ valuesFr ++ fr""") AS v(group_id, user_id, created_at)
                 JOIN groups g ON g.id = v.group_id AND g.organization_id = $orgId
+                JOIN org_members om ON om.organization_id = g.organization_id AND om.user_id = v.user_id
                 ON CONFLICT (group_id, user_id) DO NOTHING""").update.run
         }
     }
@@ -107,6 +109,7 @@ class GroupRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO]) extends Gr
           FROM group_members gm
           JOIN users u ON u.id = gm.user_id
           JOIN groups g ON gm.group_id = g.id
+          JOIN org_members om ON om.organization_id = g.organization_id AND om.user_id = gm.user_id
           WHERE gm.group_id = $groupId
             AND g.organization_id = $orgId
           ORDER BY u.email"""
@@ -123,6 +126,7 @@ class GroupRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO]) extends Gr
     val baseWhere = fr"""FROM group_members gm
                         JOIN users u ON u.id = gm.user_id
                         JOIN groups g ON gm.group_id = g.id
+                        JOIN org_members om ON om.organization_id = g.organization_id AND om.user_id = gm.user_id
                         WHERE gm.group_id = $groupId
                           AND g.organization_id = $orgId"""
 
@@ -155,6 +159,7 @@ class GroupRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO]) extends Gr
     sql"""SELECT COUNT(DISTINCT gm.user_id)
           FROM group_members gm
           JOIN groups g ON gm.group_id = g.id
+          JOIN org_members om ON om.organization_id = g.organization_id AND om.user_id = gm.user_id
           WHERE g.organization_id = $orgId AND g.name = 'Administrators'"""
       .query[Int]
       .unique
@@ -163,6 +168,7 @@ class GroupRepoPsql(clock: Clock[ConnectionIO] = Clock[ConnectionIO]) extends Gr
     sql"""SELECT COUNT(DISTINCT gm.user_id)
           FROM group_members gm
           JOIN groups g ON gm.group_id = g.id
+          JOIN org_members om ON om.organization_id = g.organization_id AND om.user_id = gm.user_id
           WHERE g.organization_id = $orgId"""
       .query[Int]
       .unique

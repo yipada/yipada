@@ -10,6 +10,7 @@ class GroupRepoPsqlTest extends RepoTest {
   val orgRepo   = OrganizationRepoPsql()
   val userRepo  = UserRepoPsql()
   val groupRepo = GroupRepoPsql()
+  val orgMemberRepo = OrgMemberRepoPsql()
 
   val group1 = GroupData("Developers", "Development team".some)
   val group2 = GroupData("Admins", None)
@@ -187,6 +188,7 @@ class GroupRepoPsqlTest extends RepoTest {
       oId     <- orgRepo.insert(org1).orError
       uId     <- userRepo.createPasswordUser(Email.fromStringUnsafe("test@example.com"), "hash", "Test", "User").orError
       gId     <- groupRepo.insert(oId, group1).orError
+      _       <- orgMemberRepo.addMember(oId, uId)
       _       <- groupRepo.addMember(oId, gId, uId)
       members <- groupRepo.listMembers(oId, gId)
     } yield members
@@ -202,6 +204,7 @@ class GroupRepoPsqlTest extends RepoTest {
       oId     <- orgRepo.insert(org1).orError
       uId     <- userRepo.createPasswordUser(Email.fromStringUnsafe("test@example.com"), "hash", "Test", "User").orError
       gId     <- groupRepo.insert(oId, group1).orError
+      _       <- orgMemberRepo.addMember(oId, uId)
       _       <- groupRepo.addMember(oId, gId, uId)
       _       <- groupRepo.addMember(oId, gId, uId) // Should not throw
       members <- groupRepo.listMembers(oId, gId)
@@ -212,11 +215,54 @@ class GroupRepoPsqlTest extends RepoTest {
     }
   }
 
+  it should "not add users who are not members of the organization" in {
+    val test = for {
+      oId      <- orgRepo.insert(org1).orError
+      otherOrg <- orgRepo.insert(org2).orError
+      member   <- userRepo.createPasswordUser(Email.fromStringUnsafe("in@example.com"), "hash", "In", "User").orError
+      outsider <- userRepo.createPasswordUser(Email.fromStringUnsafe("out@example.com"), "hash", "Out", "User").orError
+      _        <- orgMemberRepo.addMember(oId, member)
+      _        <- orgMemberRepo.addMember(otherOrg, outsider)
+      gId      <- groupRepo.insert(oId, group1).orError
+      _        <- groupRepo.addMember(oId, gId, outsider)
+      afterOne <- groupRepo.listMembers(oId, gId)
+      added    <- groupRepo.addMembers(oId, gId, List(member, outsider, userId(999)))
+      rows     <- sql"SELECT user_id FROM group_members WHERE group_id = ${gId.value: Int}".query[Int].to[List]
+    } yield (afterOne, added, rows, member)
+
+    test.transact(transactor).asserting { case (afterOne, added, rows, member) =>
+      afterOne shouldBe empty
+      added shouldBe 1
+      rows shouldBe List(member.value)
+    }
+  }
+
+  it should "hide and not count group members who are not in the organization" in {
+    val test = for {
+      oId      <- orgRepo.insert(org1).orError
+      outsider <- userRepo.createPasswordUser(Email.fromStringUnsafe("out@example.com"), "hash", "Out", "User").orError
+      gId      <- groupRepo.insert(oId, GroupData("Administrators", None)).orError
+      _ <- sql"INSERT INTO group_members (group_id, user_id, created_at) VALUES (${gId.value: Int}, ${outsider.value: Int}, now())".update.run
+      members   <- groupRepo.listMembers(oId, gId)
+      paginated <- groupRepo.listMembersPaginated(oId, gId, None, 50, 0)
+      admins    <- groupRepo.countOrgAdminGroupMembers(oId)
+      count     <- groupRepo.countOrgMembers(oId)
+    } yield (members, paginated, admins, count)
+
+    test.transact(transactor).asserting { case (members, paginated, admins, count) =>
+      members shouldBe empty
+      paginated shouldBe ((Nil, 0))
+      admins shouldBe 0
+      count shouldBe 0
+    }
+  }
+
   it should "remove a member" in {
     val test = for {
       oId <- orgRepo.insert(org1).orError
       uId <- userRepo.createPasswordUser(Email.fromStringUnsafe("test@example.com"), "hash", "Test", "User").orError
       gId <- groupRepo.insert(oId, group1).orError
+      _   <- orgMemberRepo.addMember(oId, uId)
       _   <- groupRepo.addMember(oId, gId, uId)
       beforeRemove <- groupRepo.listMembers(oId, gId)
       removed      <- groupRepo.removeMember(oId, gId, uId)
@@ -248,6 +294,7 @@ class GroupRepoPsqlTest extends RepoTest {
       uId <- userRepo.createPasswordUser(Email.fromStringUnsafe("test@example.com"), "hash", "Test", "User").orError
       group1Id <- groupRepo.insert(oId, group1).orError
       group2Id <- groupRepo.insert(oId, group2).orError
+      _        <- orgMemberRepo.addMember(oId, uId)
       _        <- groupRepo.addMember(oId, group1Id, uId)
       _        <- groupRepo.addMember(oId, group2Id, uId)
       groups   <- groupRepo.listUserGroups(oId, uId)
@@ -267,7 +314,9 @@ class GroupRepoPsqlTest extends RepoTest {
       uId1  <- userRepo.createPasswordUser(Email.fromStringUnsafe("admin1@example.com"), "hash", "Admin", "One").orError
       uId2  <- userRepo.createPasswordUser(Email.fromStringUnsafe("admin2@example.com"), "hash", "Admin", "Two").orError
       gId   <- groupRepo.insert(oId, orgAdminGroup).orError
+      _     <- orgMemberRepo.addMember(oId, uId1)
       _     <- groupRepo.addMember(oId, gId, uId1)
+      _     <- orgMemberRepo.addMember(oId, uId2)
       _     <- groupRepo.addMember(oId, gId, uId2)
       count <- groupRepo.countOrgAdminGroupMembers(oId)
     } yield count

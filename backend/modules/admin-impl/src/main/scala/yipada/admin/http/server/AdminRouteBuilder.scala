@@ -219,6 +219,7 @@ object AdminRouteBuilder {
     val groupEndpoints = new GroupServerEndpoints[IO](
       groupRepo,
       groupPermissionRepo,
+      orgMemberRepo,
       permissionChecks,
       permissionService,
       scopeVerifier,

@@ -288,6 +288,27 @@ class OrgMemberServerEndpointsTest
       }
   }
 
+  it should "reject a user who is not a member of the organization" in {
+    // No expectations on groupRepo - nothing should be read or changed
+    val orgMemberRepo = mock[OrgMemberRepo[ConnectionIO]]
+    (orgMemberRepo.isMember).expects(testOrgId, targetUserId).returning(connPure(false)).once()
+
+    val endpoints =
+      createEndpoints(mock[OrganizationRepo[ConnectionIO]], mock[GroupRepo[ConnectionIO]], orgMemberRepo)
+    val backend = TapirStubInterpreter(SttpBackendStub(implicitly[MonadError[IO]]))
+      .whenServerEndpointRunLogic(endpoints.updateMemberGroups)
+      .backend()
+
+    authedJsonRequest
+      .put(uri"http://test/api/v1/orgs/1/members/2/groups")
+      .body("""{"groupIds":[1]}""")
+      .send(backend)
+      .asserting { response =>
+        response.code.code shouldBe 400
+        response.body should include("not a member")
+      }
+  }
+
   it should "return error when removing last admin from Administrators group" in {
     val orgRepo   = mock[OrganizationRepo[ConnectionIO]]
     val groupRepo = mock[GroupRepo[ConnectionIO]]
