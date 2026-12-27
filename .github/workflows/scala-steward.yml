@@ -1,0 +1,35 @@
+name: Scala Steward
+
+# Opens pull requests for new versions of the Scala dependencies. Renovate handles the rest.
+on:
+  schedule:
+    - cron: '0 0 * * 6' # every Saturday, but only the first one each month does anything
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  scala-steward:
+    name: Scala Steward
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: dependency-updates
+    steps:
+      # Cron can't express this: it runs when the day of the month or the weekday matches, not both
+      - name: Skip unless it's the first Saturday of the month
+        id: guard
+        if: github.event_name == 'schedule'
+        run: |
+          if [ "$(date -u +%-d)" -gt 7 ]; then
+            echo "Not the first Saturday of the month"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: scala-steward-org/scala-steward-action@65488ff3663eccd31904d6e6a829f01fd761e1c6 # v2.98.0
+        if: steps.guard.outputs.skip != 'true'
+        with:
+          # Not the workflow's own token: CI doesn't run by itself on pull requests opened with that
+          github-token: ${{ secrets.SCALA_STEWARD_PAT }}
+          author-name: Scala Steward
+          # Has to be set, because the email address of the token's owner is private
+          author-email: 1450949+flindskog@users.noreply.github.com
+          cache-ttl: 0s
