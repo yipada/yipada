@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useRef, useMemo, useEffect } from 'react';
+import { flushSync } from 'react-dom';
 import type { OnMount } from '@monaco-editor/react';
 import type * as Monaco from 'monaco-editor';
 import { cn } from '@/lib/utils';
@@ -106,7 +107,10 @@ export function JsonEditor({
   }, []);
 
   const handleChange = useCallback((newValue: string | undefined) => {
-    onChange(newValue ?? '');
+    // The editor writes `value` back whenever it differs from its text. Without flushSync, React can still have
+    // the previous value when the next character is typed, and that character is lost.
+    // eslint-disable-next-line react-dom/no-flush-sync
+    flushSync(() => { onChange(newValue ?? ''); });
   }, [onChange]);
 
   return (

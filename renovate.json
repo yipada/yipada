@@ -16,6 +16,11 @@
       "matchPackageNames": ["postgres"],
       "matchManagers": ["docker-compose"],
       "allowedVersions": "16"
+    },
+    {
+      "description": "Only stable nginx releases, which have an even minor version",
+      "matchPackageNames": ["nginx"],
+      "allowedVersions": "/^\\d+\\.\\d*[02468]([.-]|$)/"
     }
   ]
 }
