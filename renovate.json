@@ -5,6 +5,9 @@
   "ignorePaths": ["**/node_modules/**"],
   "prConcurrentLimit": 10,
   "prHourlyLimit": 0,
+  "pip-compile": {
+    "managerFilePatterns": ["/(^|/)sdks/python/release\\.txt$/"]
+  },
   "packageRules": [
     {
       "description": "Scala dependencies handled by Scala Steward",

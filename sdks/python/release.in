@@ -1,0 +1,5 @@
+# Tools that build the release. After a change here or in pyproject.toml, run in this folder:
+# uv pip compile pyproject.toml release.in --extra=dev --universal --python-version=3.14 --generate-hashes --output-file=release.txt
+build
+setuptools>=77.0
+twine
