@@ -24,7 +24,7 @@ object Dependencies {
     val http4sPrometheusMetrics = "0.25.0"
     val prometheusClient        = "0.16.0"
     val scalaMock               = "7.6.3"
-    val sentry                  = "8.67.0"
+    val sentry                  = "8.69.1"
   }
 
   // noinspection TypeAnnotation
