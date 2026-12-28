@@ -1,6 +1,6 @@
 # Stage 1: build the dashboard
 # Runs on the machine that builds: the output is the same for every platform
-FROM --platform=$BUILDPLATFORM node:24-alpine AS builder
+FROM --platform=$BUILDPLATFORM node:26-alpine AS builder
 WORKDIR /app
 COPY frontend/package.json frontend/package-lock.json frontend/
 RUN cd frontend && npm ci
