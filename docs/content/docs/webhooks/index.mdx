@@ -113,9 +113,12 @@ Any custom headers configured on the webhook are also included.
   "eventVersion": 1,
   "payloadSchemaVersion": 1,
   "payload": {
-    "org": { "id": 1, "name": "Acme" },
-    "project": { "id": 10, "name": "Core App" },
-    "environment": { "id": 100, "name": "Production" },
+    "scope": {
+      "actor": { "id": 7, "email": "alice@acme.com", "name": "Alice Smith" },
+      "org": { "id": 1, "name": "Acme" },
+      "project": { "id": 10, "name": "Core App" },
+      "environment": { "id": 100, "name": "Production" }
+    },
     "flag": { "id": 55, "key": "dark-mode", "name": "Dark Mode" },
     "before": { "enabled": false },
     "after": { "enabled": true }
@@ -130,7 +133,12 @@ Any custom headers configured on the webhook are also included.
 | `occurredAt` | When the event happened (ISO 8601) |
 | `eventVersion` | Event schema version |
 | `payloadSchemaVersion` | Payload schema version |
-| `payload` | Event-specific data |
+| `payload` | Event-specific data, including `scope` |
+| `payload.scope` | Context shared by all events (`actor`, `org`, `project`, and optionally `environment`) |
+| `payload.scope.actor` | The user who made the change (`id`, `email`, and trimmed full `name`) |
+| `payload.scope.org` | Organization where the event occurred (`id` and nullable `name`) |
+| `payload.scope.project` | Project where the event occurred (`id` and nullable `name`) |
+| `payload.scope.environment` | Environment where the event occurred (`id` and nullable `name`); only present for events that belong to an environment |
 
 ## Environment Filter
 
