@@ -3,7 +3,7 @@ module yipada.dev/go
 go 1.26.0
 
 require (
-	github.com/open-feature/go-sdk v1.20.0
+	github.com/open-feature/go-sdk v1.20.1
 	github.com/open-feature/go-sdk-contrib/providers/ofrep v0.1.7
 )
 
