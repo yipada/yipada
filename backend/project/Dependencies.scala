@@ -19,7 +19,7 @@ object Dependencies {
     val postgres                = "42.5.4"
     val scalaTest               = "3.2.20"
     val scalaTestPlusScalaCheck = "3.2.20.0"
-    val tapir                   = "1.14.2"
+    val tapir                   = "1.14.5"
     val tsec                    = "0.6.0"
     val http4sPrometheusMetrics = "0.25.0"
     val prometheusClient        = "0.16.0"
