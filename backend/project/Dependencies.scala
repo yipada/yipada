@@ -12,7 +12,7 @@ object Dependencies {
     val fs2DataCsv              = "1.4.1"
     val http4s                  = "0.23.39"
     val iron                    = "3.4.1"
-    val jwtScala                = "12.0.0"
+    val jwtScala                = "12.0.1"
     val log4Cats                = "2.8.0"
     val logBack                 = "1.6.8"
     val mouse                   = "1.2.1"
