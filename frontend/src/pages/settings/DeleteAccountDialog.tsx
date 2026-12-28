@@ -36,19 +36,6 @@ export function DeleteAccountDialog({ open, onOpenChange, user }: DeleteAccountD
 
   const isPasswordUser = user.authMethod === 'password';
 
-  // Load preview when dialog opens
-  useEffect(() => {
-    if (open) {
-      setStep('preview');
-      setPreview(null);
-      setPreviewError('');
-      setConfirmValue('');
-      setFeedback('');
-      setDeleteError('');
-      void loadPreview();
-    }
-  }, [open]);
-
   const loadPreview = async () => {
     setIsLoadingPreview(true);
     setPreviewError('');
@@ -65,6 +52,19 @@ export function DeleteAccountDialog({ open, onOpenChange, user }: DeleteAccountD
       setIsLoadingPreview(false);
     }
   };
+
+  // Load preview when dialog opens
+  useEffect(() => {
+    if (open) {
+      setStep('preview');
+      setPreview(null);
+      setPreviewError('');
+      setConfirmValue('');
+      setFeedback('');
+      setDeleteError('');
+      void loadPreview();
+    }
+  }, [open]);
 
   const handleOpenChange = (newOpen: boolean) => {
     if (!newOpen) {
