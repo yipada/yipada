@@ -143,7 +143,7 @@ object Dependencies {
 
     val tapirTest = Seq(
       "com.softwaremill.sttp.tapir"   %% "tapir-sttp-stub-server" % Versions.tapir,
-      "com.softwaremill.sttp.client3" %% "cats"                   % "3.11.0",
+      "com.softwaremill.sttp.client3" %% "cats"                   % "3.11.1",
     )
 
     val smtp = Seq(
