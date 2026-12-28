@@ -14,7 +14,7 @@ object Dependencies {
     val iron                    = "3.4.1"
     val jwtScala                = "12.0.1"
     val log4Cats                = "2.8.0"
-    val logBack                 = "1.6.8"
+    val logBack                 = "1.6.10"
     val mouse                   = "1.2.1"
     val postgres                = "42.5.4"
     val scalaTest               = "3.2.20"
