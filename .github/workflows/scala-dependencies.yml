@@ -1,0 +1,45 @@
+name: Scala dependencies
+
+# Sends the backend's dependencies to GitHub, which can't read sbt files itself. Without this, Dependabot
+# doesn't warn about vulnerabilities in them.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/build.sbt'
+      - 'backend/project/**'
+      - '.github/workflows/scala-dependencies.yml'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: scala-dependencies
+  cancel-in-progress: true
+
+jobs:
+  submit:
+    name: Send to GitHub
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # GitHub requires it for sending dependencies
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: sbt
+      - uses: sbt/setup-sbt@9491e4c02f17d1c7117b88ca1d882a6eb61c1895 # v1.6.1
+        with:
+          disk-cache: false
+      # Has to be the only step that runs sbt: a server left running by an earlier one wouldn't have the token
+      - uses: scalacenter/sbt-dependency-submission@d84eef4c09e633bcf5f113bcad7fd5e9af1baee9 # v3.2.3
+        with:
+          working-directory: backend
+          # Tools that sbt uses for the build, which are never part of the server
+          configs-ignore: scala-doc-tool scala-repl-tool zinc-tool
