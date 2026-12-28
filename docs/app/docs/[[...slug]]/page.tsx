@@ -38,7 +38,7 @@ export default async function Page(props: {
   // eslint-disable-next-line react-hooks/rules-of-hooks, react-x/rules-of-hooks -- useMDXComponents is not a React hook, it's a Next.js MDX convention
   const mdxComponents = useMDXComponents({
     // Must close over `page` to preload that page's schema, so it can't be hoisted to module scope.
-    // eslint-disable-next-line react-x/no-nested-component-definitions, react-x/component-hook-factories -- intentional per-page OpenAPI binding
+    // eslint-disable-next-line react-x/no-nested-component-definitions -- intentional per-page OpenAPI binding
     OpenAPIPage: async (componentProps: Omit<OpenAPIPageProps_Preloaded, 'preloaded'>) => (
       <OpenAPIPage {...(await openapi.preloadOpenAPIPage(page))} {...componentProps} />
     ),
