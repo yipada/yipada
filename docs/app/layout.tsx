@@ -3,6 +3,7 @@ import { RootProvider } from 'fumadocs-ui/provider/next';
 import type { ReactNode } from 'react';
 import type { Metadata } from 'next';
 import { LanguageProvider } from '@/components/code-block';
+import { StaticSearchDialog } from '@/components/search-dialog';
 
 export const metadata: Metadata = {
   title: {
@@ -31,7 +32,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en" suppressHydrationWarning>
       <body className="flex flex-col min-h-screen">
         <RootProvider
-          search={{ options: { type: 'static' } }}
+          search={{ SearchDialog: StaticSearchDialog }}
           theme={{
             defaultTheme: 'dark',
             attribute: 'class',

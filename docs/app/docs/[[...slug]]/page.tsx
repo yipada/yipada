@@ -4,7 +4,7 @@ import {
   DocsBody,
   DocsDescription,
   DocsTitle,
-} from 'fumadocs-ui/page';
+} from 'fumadocs-ui/layouts/docs/page';
 import { notFound } from 'next/navigation';
 import { useMDXComponents } from '@/mdx-components';
 import { createOpenAPI } from 'fumadocs-openapi/server';
@@ -28,8 +28,7 @@ export default async function Page(props: {
   const page = source.getPage(params.slug);
   if (!page) notFound();
 
-  const MDX = page.data.body;
-  const toc = page.data.toc;
+  const { body: MDX, toc } = await page.data.load();
   const isApiPage = '_openapi' in page.data;
 
   // Get our custom MDX components.

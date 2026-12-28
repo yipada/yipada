@@ -10,7 +10,6 @@ export default defineConfig([
   globalIgnores([
     '.next/**',
     'node_modules/**',
-    '.source/**',
     '*.config.js',
     '*.config.mjs',
     'next-env.d.ts',
