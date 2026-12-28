@@ -16,9 +16,9 @@ export default function Layout({ children }: { children: ReactNode }) {
         {...baseOptions}
         nav={{ enabled: true, title: '' }}
         themeSwitch={{ enabled: false }}
+        tabs={false}
         sidebar={{
           banner: undefined,
-          tabs: false,
           footer: (
             // fumadocs-ui 16.10 renders sidebar.footer inside a children array, so it needs a key
             <div key="docs-sidebar-footer" className="flex items-center justify-between">
