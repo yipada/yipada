@@ -50,7 +50,7 @@
     "@openfeature/web-sdk": "^1.10.0",
     "@types/node": "^26.0.0",
     "tsup": "^9.0.0",
-    "typescript": "^5.3.0",
+    "typescript": "^7.0.0",
     "vitest": "^5.0.0"
   }
 }
