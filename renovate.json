@@ -21,6 +21,18 @@
       "description": "Only stable nginx releases, which have an even minor version",
       "matchPackageNames": ["nginx"],
       "allowedVersions": "/^\\d+\\.\\d*[02468]([.-]|$)/"
+    },
+    {
+      "description": "These have to be updated together",
+      "matchPackageNames": ["fumadocs-*"],
+      "matchUpdateTypes": ["major"],
+      "groupName": "Fumadocs"
+    },
+    {
+      "description": "These share their code",
+      "matchPackageNames": ["eslint-plugin-react-dom", "eslint-plugin-react-x"],
+      "matchUpdateTypes": ["major"],
+      "groupName": "React lint rules"
     }
   ]
 }
