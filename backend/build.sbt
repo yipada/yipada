@@ -38,8 +38,6 @@ lazy val wartRemoverSettings = Seq(
   ),
 )
 
-lazy val ItTest = config("it").extend(Test)
-
 val commonSettings = Seq(
   organization := "yipada",
   scalacOptions ++= Seq(
@@ -49,11 +47,8 @@ val commonSettings = Seq(
   Test / scalacOptions ++= Seq(
     "-Wconf:id=E176:s" // Suppress "unused explicit parameter" in test destructuring patterns
   ),
-  (ItTest / parallelExecution) := false,
   // Nobody uses the generated API docs, and packaging the servers would build them for every module
   Compile / packageDoc / publishArtifact := false,
-  // Make integration tests see unit test sources (for shared test utilities)
-  (ItTest / dependencyClasspath) ++= (Test / exportedProducts).value,
   libraryDependencies ++=
     Bundles.logging ++
       Bundles.scalaTest ++
@@ -61,7 +56,7 @@ val commonSettings = Seq(
       Bundles.catsEffect ++
       Bundles.flyway ++
       Bundles.iron,
-) ++ wartRemoverSettings ++ inConfig(ItTest)(Defaults.testSettings)
+) ++ wartRemoverSettings
 
 val core = project
   .in(file("modules/core"))
@@ -107,7 +102,6 @@ val `admin-api` = project
 
 val `admin-impl` = project
   .in(file("modules/admin-impl"))
-  .configs(ItTest)
   .settings(commonSettings)
   .settings(
     libraryDependencies ++=
@@ -123,7 +117,6 @@ val `admin-impl` = project
 
 val `flag-impl` = project
   .in(file("modules/flag-impl"))
-  .configs(ItTest)
   .settings(commonSettings)
   .settings(
     libraryDependencies ++=
@@ -133,7 +126,17 @@ val `flag-impl` = project
         Bundles.tapirTest.map(_ % Test) ++
         Seq(Bundles.tapirPrometheusMetrics, Bundles.prometheusJvmMetrics)
   )
-  .dependsOn(core, `flag-api`, `admin-impl` % "it->compile;it->test")
+  .dependsOn(core, `flag-api`)
+
+// Integration tests. Needs PostgreSQL, so no other project aggregates this one and `sbt test` works without a database.
+val `integration-tests` = project
+  .in(file("modules/integration-tests"))
+  .settings(commonSettings)
+  .settings(
+    // All suites use the same database, and each one starts by emptying it
+    Test / parallelExecution := false
+  )
+  .dependsOn(core % "test->test", `admin-impl` % "test->compile", `flag-impl` % "test->compile")
 
 val modules = project
   .in(file("modules"))
@@ -142,7 +145,6 @@ val modules = project
 val `admin-server` = project
   .in(file("apps/admin-server"))
   .enablePlugins(JavaAppPackaging)
-  .configs(ItTest)
   .settings(commonSettings)
   .settings(
     Compile / run / fork    := true,
@@ -156,7 +158,6 @@ val `admin-server` = project
 val `api-server` = project
   .in(file("apps/api-server"))
   .enablePlugins(JavaAppPackaging)
-  .configs(ItTest)
   .settings(commonSettings)
   .settings(
     Universal / packageName := "api-server",
@@ -187,10 +188,14 @@ lazy val checkOpenApi = taskKey[Unit]("Check that OpenAPI specifications are up 
 
 val root = project
   .in(file("."))
-  .configs(ItTest)
   .settings(
-    name            := "yipada",
-    generateOpenApi := Def.uncached(Def.taskDyn {
+    name := "yipada",
+    // The integration tests are not aggregated, but should be compiled and formatted with everything else
+    Test / compile   := (Test / compile).dependsOn(`integration-tests` / Test / compile).value,
+    scalafmtAll      := scalafmtAll.dependsOn(`integration-tests` / scalafmtAll).value,
+    scalafmtCheckAll := scalafmtCheckAll.dependsOn(`integration-tests` / scalafmtCheckAll).value,
+    scalafixAll      := scalafixAll.dependsOn((`integration-tests` / scalafixAll).toTask("")).evaluated,
+    generateOpenApi  := Def.uncached(Def.taskDyn {
       import java.nio.file.Files
       val baseDir    = (ThisBuild / baseDirectory).value.getParentFile.toPath
       val apiSpecDir = baseDir.resolve("api-spec")
@@ -240,3 +245,5 @@ val root = project
     }.value),
   )
   .aggregate(modules, apps)
+
+addCommandAlias("format", "scalafixAll; scalafmtAll; scalafmtSbt")

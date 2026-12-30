@@ -42,20 +42,20 @@ It listens on http://localhost:8081.
 ```bash
 sbt compile              # Compile all modules
 sbt test                 # Run unit tests
-sbt "scalafixAll; scalafmtAll; scalafmtSbt"          # Organize imports, then format
-sbt "admin-impl/ItTest/test; flag-impl/ItTest/test"  # Run integration tests (needs PostgreSQL)
+sbt format               # Organize imports, then format
+sbt integration-tests/test  # Run integration tests (needs PostgreSQL)
 sbt generateOpenApi      # Update api-spec/ after changing an endpoint
 sbt admin-server/run     # Run the admin server (port 8080)
 sbt api-server/run       # Run standalone flag server (port 8081)
 ```
 
-Don't use `sbt ItTest/test`. It runs both modules at the same time against one database, and they can fail with a deadlock.
+`sbt test` leaves out the integration tests, so it works without a database. sbt skips tests that passed and haven't changed. To run them anyway, such as with another version of PostgreSQL, use `sbt integration-tests/testFull`.
 
 ### Running Single Tests
 
 ```bash
 sbt "admin-impl/testOnly *GroupServerEndpointsTest"
-sbt "admin-impl/ItTest/testOnly *ProjectRepoPsqlTest"  # Integration test
+sbt "integration-tests/testOnly *ProjectRepoPsqlTest"
 ```
 
 ## Module Structure
@@ -67,7 +67,8 @@ backend/
 │   ├── admin-api/      # Admin API endpoint definitions
 │   ├── admin-impl/     # Admin API implementation (auth, routes, repositories, migrations)
 │   ├── flag-api/       # Flag API endpoint definitions
-│   └── flag-impl/      # Flag API implementation (evaluation, caching, LISTEN/NOTIFY)
+│   ├── flag-impl/      # Flag API implementation (evaluation, caching, LISTEN/NOTIFY)
+│   └── integration-tests/  # Integration tests (needs PostgreSQL)
 └── apps/
     ├── admin-server/   # Admin API server (port 8080)
     └── api-server/     # Standalone Flag API server (port 8081)

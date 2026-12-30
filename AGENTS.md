@@ -20,8 +20,8 @@ For detailed documentation, see:
 # Backend
 sbt compile              # Compile all modules
 sbt test                 # Run unit tests
-sbt "admin-impl/ItTest/test; flag-impl/ItTest/test"  # Run integration tests (not `sbt ItTest/test`, which can deadlock)
-sbt "scalafixAll; scalafmtAll; scalafmtSbt"  # Organize imports, then format (CI rejects anything it changes)
+sbt integration-tests/test  # Run integration tests (needs PostgreSQL)
+sbt format               # Organize imports, then format (CI rejects anything it changes)
 sbt admin-server/run     # Run the admin server (needs JWT_SECRET and ENCRYPTION_KEY, see README.md)
 sbt generateOpenApi      # Generate OpenAPI specs to api-spec/ (admin-api.yml + flag-api.yml)
 
@@ -36,7 +36,7 @@ cd frontend && npm test         # Run unit tests
 
 ```bash
 sbt "admin-impl/testOnly *GroupServerEndpointsTest"
-sbt "admin-impl/ItTest/testOnly *ProjectRepoPsqlTest"  # Integration test
+sbt "integration-tests/testOnly *ProjectRepoPsqlTest"
 ```
 
 ### Local Development
@@ -59,6 +59,7 @@ backend/modules/admin-api/  # Admin API traits
 backend/modules/admin-impl/ # Admin API implementation (auth, routes, repositories, migrations)
 backend/modules/flag-api/   # Flag Evaluation API traits
 backend/modules/flag-impl/  # Flag Evaluation API implementation (evaluation, caching)
+backend/modules/integration-tests/  # Integration tests (needs PostgreSQL)
 backend/apps/admin-server/  # Admin API server (port 8080)
 backend/apps/api-server/    # Standalone flag server (port 8081)
 frontend/                   # React/Vite dashboard
