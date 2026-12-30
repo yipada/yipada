@@ -76,18 +76,35 @@ The SDKs for [JavaScript](sdks/javascript), [Python](sdks/python), [Java](sdks/j
 
 ## Development
 
-Prerequisites: JDK 21+, sbt, Node.js 22+, Docker.
+You need JDK 21+, sbt, Node.js 22.18+ and Docker.
+
+Start PostgreSQL and the admin server, which the dashboard uses:
 
 ```bash
-cd local_dev && docker compose up -d      # PostgreSQL
-cd backend && sbt admin-server/run        # Admin API on :8080
-cd frontend && npm install && npm run dev # Dashboard on :5173
+(cd local_dev && docker compose up -d)
+
+export JWT_SECRET=dev
+export ENCRYPTION_KEY=ZGV2LWVuY3J5cHRpb24ta2V5LWV4YWN0bHktMzJieSE=
+export SECURE_COOKIES=false
+cd backend && sbt admin-server/run
 ```
 
+These values are only for development.
+
+Applications get their flags from the API server. Start it in another terminal, with its own port for metrics because the admin server already uses 9090:
+
 ```bash
-sbt test             # unit tests
-sbt ItTest/test      # integration tests (need PostgreSQL, see backend/README.md)
-sbt scalafmtCheck    # formatting
+cd backend && METRICS_BIND_PORT=9091 sbt api-server/run
+```
+
+The admin server listens on <http://localhost:8080> and the API server on <http://localhost:8081>.
+
+Start the dashboard in a third terminal, then open <http://localhost:5173> and create the first administrator:
+
+```bash
+cd frontend
+npm ci
+npm run dev
 ```
 
 To build and start everything in Docker, the way it is released:
@@ -96,7 +113,7 @@ To build and start everything in Docker, the way it is released:
 docker compose -f docker-compose.yml -f docker/compose.build.yml up -d --build
 ```
 
-Run sbt from the repo root or from `backend/`. More detail is in [backend/README.md](backend/README.md) and [frontend/README.md](frontend/README.md). When you change an API endpoint, regenerate the OpenAPI specs and frontend types as described in [CONTRIBUTING.md](CONTRIBUTING.md).
+More detail is in [backend/README.md](backend/README.md) and [frontend/README.md](frontend/README.md). [CONTRIBUTING.md](CONTRIBUTING.md) lists the checks to run before you open a pull request.
 
 ## Community
 

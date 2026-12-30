@@ -2,119 +2,131 @@
 
 Thanks for helping. Bug reports, fixes, docs and new features are all welcome.
 
-## Before you start
+## Where to start
 
-- For anything larger than a small fix, open an issue first so we can agree on the approach.
-- Security problems go through [SECURITY.md](SECURITY.md), not public issues.
+- **Question or idea**: use [Discussions](https://github.com/yipada/yipada/discussions).
+- **Bug or feature request**: [open an issue](https://github.com/yipada/yipada/issues/new/choose). Search first, someone may have reported it already.
+- **Security problem**: report it privately, see [SECURITY.md](SECURITY.md). Don't open an issue or a pull request.
+- **Something to work on**: look for [good first issue](https://github.com/yipada/yipada/labels/good%20first%20issue) or [help wanted](https://github.com/yipada/yipada/labels/help%20wanted). Leave a comment before you start, so that two people don't do the same work.
 
-## Setup
+Small fixes don't need an issue. For anything larger, open one first so we can agree on the approach before you spend time on it.
 
-See the Development section of the [README](README.md). Run `sbt` from the `backend/` directory.
+## Set up
 
-## Checks to run before opening a pull request
+Fork the repository, and create a branch from `main`.
+
+| Part | Guide |
+|------|-------|
+| `backend/` | [backend/README.md](backend/README.md) |
+| `frontend/` | [frontend/README.md](frontend/README.md) |
+| `docs/` | [docs/README.md](docs/README.md) |
+| `website/` | [website/README.md](website/README.md) |
+| `sdks/javascript/` | [sdks/javascript/README.md](sdks/javascript/README.md) |
+| `sdks/python/` | [sdks/python/README.md](sdks/python/README.md) |
+| `sdks/java/` | [sdks/java/README.md](sdks/java/README.md) |
+| `sdks/go/` | [sdks/go/README.md](sdks/go/README.md) |
+
+The [README](README.md#development) shows how to start both servers and the dashboard together.
+
+## Before you open a pull request
+
+Run the checks for the parts you changed. CI runs the same ones, and for the server and dashboard it also runs E2E tests and starts everything in Docker.
+
+**Backend**, in `backend/`. The first command formats the code and sorts the imports, so commit what it changes. The integration tests need the database from `local_dev/`.
 
 ```bash
-cd backend
-sbt "scalafixAll; scalafmtAll"   # organize imports, then format; commit any changes
+sbt "scalafixAll; scalafmtAll; scalafmtSbt"
 sbt test
-sbt ItTest/test       # needs PostgreSQL at localhost:5432, database integration_test, user and password yipada
+sbt "admin-impl/ItTest/test; flag-impl/ItTest/test"
+```
 
-cd ../frontend
+Don't use `sbt ItTest/test`. It runs both modules at the same time against one database, and they can fail with a deadlock.
+
+**Dashboard**, in `frontend/`. The API types aren't in Git, so generate them before you run lint:
+
+```bash
+npm ci
+npm run generate:api
 npm run lint
 npm test
 npm run build
+```
 
-cd ../sdks/javascript
-npm run typecheck
+**Docs**, in `docs/`:
+
+```bash
+npm ci
+npm run lint
 npm run build
+```
+
+**JavaScript SDK**, in `sdks/javascript/`:
+
+```bash
+npm ci
+npm run build
+npm run typecheck
 npm test
+```
 
-cd ../python
-pip install -e ".[dev]"    # in a virtual environment
+**Python SDK**, in `sdks/python/`, in a virtual environment:
+
+```bash
+pip install -e ".[dev]"
 pytest
+```
 
-cd ../java
+**Java SDK**, in `sdks/java/`:
+
+```bash
 mvn verify
+```
 
-cd ../go
+**Go SDK**, in `sdks/go/`. `gofmt` lists files that need formatting, so it should print nothing:
+
+```bash
+gofmt -l .
 go vet ./...
 go test -race ./...
 ```
 
-Integration tests connect to `jdbc:postgresql://localhost:5432/integration_test` as `yipada`/`yipada`. A throwaway container works:
+## Open the pull request
 
-```bash
-docker run -d --rm --name yipada-it -p 5432:5432 \
-  -e POSTGRES_USER=yipada -e POSTGRES_PASSWORD=yipada -e POSTGRES_DB=integration_test \
-  postgres:18 -c max_connections=300
-```
+- **One change per pull request.** Leave unrelated cleanup for another one.
+- **Title**: say what changes, in plain words, such as "Stop the JSON editor from losing characters". It becomes the commit message on `main`, because pull requests are squashed. It doesn't need a prefix such as `fix:`.
+- **Description**: what changes and why, in a few sentences. Add a screenshot if the dashboard looks different.
+- **Issue**: write `Closes #123` if the pull request fixes all of the issue, which closes it on merge. Write `Advances #123` if it fixes a part, and the issue stays open.
+- **Tests**: add automated tests when you fix a bug or change how something works, and describe in the pull request what they check. We don't test by hand. CI already runs the checks above, so don't list those.
+- **Docs**: update `docs/content/docs/` in the same pull request if users will notice the change.
+
+Open it as a draft if you want feedback before it is finished.
+
+### What happens next
+
+1. A maintainer starts CI. GitHub doesn't run it for outside contributors until then, so it is normal that the checks wait at first.
+2. CI looks at which files changed, and only runs the checks for those parts. "CI passed" has to be green.
+3. A maintainer reviews it, and may ask for changes. Push them as new commits, there is no need to squash or force-push.
+4. A maintainer merges it. It is included in the next release.
 
 ## Changing the API
 
-When you add or change a backend endpoint:
+1. Change the endpoint in `admin-api` and `admin-impl`, or `flag-api` and `flag-impl`.
+2. Run `sbt generateOpenApi`, and commit the changes in `api-spec/`. CI fails if they are out of date.
+3. In `frontend/`, run `npm run generate:api`. It creates `src/api/generated.ts`, which isn't in Git.
+4. If the dashboard needs a new type, export it from `frontend/src/api/types.ts` as `components['schemas']['MyNewType']`. Don't write API types by hand.
+5. Run `npm run build` to check that the dashboard still compiles.
 
-1. Implement it in `admin-api`/`admin-impl` or `flag-api`/`flag-impl`.
-2. Run `sbt generateOpenApi` to update `api-spec/*.yml`.
-3. Run `cd frontend && npm run generate:api` to regenerate `src/api/generated.ts`.
-4. Export new types from `frontend/src/api/types.ts` using `components['schemas'][...]`. Do not hand-write interfaces for API types.
-5. Run `npm run build` to confirm the frontend still compiles.
+## Changing the database
 
-## Database migrations
+Migrations are in `backend/modules/admin-impl/src/main/resources/db/migration`. Add a new file with the next number, such as `V003__add_something.sql`. Never change one that has been released, CI checks that.
 
-Migrations live in `backend/modules/admin-impl/src/main/resources/db/migration`. Add a new `V<n>__description.sql`; never edit one that has been released.
+## Changing CI
 
-## Style
+`.github/workflows/ci.yml` decides which checks run. The server is compiled once, in `server-build.yml`, and the backend, Docker and E2E checks use the result. A new part of the repository needs a filter and a job there. To run everything, start the CI workflow by hand from the Actions tab.
 
-- Scala is formatted with scalafmt (`sbt scalafmt`) and imports are organized with scalafix (`sbt scalafixAll`, then `sbt scalafmt`). CI rejects both unformatted code and unorganized imports.
-- Commits that only change formatting are listed in `.git-blame-ignore-revs`. To have `git blame` skip them, run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once.
-- Keys are kebab-case, enforced by the Iron refinements in `core`.
-- Keep commits focused and write messages that explain why.
+## Good to know
 
-## License
-
-By contributing you agree that your contributions are licensed under the Apache License 2.0.
-
-## CI
-
-Every pull request runs `.github/workflows/ci.yml`. It looks at which files changed and only runs the checks for those parts, so a change in `sdks/go` doesn't build the backend. The backend is compiled once, in `server-build.yml`, and the backend, Docker and E2E checks use the result. A new part of the repository needs a filter and a job there. To run everything, start the CI workflow by hand from the Actions tab.
-
-## Releases
-
-Each part has its own version. Maintainers release one by publishing a GitHub release with one of these tags:
-
-| Tag | Publishes |
-|-----|-----------|
-| `server/v1.2.3` | Docker images `ghcr.io/yipada/yipada-{admin-server,api-server,frontend}` |
-| `sdks/javascript/v1.2.3` | `@yipada/web-provider` and `@yipada/server-provider` on npm |
-| `sdks/python/v1.2.3` | `yipada-sdk` on PyPI |
-| `sdks/java/v1.2.3` | `dev.yipada:yipada-sdk` on Maven Central |
-| `sdks/go/v1.2.3` | `yipada.dev/go`: the tag itself is the release |
-
-The version comes from the tag, so there is no version to change in the code first. Use `1.2.3`, or `1.2.3-rc.1` (also `alpha` and `beta`) for a pre-release. The commit has to be on `main`.
-
-### Releasing the server
-
-1. Check that CI is green on `main`, and start the "Publish server images" workflow by hand from the Actions tab. That is a trial run, which builds, starts and scans the images without publishing them.
-2. Create a GitHub release on `main` with the tag `server/v1.2.3` and the title "Server 1.2.3". Describe what changed, and say so if people have to change a setting or download a new `docker-compose.yml`. Tick "Set as a pre-release" for a pre-release.
-3. The workflow builds the images, starts them on amd64 and arm64, scans them for vulnerabilities, then waits. A maintainer approves the upload under "Review deployments" on the workflow run.
-4. Follow the [self-hosting guide](https://docs.yipada.dev/docs/self-hosting) in an empty folder, and check that you can sign in and read a flag. For a pre-release, set `YIPADA_VERSION`.
-
-A release also moves the `1.2` and `latest` tags, unless there is a newer one. A pre-release only gets its own tag.
-
-People download `docker-compose.yml` and `.env.example` from `main`, so both have to work with the newest release. When a change to them needs a new version of the server, merge it right after that release.
-
-After a release, its database migrations can't be changed, and CI checks that.
-
-### Releasing an SDK
-
-1. Check that CI is green on `main`. For JavaScript, Python and Java you can also start the SDK's publish workflow by hand from the Actions tab. That is a trial run, which builds and checks the packages without publishing them.
-2. Create a GitHub release on `main` with a new tag from the table, a title such as "Python SDK 1.2.3" and a short description of what changed. Tick "Set as a pre-release" for a pre-release.
-3. Go is now released. For the others, the workflow builds and tests the package, then waits. A maintainer approves it under "Review deployments" on the workflow run.
-4. Finish the release:
-   - **Python**: nothing more to do, the approval publishes it on PyPI.
-   - **JavaScript**: approve both packages under "Staged Packages" on [npmjs.com](https://www.npmjs.com).
-   - **Java**: open [the deployments on Maven Central](https://central.sonatype.com/publishing/deployments), check the files and press "Publish". It can take a while before the version can be downloaded.
-5. Install the new version in an empty project and check that it can read a flag.
-6. For Java, update the version in `docs/content/docs/sdks/java.mdx` and `frontend/src/lib/sdk-snippets.ts`. The other install commands have no version.
-
-A published version is permanent, and release tags can't be moved or deleted. If something is wrong, fix it and release the next version, never the same number again. If a workflow fails before anything was uploaded, run its failed jobs again.
+- To have `git blame` skip commits that only change formatting, run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once.
+- Maintainers publish releases as described in [RELEASING.md](RELEASING.md).
+- [GOVERNANCE.md](GOVERNANCE.md) explains how decisions are made, and how to become a maintainer.
+- By contributing you agree that your contributions are licensed under the [Apache License 2.0](LICENSE), and that you follow the [Code of Conduct](CODE_OF_CONDUCT.md).

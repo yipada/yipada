@@ -1,0 +1,51 @@
+name: Bug report
+description: Something is broken, or the docs are wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Found a security problem? Please [report it privately](https://github.com/yipada/yipada/security/advisories/new) instead.
+  - type: dropdown
+    id: part
+    attributes:
+      label: Where is the problem?
+      options:
+        - Dashboard
+        - Server or API
+        - Installing or upgrading
+        - JavaScript SDK
+        - Python SDK
+        - Java SDK
+        - Go SDK
+        - Documentation
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Also say what you expected instead. For the docs, add a link to the page.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      description: The steps, or a small piece of code that shows the problem.
+      placeholder: |
+        1. Go to ...
+        2. Click ...
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The version of Yipada or the SDK, or the commit. For the dashboard, add your browser.
+      placeholder: Server 0.1.0, Firefox 140
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Remove passwords, API keys and other secrets first.
+      render: text

@@ -6,32 +6,24 @@ React dashboard for managing feature flags, projects, environments, and segments
 
 ### Prerequisites
 
-- Node.js 20+
-- npm
+- Node.js 22.18+
+- The backend on http://localhost:8080, see [backend/README.md](../backend/README.md)
 
 ### Commands
 
 ```bash
-npm install          # Install dependencies
+npm ci               # Install dependencies
+npm run generate:api # Generate the API types, which lint and your editor need
 npm run dev          # Start development server (http://localhost:5173)
 npm run build        # Build for production (includes TypeScript check)
 npm run lint         # Run ESLint
+npm test             # Run unit tests
 npm run preview      # Preview production build
-npm run generate:api # Regenerate API types from OpenAPI spec
 ```
 
 ### Environment Variables
 
-Create a `.env.local` file for local development (never commit this file):
-
-| Variable | Description | Default | Secret |
-|----------|-------------|---------|--------|
-| `VITE_API_URL` | Backend API base URL | `''` (same origin) | No |
-
-Example `.env.local`:
-```bash
-VITE_API_URL=http://localhost:8080
-```
+None are needed for development: the development server sends `/api` to `http://localhost:8080`. To use another backend, set `VITE_API_URL` in a `.env.local` file. Don't commit that file.
 
 ### Production builds
 
@@ -42,12 +34,15 @@ VITE_API_URL=http://localhost:8080
 End-to-end tests use [Playwright](https://playwright.dev/) and live under `e2e/`.
 
 ```bash
+npx playwright install chromium      # Install the browser, once
 npx playwright test                  # Run all e2e tests
 npx playwright test invite           # Run a single spec
 npx playwright test --headed         # Run with a visible browser
 ```
 
-**Prerequisites:** the full local stack must be running (Postgres, backend, frontend). The global setup (`e2e/setup/global-setup.ts`) verifies this and resets the database before each run.
+**Prerequisites:** PostgreSQL, the backend and the dashboard have to be running, and `psql` has to be installed.
+
+**This deletes your local data:** the tests empty the `yipada` database on `localhost:5432` before each run.
 
 **Guideline:** E2E tests cover **happy-path scenarios only** — they exist to verify that the main user flows work end-to-end. Negative scenarios, validation errors, and edge cases should be covered by unit and integration tests, which are faster and more targeted.
 
@@ -57,21 +52,24 @@ npx playwright test --headed         # Run with a visible browser
 src/
 ├── api/              # API client and generated types
 │   ├── client.ts     # HTTP client with auth handling
-│   ├── generated.ts  # Auto-generated from OpenAPI spec
-│   └── queries/      # React Query hooks
+│   ├── generated.ts  # Generated from the OpenAPI spec, not in Git
+│   ├── types.ts      # Names for the generated types
+│   └── *.ts          # API functions, one file per resource
 ├── components/
-│   ├── icons/        # Custom icon components
+│   ├── dashboard/    # Usage charts
 │   ├── layout/       # Page layouts (sidebar, navigation)
 │   ├── projects/     # Project-specific components
 │   ├── shared/       # Reusable business components
 │   └── ui/           # shadcn/ui primitives (Button, Dialog, etc.)
 ├── hooks/            # Custom React hooks
-├── lib/              # Utilities (cn, feature-flags)
+├── lib/              # Contexts (auth, permissions, theme) and utilities
 └── pages/            # Route components
+    ├── admin/        # System administration
     ├── auth/         # Login, OAuth callbacks
     ├── environments/ # Environment management
     ├── flags/        # Flag configuration and rules
     ├── organizations/# Organization settings
+    ├── onboarding/   # First-run setup
     ├── projects/     # Project list and settings
     ├── segments/     # User segment management
     └── settings/     # User settings, API keys
@@ -124,10 +122,14 @@ npm run generate:api  # Regenerates src/api/generated.ts from api-spec/admin-api
 ### Example Usage
 
 ```typescript
-import { useProjects } from '@/api/queries/projects';
+import { useQuery } from '@tanstack/react-query';
+import { getProjects } from '@/api/projects';
 
-function ProjectList() {
-  const { data: projects, isLoading } = useProjects();
+function ProjectList({ orgId }: { orgId: number }) {
+  const { data: projects, isLoading } = useQuery({
+    queryKey: ['projects', orgId],
+    queryFn: () => getProjects(orgId),
+  });
 
   if (isLoading) return <Spinner />;
 

@@ -26,7 +26,7 @@ PostgreSQL ──NOTIFY──> PostgresListener ──invalidate──> FlagCach
 sequenceDiagram
     autonumber
     participant SDK as SDK Client
-    participant API as API/Admin Server
+    participant API as api-server
     participant Cache as InMemoryFlagCache
     participant Repo as FlagRepo
     participant DB as PostgreSQL
@@ -73,7 +73,7 @@ sequenceDiagram
     autonumber
     participant DB as PostgreSQL
     participant Listener as PostgresListener
-    participant API as API/Admin Server
+    participant API as api-server
     participant Cache as InMemoryFlagCache
 
     DB-->>Listener: NOTIFY api-key-rotated {environmentId, validUntil}
@@ -85,50 +85,27 @@ sequenceDiagram
 ```
 
 #### Periodic fallback sync (every minute)
-- Both API and Admin servers run `PeriodicFlagSync`.
+- Every `api-server` runs `PeriodicFlagSync`.
 - It reloads all environments (`listAll`) and replaces cache atomically (`storeAll`).
 - Health is marked success/failure per sync attempt.
 
 ## Endpoints
 
-### `POST /api/flags/v1/evaluate`
-Evaluate all flags for a given context.
+| Endpoint | Purpose |
+|----------|---------|
+| `POST /ofrep/v1/evaluate/flags/{key}` | Evaluate one flag |
+| `POST /ofrep/v1/evaluate/flags` | Evaluate all flags |
+| `GET /api/v1/flags/events` | Changes as they happen (Server-Sent Events) |
 
-**Headers:**
-- `X-API-Key: <api-key>` - Required
-
-**Request Body:**
-```json
-{
-  "id": "user-123",
-  "traits": {
-    "user_id": "123",
-    "email": "user@example.com",
-    "plan": "premium"
-  }
-}
-```
-
-**Response:**
-```json
-[
-  {
-    "key": "new-feature",
-    "flagType": "Boolean",
-    "defaultStringValue": "false",
-    "stringValue": "true",
-    "variant": "rule-0",
-    "reason": "TARGETING_MATCH"
-  }
-]
-```
+Evaluation follows [OFREP](https://github.com/open-feature/protocol). All of them need the API key of an environment in the `X-API-Key` header. The full reference is in [api-spec/flag-api.yml](../../../api-spec/flag-api.yml).
 
 ## Usage
 
+`api-server` serves these endpoints. See [backend/README.md](../../README.md) for how to start it.
+
 ```bash
-# Evaluate flags for a user
-curl -X POST http://localhost:8080/api/flags \
+curl -X POST http://localhost:8081/ofrep/v1/evaluate/flags/new-checkout \
   -H "X-API-Key: your-api-key" \
   -H "Content-Type: application/json" \
-  -d '{"id": "user-123", "traits": {"user_id": "123", "plan": "premium"}}'
+  -d '{"context": {"targetingKey": "user-123", "email": "ann@example.com"}}'
 ```

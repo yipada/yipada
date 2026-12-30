@@ -1,18 +1,20 @@
 # Yipada Documentation
 
-This directory contains the Yipada documentation site built with [Fumadocs](https://fumadocs.vercel.app/).
+This directory contains the Yipada documentation site built with [Fumadocs](https://fumadocs.dev).
 
 ## Development
 
-```bash
-# Install dependencies
-npm install
+You need Node.js 22.18+.
 
-# Start development server
-npm run dev
+```bash
+npm ci                 # Install dependencies
+npm run generate:api   # Generate the API reference
+npm run dev            # Start the development server
 ```
 
-The site will be available at `http://localhost:3000`.
+The site is at `http://localhost:3000`. That is also the port of the Docker setup, so stop that first or run `npm run dev -- --port 3001`.
+
+Before you open a pull request, run `npm run lint` and `npm run build`.
 
 ## Building
 
@@ -20,8 +22,8 @@ The site will be available at `http://localhost:3000`.
 # Build for production (includes API reference generation)
 npm run build
 
-# Start production server
-npm start
+# Preview the result
+npx serve out
 ```
 
 ## Project Structure
@@ -30,16 +32,16 @@ npm start
 docs/
 ├── app/                    # Next.js App Router pages
 │   ├── docs/              # Documentation pages
-│   ├── api-reference/     # API reference pages
 │   └── layout.tsx         # Root layout with providers
 ├── components/            # React components
 │   └── code-block/        # Code blocks, language switcher
 ├── content/docs/          # MDX documentation content
 │   ├── index.mdx          # Introduction
-│   ├── quickstart/        # Getting started guide
+│   ├── getting-started/   # Quick start
+│   ├── self-hosting/      # Installing and configuring
 │   ├── concepts/          # Core concepts
 │   ├── sdks/              # SDK documentation
-│   ├── api-reference/     # API reference
+│   ├── api-reference/     # API reference, flag/ is generated and not in Git
 │   └── guides/            # How-to guides
 ├── lib/                   # Utilities
 ├── openapi/               # OpenAPI generation scripts
@@ -58,14 +60,12 @@ title: Page Title
 description: Brief description for SEO and previews
 ---
 
-# Page Title
-
-Content here...
+The title is shown as the heading, so start with the text.
 ```
 
 ### Navigation
 
-Edit `content/docs/meta.json` to configure the sidebar navigation order.
+The order in the sidebar comes from `content/docs/meta.json`, and from the `meta.json` in each folder.
 
 ### Components
 
@@ -89,7 +89,7 @@ import { Steps, Step } from 'fumadocs-ui/components/steps';
 
 ### Custom Components
 
-- `<LanguageTabs>` - Synchronized language tabs (JS/Java/cURL)
+- `<LanguageTabs>` - Synchronized language tabs (JavaScript, Java, cURL, Python and Go)
 
 ## API Reference
 

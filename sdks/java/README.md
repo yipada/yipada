@@ -65,7 +65,7 @@ mvn test-compile exec:java -Dexec.mainClass=dev.yipada.examples.YipadaDemo -Dexe
 
 ## Contributing
 
-See [CONTRIBUTING.md](https://github.com/yipada/yipada/blob/main/CONTRIBUTING.md). To run the tests, use `mvn verify` in `sdks/java`.
+See [CONTRIBUTING.md](https://github.com/yipada/yipada/blob/main/CONTRIBUTING.md). To run the tests you need JDK 17+ and Maven. Use `mvn verify` in `sdks/java`.
 
 ## License
 

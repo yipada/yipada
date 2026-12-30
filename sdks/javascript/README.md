@@ -219,7 +219,7 @@ npm run demo:server -- <your-api-key> <your-server-url>
 
 ## Contributing
 
-See [CONTRIBUTING.md](../../CONTRIBUTING.md). To work on the SDK, run these in `sdks/javascript`:
+See [CONTRIBUTING.md](../../CONTRIBUTING.md). To work on the SDK you need Node.js 22.18+. Run these in `sdks/javascript`:
 
 ```bash
 npm install

@@ -13,58 +13,46 @@ token=$(curl -s -X POST http://localhost:8080/api/v1/auth/login \
   -d '{"email":"you@example.com","password":"your-password"}' | jq -r '.accessToken')
 ```
 
-## Sample REST Commands
+## Examples
+
+The full reference is at http://localhost:8080/docs when the server is running, and in [api-spec/admin-api.yml](../../../api-spec/admin-api.yml). These examples use the `token` from above.
 
 ```bash
-# Projects
+api=http://localhost:8080/api/v1
+auth="Authorization: Bearer $token"
+json="Content-Type: application/json"
 
-# Create a project (auto-assigns project:N:admin role to creator)
-curl -v http://localhost:8080/api/admin/projects -H "Authorization: Bearer $token" -d '{"key":"p1","name":"Project 1"}'
+# Create an organization, you become its administrator
+curl "$api/orgs" -H "$auth" -H "$json" -d '{"name":"Acme"}'
 
-# Update a project
-curl -v -X PUT http://localhost:8080/api/admin/projects/1 -H "Authorization: Bearer $token" -d '{"key":"p1","name":"Project 1"}'
+# Create a project with an environment
+curl "$api/orgs/1/projects" -H "$auth" -H "$json" -d '{
+  "name": "Web shop",
+  "color": "#3B82F6",
+  "flagKeyStyle": "Kebab",
+  "environments": [{"name": "Development", "color": "#10B981", "sortOrder": 0}]
+}'
 
-# List all projects
-curl -v http://localhost:8080/api/admin/projects -H "Authorization: Bearer $token"
+# List the environments
+curl "$api/orgs/1/projects/1/environments" -H "$auth"
 
-# Environments
+# Create a flag
+curl "$api/orgs/1/projects/1/flags" -H "$auth" -H "$json" -d '{
+  "key": "new-checkout",
+  "name": "New checkout",
+  "flagValueType": "Boolean"
+}'
 
-# Create an environment
-curl -v http://localhost:8080/api/admin/projects/1/environments -H "Authorization: Bearer $token" -d '{"key":"dev","name":"Dev Environment"}'
+# Turn it on in one environment, for one user
+curl -X PUT "$api/orgs/1/projects/1/flags/1/environments/1/rules" -H "$auth" -H "$json" -d '{
+  "enabled": true,
+  "defaultValue": "false",
+  "matchRules": [{
+    "condition": {"MatchConditions": {"conditions": [{"key": "email", "value": "ann@example.com", "matchType": "Equals"}]}},
+    "flagValue": "true"
+  }]
+}'
 
-# Update an environment
-curl -v -X PUT http://localhost:8080/api/admin/projects/1/environments/1 -H "Authorization: Bearer $token" -d '{"key":"dev","name":"Dev Environment"}'
-
-# List environments for a project
-curl -v http://localhost:8080/api/admin/projects/1/environments -H "Authorization: Bearer $token"
-
-# Feature Flags
-
-# Create a feature flag
-curl -v http://localhost:8080/api/admin/projects/1/flags -H "Authorization: Bearer $token" -d '{"key":"flag-1","name":"My first Flag","description": "This is my first feature flag","flagValueType":"String"}'
-
-# Update a feature flag
-curl -v -X PUT http://localhost:8080/api/admin/projects/1/flags/1 -H "Authorization: Bearer $token" -d '{"key":"flag-1","name":"Updated Flag"}'
-
-# List feature flags for a project
-curl -v http://localhost:8080/api/admin/projects/1/flags -H "Authorization: Bearer $token"
-
-# Flag Rules
-
-# Set flag rules
-curl -v -X PUT http://localhost:8080/api/admin/projects/1/flags/1/environments/1/rules -H "Authorization: Bearer $token" -d '{"defaultValue":"some-value","matchRules":[{"key":"id","value":"12345","matchType":"Equals","flagValue":"some-other-value"},{"key":"name","value":"Ann","matchType":"StartsWith","flagValue":"some-third-value"}]}'
-
-# Get flag rules
-curl -v http://localhost:8080/api/admin/projects/1/flags/1/environments/1/rules -H "Authorization: Bearer $token"
-
-# API Keys
-
-# Create an API key
-curl -v http://localhost:8080/api/admin/projects/1/environments/1/api_keys -H "Authorization: Bearer $token" -d '{"name":"Key 1"}'
-
-# List API keys
-curl -v http://localhost:8080/api/admin/projects/1/environments/1/api_keys -H "Authorization: Bearer $token"
-
-# Delete an API key
-curl -v -X DELETE http://localhost:8080/api/admin/projects/1/environments/1/api_keys/1 -H "Authorization: Bearer $token"
+# Get the API key that applications use to evaluate flags
+curl "$api/orgs/1/projects/1/environments/1/api-keys" -H "$auth"
 ```
