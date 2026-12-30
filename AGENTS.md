@@ -20,24 +20,23 @@ For detailed documentation, see:
 # Backend
 sbt compile              # Compile all modules
 sbt test                 # Run unit tests
-sbt ItTest/test          # Run integration tests
-sbt scalafmtCheck        # Check code formatting
-sbt scalafmt             # Format code
-sbt scalafixAll          # Organize imports and remove unused ones (run before scalafmt)
-sbt admin-server/run     # Run the admin server
+sbt "admin-impl/ItTest/test; flag-impl/ItTest/test"  # Run integration tests (not `sbt ItTest/test`, which can deadlock)
+sbt "scalafixAll; scalafmtAll; scalafmtSbt"  # Organize imports, then format (CI rejects anything it changes)
+sbt admin-server/run     # Run the admin server (needs JWT_SECRET and ENCRYPTION_KEY, see README.md)
 sbt generateOpenApi      # Generate OpenAPI specs to api-spec/ (admin-api.yml + flag-api.yml)
 
 # Frontend
 cd frontend && npm run dev      # Start development server
 cd frontend && npm run build    # Build for production
-cd frontend && npm run lint     # Run ESLint
+cd frontend && npm run lint     # Run ESLint (run generate:api first, the generated types are not in Git)
+cd frontend && npm test         # Run unit tests
 ```
 
 ### Running Single Tests
 
 ```bash
-sbt "core/testOnly *ProjectRepoTest"
-sbt "admin-impl/ItTest/testOnly *ProjectRepoTest"  # Integration test
+sbt "admin-impl/testOnly *GroupServerEndpointsTest"
+sbt "admin-impl/ItTest/testOnly *ProjectRepoPsqlTest"  # Integration test
 ```
 
 ### Local Development
@@ -55,11 +54,11 @@ On first start, open the dashboard and create the initial administrator through 
 
 ```
 api-spec/                   # OpenAPI specifications (admin-api.yml, flag-api.yml)
-backend/modules/core/       # Domain models, repositories, flag evaluation
+backend/modules/core/       # Domain models, configuration, database access, HTTP middleware
 backend/modules/admin-api/  # Admin API traits
-backend/modules/admin-impl/ # Admin API implementation (auth, routes)
+backend/modules/admin-impl/ # Admin API implementation (auth, routes, repositories, migrations)
 backend/modules/flag-api/   # Flag Evaluation API traits
-backend/modules/flag-impl/  # Flag Evaluation API implementation (caching)
+backend/modules/flag-impl/  # Flag Evaluation API implementation (evaluation, caching)
 backend/apps/admin-server/  # Admin API server (port 8080)
 backend/apps/api-server/    # Standalone flag server (port 8081)
 frontend/                   # React/Vite dashboard
@@ -72,9 +71,9 @@ sdks/go/                    # OpenFeature provider for Go (module yipada.dev/go)
 
 ## Key Patterns
 
-- **Repository Pattern**: Traits in `core/.../db/` with PostgreSQL implementations in `psql/` subdirectory
-- **Type-safe Keys**: Iron refinement enforcing kebab-case (`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
-- **Authorization**: Resource-based permissions `{resource}:{id}:{role}` (e.g., `project:1:admin`)
+- **Repository Pattern**: Traits in `admin-impl/.../db/` and `flag-impl/.../db/`, with PostgreSQL implementations in the `psql/` subdirectory
+- **Refined types**: `Key` (non-empty) and `Email` (normalized) use Iron, so invalid values can't be created
+- **Authorization**: Groups get actions such as `org:member_manage` or `env:flag_rule_manage` for an organization, project or environment. See `auth/permissions.scala` and `PermissionChecks` in `admin-impl`
 
 ## Adding/Modifying API Endpoints
 
@@ -92,3 +91,12 @@ When adding or modifying backend API endpoints, follow this workflow to keep fro
 The frontend `npm run build` automatically runs `generate:api` via the `prebuild` script, but you should regenerate manually during development to get IDE type checking.
 
 **Important**: Always use generated types from `components['schemas']` in `types.ts` rather than manually defining interfaces. This ensures frontend types stay in sync with the backend API.
+
+## Pull Requests
+
+Follow [CONTRIBUTING.md](./CONTRIBUTING.md). In short:
+
+- Title: what changes, in plain words, without a prefix such as `fix:`. It becomes the commit message on `main`.
+- Description: what changes and why, in a few sentences. Don't list the test commands or add a checklist, CI runs those. Only mention testing that CI can't show.
+- One change per pull request, with a test for changed behavior.
+- Never open a public issue or pull request for a security problem, see [SECURITY.md](./SECURITY.md).

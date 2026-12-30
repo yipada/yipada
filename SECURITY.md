@@ -2,11 +2,12 @@
 
 ## Reporting a vulnerability
 
-Please do not open a public issue for security problems. Use GitHub's private vulnerability reporting ("Report a vulnerability" under the Security tab of this repository) and include:
+Please don't open a public issue or pull request for security problems, not even with a fix. [Report it privately on GitHub](https://github.com/yipada/yipada/security/advisories/new) and include:
 
 - what you found and which version or commit it affects,
 - steps to reproduce,
-- the impact as you understand it.
+- the impact as you understand it,
+- your fix, if you have one.
 
 We aim to acknowledge reports within a few days and to ship a fix or mitigation before details are made public.
 

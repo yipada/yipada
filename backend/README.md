@@ -6,27 +6,56 @@ Scala 3 backend providing the Admin API and Flag API for feature flag management
 
 ### Prerequisites
 
-- Java 21+
+- JDK 21+
 - sbt
+- Docker, for PostgreSQL
+
+### Start the server
+
+Start PostgreSQL in `local_dev/`. It also creates the database for the integration tests:
+
+```bash
+docker compose up -d
+```
+
+Then start the server in `backend/`:
+
+```bash
+export JWT_SECRET=dev
+export ENCRYPTION_KEY=ZGV2LWVuY3J5cHRpb24ta2V5LWV4YWN0bHktMzJieSE=
+export SECURE_COOKIES=false
+sbt admin-server/run
+```
+
+These values are only for development. The server listens on http://localhost:8080, and the API reference is at http://localhost:8080/docs. The first time, open the [dashboard](../frontend/README.md) to create the first administrator.
+
+Applications evaluate flags with a separate server. To try that too, start it in another terminal, with a free port for its metrics:
+
+```bash
+METRICS_BIND_PORT=9091 sbt api-server/run
+```
+
+It listens on http://localhost:8081.
 
 ### Commands
 
 ```bash
 sbt compile              # Compile all modules
 sbt test                 # Run unit tests
-sbt ItTest/test          # Run integration tests
-sbt scalafmtCheck        # Check code formatting
-sbt scalafmt             # Format code
-sbt scalafixAll          # Organize imports and remove unused ones (run before scalafmt)
+sbt "scalafixAll; scalafmtAll; scalafmtSbt"          # Organize imports, then format
+sbt "admin-impl/ItTest/test; flag-impl/ItTest/test"  # Run integration tests (needs PostgreSQL)
+sbt generateOpenApi      # Update api-spec/ after changing an endpoint
 sbt admin-server/run     # Run the admin server (port 8080)
 sbt api-server/run       # Run standalone flag server (port 8081)
 ```
 
+Don't use `sbt ItTest/test`. It runs both modules at the same time against one database, and they can fail with a deadlock.
+
 ### Running Single Tests
 
 ```bash
-sbt "core/testOnly *ProjectRepoTest"
-sbt "admin-impl/ItTest/testOnly *ProjectRepoTest"  # Integration test
+sbt "admin-impl/testOnly *GroupServerEndpointsTest"
+sbt "admin-impl/ItTest/testOnly *ProjectRepoPsqlTest"  # Integration test
 ```
 
 ## Module Structure
@@ -34,11 +63,11 @@ sbt "admin-impl/ItTest/testOnly *ProjectRepoTest"  # Integration test
 ```
 backend/
 ├── modules/
-│   ├── core/           # Domain models, repositories, flag evaluation logic
-│   ├── admin-api/      # Admin API trait definitions
-│   ├── admin-impl/     # Admin API implementation (auth, routes)
-│   ├── flag-api/       # Flag API trait definitions
-│   └── flag-impl/      # Flag API implementation (caching, LISTEN/NOTIFY)
+│   ├── core/           # Domain models, configuration, database access, HTTP middleware
+│   ├── admin-api/      # Admin API endpoint definitions
+│   ├── admin-impl/     # Admin API implementation (auth, routes, repositories, migrations)
+│   ├── flag-api/       # Flag API endpoint definitions
+│   └── flag-impl/      # Flag API implementation (evaluation, caching, LISTEN/NOTIFY)
 └── apps/
     ├── admin-server/   # Admin API server (port 8080)
     └── api-server/     # Standalone Flag API server (port 8081)
@@ -47,42 +76,29 @@ backend/
 ### Module Dependencies
 
 ```
-admin-server ─┬─> admin-impl ─> admin-api ─> core
-              └─> flag-impl ─> flag-api ─> core
+admin-server ─> admin-impl ─> admin-api ─> core
 
-api-server ───> flag-impl ─> flag-api ─> core
+api-server ───> flag-impl ──> flag-api ──> core
 ```
 
 ## Key Abstractions
 
 ### Repository Pattern
 
-Abstract trait interfaces in `core/src/main/scala/yipada/flags/db/` with PostgreSQL implementations in the `psql/` subdirectory. Repositories return `ConnectionIO` which gets transformed to `IO` via Doobie's natural transformation.
+Traits in the `db/` package of `admin-impl` and `flag-impl`, with PostgreSQL implementations in the `psql/` subdirectory. Repositories return `ConnectionIO`, and the caller runs it in a transaction.
 
 ### Flag Evaluation
 
-`FlagService` evaluates flags using `FlagRules`:
-- `defaultValue` - Returned when no rules match
-- `matchRules` - List of rules with trait key, expected value, match type, and flag value
+`FlagService` in `flag-impl` evaluates flags using `FlagRules`, which has a default value, targeting rules and optional variants for rollouts. The models and match types are in `core/.../model/model.scala`.
 
-Match types: `Equals`, `Contains`, `StartsWith`, `EndsWith`, `Regex`, `GreaterThan`, `LessThan`, `In`, `NotIn`
+### Refined types
 
-### Type-safe Keys
-
-The `Key` type uses [Iron](https://github.com/Iltotore/iron) refinement to enforce kebab-case notation:
-```
-^[a-z0-9]+(?:-[a-z0-9]+)*$
-```
+`Key` (non-empty) and `Email` (normalized) use [Iron](https://github.com/Iltotore/iron), so an invalid value can't be created.
 
 ### Authentication & Authorization
 
 - **Authentication**: session tokens issued by the server; sign in with a password or through an OIDC identity provider (chosen per instance with `AUTH_MODE`)
-- **Authorization**: Resource-based permissions `{resource}:{id}:{role}`
-
-Permission examples:
-- `system:admin` - Full system access
-- `project:{id}:admin` - Full access to a project
-- `project:{id}:member` - Read access to a project
+- **Authorization**: groups get actions, such as `org:member_manage` or `env:flag_rule_manage`, for a whole organization, a project or an environment. The actions are in `auth/permissions.scala`, and endpoints check them with `PermissionChecks`. System administrators are separate, and manage the instance.
 
 ## Configuration
 
@@ -100,11 +116,11 @@ Environment variables with defaults:
 | `AUTH_MODE` | simple | `simple` (password) or `oidc` (single sign-on) |
 | `OIDC_ISSUER_URL`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_REDIRECT_URL` | required with `AUTH_MODE=oidc` | OIDC provider and client, see the self-hosting configuration docs |
 
-See the self-hosting configuration page in `docs/` for the full list. For local development, any value works for `JWT_SECRET`, and `ENCRYPTION_KEY=ZGV2LWVuY3J5cHRpb24ta2V5LWV4YWN0bHktMzJieSE=` is a valid key.
+See the [self-hosting configuration page](../docs/content/docs/self-hosting/configuration.mdx) for the full list.
 
 ## Tech Stack
 
-- **Scala 3.3** with Cats Effect for functional IO
+- **Scala 3** with Cats Effect for functional IO
 - **http4s** with Ember server for HTTP
 - **Doobie** for database access
 - **Circe** for JSON serialization
