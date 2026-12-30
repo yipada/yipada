@@ -925,6 +925,34 @@ class GroupServerEndpointsTest
       }
   }
 
+  it should "reject an environmentId without a projectId instead of granting org-wide" in {
+    val groupRepo           = mock[GroupRepo[ConnectionIO]]
+    val groupPermissionRepo = mock[GroupPermissionRepo[ConnectionIO]]
+
+    (groupRepo.getById)
+      .expects(testOrgId, testGroupId)
+      .returning(connPure(Some(testGroup)))
+      .once()
+
+    // Existing permissions must be left untouched
+    (groupPermissionRepo.clearAllPermissions).expects(*, *).never()
+    (groupPermissionRepo.setActionsAtScope).expects(*, *, *, *).never()
+
+    val endpoints = createEndpoints(groupRepo, groupPermissionRepo)
+    val backend   = TapirStubInterpreter(SttpBackendStub(implicitly[MonadError[IO]]))
+      .whenServerEndpointRunLogic(endpoints.updateGroupPermissions)
+      .backend()
+
+    authedJsonRequest
+      .put(uri"http://test/api/v1/orgs/1/groups/1/permissions")
+      .body("""{"permissions":[{"action":"env:manage","environmentId":1}]}""")
+      .send(backend)
+      .asserting { response =>
+        response.code.code shouldBe 400
+        response.body should include("projectId is required when environmentId is set")
+      }
+  }
+
   it should "reject if any permission in the batch references a cross-org resource" in {
     val groupRepo           = mock[GroupRepo[ConnectionIO]]
     val groupPermissionRepo = mock[GroupPermissionRepo[ConnectionIO]]

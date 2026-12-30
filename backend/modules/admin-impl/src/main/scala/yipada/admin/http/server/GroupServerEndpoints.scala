@@ -296,8 +296,8 @@ class GroupServerEndpoints[F[_]: Async](
                             case false => Some("Not found")
                           }
                         case (None, Some(_)) =>
-                          // Env without project - treated as org-level, no validation needed
-                          Async[F].pure(None)
+                          // Must not fall back to org-level, that would grant far more than requested
+                          Async[F].pure(Some("projectId is required when environmentId is set"))
                         case (None, None) =>
                           // Org-level permission - always valid
                           Async[F].pure(None)
@@ -310,10 +310,10 @@ class GroupServerEndpoints[F[_]: Async](
                 case None      =>
                   // Parse action strings and group by scope
                   val actionsByScope = request.permissions.flatMap { entry =>
-                    Action.fromDbKey(entry.action).map { action =>
-                      val scope = idsToScope(orgId, entry.projectId, entry.environmentId)
-                      (scope, action)
-                    }
+                    for {
+                      action <- Action.fromDbKey(entry.action)
+                      scope  <- idsToScope(orgId, entry.projectId, entry.environmentId)
+                    } yield (scope, action)
                   }
                     .groupBy(_._1)
                     .map { case (scope, entries) => (scope, entries.map(_._2).toSet) }
@@ -349,16 +349,17 @@ class GroupServerEndpoints[F[_]: Async](
     case _: PermissionScope.Environment  => "environment"
   }
 
+  /** None when an environment is given without its project, which is not a valid scope. */
   private def idsToScope(
       orgId: OrgId,
       projectId: Option[ProjectId],
       envId: Option[EnvId],
-  ): PermissionScope =
+  ): Option[PermissionScope] =
     (projectId, envId) match {
-      case (None, None)           => PermissionScope.Organization(orgId)
-      case (Some(pid), None)      => PermissionScope.Project(orgId, pid)
-      case (Some(pid), Some(eid)) => PermissionScope.Environment(orgId, pid, eid)
-      case (None, Some(_))        => PermissionScope.Organization(orgId)
+      case (None, None)           => Some(PermissionScope.Organization(orgId))
+      case (Some(pid), None)      => Some(PermissionScope.Project(orgId, pid))
+      case (Some(pid), Some(eid)) => Some(PermissionScope.Environment(orgId, pid, eid))
+      case (None, Some(_))        => None
     }
 
   val all: List[ServerEndpoint[Any, F]] = List(
