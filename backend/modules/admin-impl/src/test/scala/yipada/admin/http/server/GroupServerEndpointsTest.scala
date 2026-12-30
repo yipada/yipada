@@ -11,6 +11,7 @@ import org.typelevel.doobie.free.connection.pure as connPure
 import sttp.client3.*
 import sttp.client3.testing.SttpBackendStub
 import sttp.monad.MonadError
+import sttp.tapir.server.ServerEndpoint
 import sttp.tapir.server.stub.TapirStubInterpreter
 import yipada.admin.DbSupport
 import yipada.admin.auth.{Action, AuthenticatedUser, PermissionScope, PermissionService, ResolvedPermission}
@@ -18,7 +19,7 @@ import yipada.admin.db.{GroupPermissionRepo, GroupRepo, OrgMemberRepo}
 import yipada.admin.http.endpoints.*
 import yipada.admin.http.endpoints.BaseEndpoints.ErrorResponse
 import yipada.admin.model.{Group, GroupData, GroupMember}
-import yipada.core.model.{EnvId, OrgId, ProjectId, UserId}
+import yipada.core.model.{EnvId, GroupId, OrgId, ProjectId, UserId}
 import yipada.test.TestSupport
 
 class GroupServerEndpointsTest
@@ -55,7 +56,7 @@ class GroupServerEndpointsTest
   // Helper to create endpoints with mocked dependencies
   private def createEndpoints(
       groupRepo: GroupRepo[ConnectionIO],
-      groupPermissionRepo: GroupPermissionRepo[ConnectionIO] = mock[GroupPermissionRepo[ConnectionIO]],
+      groupPermissionRepo: GroupPermissionRepo[ConnectionIO] = new StubGroupPermissionRepo(),
       orgMemberRepo: OrgMemberRepo[ConnectionIO] = mock[OrgMemberRepo[ConnectionIO]],
       permissions: PermissionChecks[IO] = allowAllPermissions,
       permissionService: PermissionService[IO] = noopPermissionService,
@@ -740,6 +741,8 @@ class GroupServerEndpointsTest
       .returning(connPure(Some(testGroup)))
       .once()
 
+    (groupPermissionRepo.listGroupActions).expects(testOrgId, testGroupId).returning(connPure(Nil)).once()
+
     (groupPermissionRepo.clearAllPermissions)
       .expects(testOrgId, testGroupId)
       .returning(connPure(0))
@@ -785,6 +788,8 @@ class GroupServerEndpointsTest
       .expects(testOrgId, testGroupId)
       .returning(connPure(Some(testGroup)))
       .once()
+
+    (groupPermissionRepo.listGroupActions).expects(testOrgId, testGroupId).returning(connPure(Nil)).once()
 
     (groupPermissionRepo.clearAllPermissions)
       .expects(testOrgId, testGroupId)
@@ -863,6 +868,8 @@ class GroupServerEndpointsTest
       .expects(testOrgId, testGroupId)
       .returning(connPure(Some(testGroup)))
       .once()
+
+    (groupPermissionRepo.listGroupActions).expects(testOrgId, testGroupId).returning(connPure(Nil)).once()
 
     (groupPermissionRepo.clearAllPermissions)
       .expects(testOrgId, testGroupId)
@@ -985,4 +992,140 @@ class GroupServerEndpointsTest
         response.body should include("Not found")
       }
   }
+
+  // ==================== granting only what the caller has ====================
+
+  private val orgScope      = PermissionScope.Organization(testOrgId)
+  private val callerGroup   = testGroup
+  private val memberManager =
+    List[(Action, PermissionScope)](Action.Org.Read -> orgScope, Action.Org.MemberManage -> orgScope)
+  private val everything     = Action.all.toList.map(_ -> orgScope)
+  private val cannotGrantMsg = "You can only grant permissions that you have yourself"
+
+  /** The caller is only in `callerGroup`, which lets them manage members and nothing more. */
+  private def sendAsMemberManager(
+      groupRepo: GroupRepo[ConnectionIO],
+      groupPermissionRepo: GroupPermissionRepo[ConnectionIO],
+      endpoint: GroupServerEndpoints[IO] => ServerEndpoint[Any, IO],
+      request: Request[String, Any],
+  ): IO[Response[String]] = {
+    val orgMemberRepo = mock[OrgMemberRepo[ConnectionIO]]
+    (orgMemberRepo.isMember).expects(*, *).returning(connPure(true)).anyNumberOfTimes()
+    realPermissionChecks(groupPermissionRepo, testTransact).flatMap { checks =>
+      val endpoints = createEndpoints(groupRepo, groupPermissionRepo, orgMemberRepo, permissions = checks)
+      request.send(
+        TapirStubInterpreter(SttpBackendStub(implicitly[MonadError[IO]]))
+          .whenServerEndpointRunLogic(endpoint(endpoints))
+          .backend()
+      )
+    }
+  }
+
+  private def memberManagerRepo(targetPermissions: List[(Action, PermissionScope)]) =
+    new StubGroupPermissionRepo(
+      Map(callerGroup.id -> memberManager, protectedGroup.id -> targetPermissions),
+      callerGroups = List(callerGroup.id),
+    )
+
+  "a member manager" should "not be able to add themselves to Administrators" in {
+    // No addMember expectation - nobody should be added
+    val groupRepo = mock[GroupRepo[ConnectionIO]]
+    (groupRepo.getById).expects(testOrgId, protectedGroup.id).returning(connPure(Some(protectedGroup))).once()
+
+    sendAsMemberManager(
+      groupRepo,
+      memberManagerRepo(everything),
+      _.addGroupMember,
+      authedJsonRequest.post(uri"http://test/api/v1/orgs/1/groups/2/members").body("""{"userId":1}"""),
+    ).asserting { response =>
+      response.code.code shouldBe 400
+      response.body should include(cannotGrantMsg)
+    }
+  }
+
+  it should "not be able to add themselves to Administrators with the batch endpoint" in {
+    val groupRepo = mock[GroupRepo[ConnectionIO]]
+    (groupRepo.getById).expects(testOrgId, protectedGroup.id).returning(connPure(Some(protectedGroup))).once()
+
+    sendAsMemberManager(
+      groupRepo,
+      memberManagerRepo(everything),
+      _.addGroupMembers,
+      authedJsonRequest.post(uri"http://test/api/v1/orgs/1/groups/2/members/batch").body("""{"userIds":[1]}"""),
+    ).asserting { response =>
+      response.code.code shouldBe 400
+      response.body should include(cannotGrantMsg)
+    }
+  }
+
+  it should "still be able to add members to a group that grants no more than they have" in {
+    val groupRepo = mock[GroupRepo[ConnectionIO]]
+    (groupRepo.getById).expects(testOrgId, protectedGroup.id).returning(connPure(Some(protectedGroup))).once()
+    (groupRepo.addMember).expects(testOrgId, protectedGroup.id, userId(3)).returning(connPure(())).once()
+
+    sendAsMemberManager(
+      groupRepo,
+      memberManagerRepo(List(Action.Org.Read -> orgScope)),
+      _.addGroupMember,
+      authedJsonRequest.post(uri"http://test/api/v1/orgs/1/groups/2/members").body("""{"userId":3}"""),
+    ).asserting(_.code.code shouldBe 201)
+  }
+
+  it should "not be able to give their own group more permissions" in {
+    val groupRepo = mock[GroupRepo[ConnectionIO]]
+    (groupRepo.getById).expects(testOrgId, callerGroup.id).returning(connPure(Some(callerGroup))).once()
+
+    // The stub fails the request with a 500 if anything is written
+    sendAsMemberManager(
+      groupRepo,
+      memberManagerRepo(everything),
+      _.updateGroupPermissions,
+      authedJsonRequest
+        .put(uri"http://test/api/v1/orgs/1/groups/1/permissions")
+        .body("""{"permissions":[{"action":"org:member_manage"},{"action":"org:manage"}]}"""),
+    ).asserting { response =>
+      response.code.code shouldBe 400
+      response.body should include(cannotGrantMsg)
+    }
+  }
+
+  private def updateGroupWithProjectAccess(body: String): IO[Response[String]] = {
+    val target    = Group(groupId(3), testOrgId, "Web Team", None, isProtected = false)
+    val groupRepo = mock[GroupRepo[ConnectionIO]]
+    (groupRepo.getById).expects(testOrgId, target.id).returning(connPure(Some(target))).once()
+    (groupRepo.listMembers).expects(testOrgId, target.id).returning(connPure(Nil)).noMoreThanOnce()
+
+    val permissionRepo = new StubGroupPermissionRepo(
+      Map(
+        callerGroup.id -> memberManager,
+        target.id      -> List(Action.Project.FlagManage -> PermissionScope.Project(testOrgId, testProjectId)),
+      ),
+      callerGroups = List(callerGroup.id),
+    ) {
+      override def clearAllPermissions(orgId: OrgId, groupId: GroupId): ConnectionIO[Int] = connPure(1)
+      override def setActionsAtScope(
+          orgId: OrgId,
+          groupId: GroupId,
+          actions: Set[Action],
+          scope: PermissionScope,
+      ): ConnectionIO[Unit] = connPure(())
+    }
+    sendAsMemberManager(
+      groupRepo,
+      permissionRepo,
+      _.updateGroupPermissions,
+      authedJsonRequest.put(uri"http://test/api/v1/orgs/1/groups/3/permissions").body(body),
+    )
+  }
+
+  it should "be able to keep permissions that a group already has" in
+    updateGroupWithProjectAccess(
+      """{"permissions":[{"action":"project:flag_manage","projectId":1},{"action":"org:read"}]}"""
+    ).asserting(_.code.code shouldBe 204)
+
+  it should "not be able to widen a permission from one project to the organization" in
+    updateGroupWithProjectAccess("""{"permissions":[{"action":"project:flag_manage"}]}""").asserting { response =>
+      response.code.code shouldBe 400
+      response.body should include(cannotGrantMsg)
+    }
 }

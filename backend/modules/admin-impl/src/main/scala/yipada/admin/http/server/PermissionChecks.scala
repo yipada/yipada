@@ -52,6 +52,22 @@ class PermissionChecks[F[_]: Async](
           }
     } yield result
 
+  /** Whether the user has every one of these permissions, at the same or a wider scope. */
+  def holdsAll(user: AuthenticatedUser, permissions: List[(Action, PermissionScope)]): F[Boolean] =
+    permissions.forallM { case (action, scope) => permissionService.hasPermission(user.id, action, scope) }
+
+  /**
+   * Require that the user has every permission they are about to give away, to themselves or someone else.
+   * Otherwise managing members would be enough to become an administrator.
+   */
+  def requireGrantable[A](user: AuthenticatedUser, permissions: List[(Action, PermissionScope)])(
+      onAllowed: => F[Either[ErrorResponse, A]]
+  ): F[Either[ErrorResponse, A]] =
+    holdsAll(user, permissions).flatMap {
+      case true  => onAllowed
+      case false => Async[F].pure(Left(ErrorResponse("You can only grant permissions that you have yourself")))
+    }
+
   def requireOrgPermission[A](user: AuthenticatedUser, orgId: OrgId)(action: Action.Org)(
       onAllowed: => F[Either[ErrorResponse, A]]
   ): F[Either[ErrorResponse, A]] =

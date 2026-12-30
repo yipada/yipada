@@ -88,6 +88,16 @@ object PermissionScope {
       case PermissionScope.Project(_, _)        => None
       case PermissionScope.Environment(_, _, e) => Some(e)
     }
+
+    /**
+     * Whether a permission granted at this scope also applies at the required scope.
+     * Organization scope covers all projects and environments within, project scope all environments within.
+     */
+    def covers(required: PermissionScope): Boolean = scope match {
+      case PermissionScope.Organization(o)      => o == required.orgId
+      case PermissionScope.Project(o, p)        => o == required.orgId && required.projectId.contains(p)
+      case PermissionScope.Environment(_, _, _) => scope == required
+    }
   }
 }
 

@@ -7,7 +7,7 @@ import org.typelevel.doobie.ConnectionIO
 import org.typelevel.log4cats.Logger
 import sttp.tapir.server.ServerEndpoint
 import yipada.admin.auth.*
-import yipada.admin.db.{GroupRepo, InvitationRepo, OrgMemberRepo, OrganizationRepo, UserRepo}
+import yipada.admin.db.{GroupPermissionRepo, GroupRepo, InvitationRepo, OrgMemberRepo, OrganizationRepo, UserRepo}
 import yipada.admin.email.{EmailService, InvitationEmailData}
 import yipada.admin.http.endpoints.*
 import yipada.admin.http.endpoints.BaseEndpoints.ErrorResponse
@@ -22,6 +22,7 @@ class InvitationServerEndpoints[F[_]: Async: Logger](
     orgRepo: OrganizationRepo[ConnectionIO],
     userRepo: UserRepo[ConnectionIO],
     groupRepo: GroupRepo[ConnectionIO],
+    groupPermissionRepo: GroupPermissionRepo[ConnectionIO],
     orgMemberRepo: OrgMemberRepo[ConnectionIO],
     passwordAuth: PasswordAuth[F],
     emailService: EmailService[F],
@@ -37,6 +38,9 @@ class InvitationServerEndpoints[F[_]: Async: Logger](
   private val defaultExpirationDays = 7
 
   private def inviteUrlFor(token: String): String = s"$baseUrl/invite/$token"
+
+  private def listGranted(orgId: OrgId, groupIds: List[GroupId]): ConnectionIO[List[(Action, PermissionScope)]] =
+    groupIds.flatTraverse(groupPermissionRepo.listGroupActions(orgId, _))
 
   private def createInvitationRecord(
       orgId: OrgId,
@@ -113,16 +117,20 @@ class InvitationServerEndpoints[F[_]: Async: Logger](
               val allValid = groups.forall(_.isDefined)
               if !allValid then Async[F].pure(Left(ErrorResponse("One or more groups not found")))
               else {
-                // Check if user with this email is already a member of the org
-                transact(userRepo.findByEmail(request.email)).flatMap {
-                  case Some(existingUser) =>
-                    transact(orgMemberRepo.isMember(orgId, existingUser.id)).flatMap { isMember =>
-                      if isMember then
-                        Async[F].pure(Left(ErrorResponse("This user is already a member of the organization")))
-                      else createInvitationAndSendEmail(orgId, request.email, request.groupIds, user.id)
+                transact(listGranted(orgId, request.groupIds)).flatMap { granted =>
+                  permissionChecks.requireGrantable(user, granted) {
+                    // Check if user with this email is already a member of the org
+                    transact(userRepo.findByEmail(request.email)).flatMap {
+                      case Some(existingUser) =>
+                        transact(orgMemberRepo.isMember(orgId, existingUser.id)).flatMap { isMember =>
+                          if isMember then
+                            Async[F].pure(Left(ErrorResponse("This user is already a member of the organization")))
+                          else createInvitationAndSendEmail(orgId, request.email, request.groupIds, user.id)
+                        }
+                      case None =>
+                        createInvitationAndSendEmail(orgId, request.email, request.groupIds, user.id)
                     }
-                  case None =>
-                    createInvitationAndSendEmail(orgId, request.email, request.groupIds, user.id)
+                  }
                 }
               }
             }
@@ -139,8 +147,10 @@ class InvitationServerEndpoints[F[_]: Async: Logger](
               for {
                 invitations <- invitationRepo.listByOrg(orgId)
                 responses   <- invitations.traverse { inv =>
-                  for groupNames <- inv.groupIds.traverse(gid => groupRepo.getById(orgId, gid).map(_.map(_.name)))
-                  yield InvitationListResponse(
+                  for {
+                    groupNames <- inv.groupIds.traverse(gid => groupRepo.getById(orgId, gid).map(_.map(_.name)))
+                    granted    <- listGranted(orgId, inv.groupIds)
+                  } yield granted -> InvitationListResponse(
                     id = inv.id,
                     email = inv.email.value,
                     groupIds = inv.groupIds,
@@ -151,8 +161,14 @@ class InvitationServerEndpoints[F[_]: Async: Logger](
                     inviteUrl = Option.unless(inv.isAccepted || inv.isExpired(now))(inviteUrlFor(inv.token)),
                   )
                 }
-              } yield Right(responses)
-            }
+              } yield responses
+            }.flatMap(_.traverse { case (granted, response) =>
+              // Anyone with the link can accept it, so it is only shown to users who could have sent the invitation
+              permissionChecks.holdsAll(user, granted).map {
+                case true  => response
+                case false => response.copy(inviteUrl = None)
+              }
+            }).map(Right(_))
           }
         }
       }
