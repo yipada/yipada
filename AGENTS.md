@@ -97,6 +97,7 @@ The frontend `npm run build` automatically runs `generate:api` via the `prebuild
 Follow [CONTRIBUTING.md](./CONTRIBUTING.md). In short:
 
 - Title: what changes, in plain words, without a prefix such as `fix:`. It becomes the commit message on `main`.
-- Description: what changes and why, in a few sentences. Don't list the test commands or add a checklist, CI runs those. Only mention testing that CI can't show.
-- One change per pull request, with a test for changed behavior.
+- Description: what changes and why, in a few sentences. Write `Closes #123` if it fixes all of an issue, or `Advances #123` if it fixes a part.
+- Tests: describe the automated tests you added and what they check. Nothing is tested by hand. Don't list the test commands or add a checklist, CI runs those.
+- One change per pull request, with an automated test for changed behavior.
 - Never open a public issue or pull request for a security problem, see [SECURITY.md](./SECURITY.md).

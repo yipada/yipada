@@ -13,20 +13,20 @@ Small fixes don't need an issue. For anything larger, open one first so we can a
 
 ## Set up
 
-Fork the repository, and create a branch from `main`. You only need the tools for the part you change:
+Fork the repository, and create a branch from `main`.
 
-| Part | Tools | Guide |
-|------|-------|-------|
-| `backend/` | JDK 21+, sbt, Docker | [backend/README.md](backend/README.md) |
-| `frontend/` | Node.js 22.18+, and the backend running | [frontend/README.md](frontend/README.md) |
-| `docs/` | Node.js 22.18+ | [docs/README.md](docs/README.md) |
-| `website/` | Node.js 22.18+ | [website/README.md](website/README.md) |
-| `sdks/javascript/` | Node.js 22.18+ | [sdks/javascript/README.md](sdks/javascript/README.md) |
-| `sdks/python/` | Python 3.10+ | [sdks/python/README.md](sdks/python/README.md) |
-| `sdks/java/` | JDK 17+, Maven | [sdks/java/README.md](sdks/java/README.md) |
-| `sdks/go/` | Go 1.26+ | [sdks/go/README.md](sdks/go/README.md) |
+| Part | Guide |
+|------|-------|
+| `backend/` | [backend/README.md](backend/README.md) |
+| `frontend/` | [frontend/README.md](frontend/README.md) |
+| `docs/` | [docs/README.md](docs/README.md) |
+| `website/` | [website/README.md](website/README.md) |
+| `sdks/javascript/` | [sdks/javascript/README.md](sdks/javascript/README.md) |
+| `sdks/python/` | [sdks/python/README.md](sdks/python/README.md) |
+| `sdks/java/` | [sdks/java/README.md](sdks/java/README.md) |
+| `sdks/go/` | [sdks/go/README.md](sdks/go/README.md) |
 
-The [README](README.md#development) shows how to start the server and dashboard together.
+The [README](README.md#development) shows how to start both servers and the dashboard together.
 
 ## Before you open a pull request
 
@@ -94,9 +94,9 @@ go test -race ./...
 
 - **One change per pull request.** Leave unrelated cleanup for another one.
 - **Title**: say what changes, in plain words, such as "Stop the JSON editor from losing characters". It becomes the commit message on `main`, because pull requests are squashed. It doesn't need a prefix such as `fix:`.
-- **Description**: what changes and why, in a few sentences. Add `Closes #123` if there is an issue, and a screenshot if the dashboard looks different.
-- **Testing**: CI already runs the checks above, so don't list them. Do mention what CI can't show, such as something you tried by hand or couldn't test.
-- **Tests**: add one when you fix a bug or change how something works.
+- **Description**: what changes and why, in a few sentences. Add a screenshot if the dashboard looks different.
+- **Issue**: write `Closes #123` if the pull request fixes all of the issue, which closes it on merge. Write `Advances #123` if it fixes a part, and the issue stays open.
+- **Tests**: add automated tests when you fix a bug or change how something works, and describe in the pull request what they check. We don't test by hand. CI already runs the checks above, so don't list those.
 - **Docs**: update `docs/content/docs/` in the same pull request if users will notice the change.
 
 Open it as a draft if you want feedback before it is finished.

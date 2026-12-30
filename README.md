@@ -78,7 +78,7 @@ The SDKs for [JavaScript](sdks/javascript), [Python](sdks/python), [Java](sdks/j
 
 You need JDK 21+, sbt, Node.js 22.18+ and Docker.
 
-Start PostgreSQL and the server:
+Start PostgreSQL and the admin server, which the dashboard uses:
 
 ```bash
 (cd local_dev && docker compose up -d)
@@ -89,7 +89,17 @@ export SECURE_COOKIES=false
 cd backend && sbt admin-server/run
 ```
 
-These values are only for development. Start the dashboard in another terminal, then open <http://localhost:5173> and create the first administrator:
+These values are only for development.
+
+Applications get their flags from the API server. Start it in another terminal, with its own port for metrics because the admin server already uses 9090:
+
+```bash
+cd backend && METRICS_BIND_PORT=9091 sbt api-server/run
+```
+
+The admin server listens on <http://localhost:8080> and the API server on <http://localhost:8081>.
+
+Start the dashboard in a third terminal, then open <http://localhost:5173> and create the first administrator:
 
 ```bash
 cd frontend
