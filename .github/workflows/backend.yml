@@ -51,8 +51,8 @@ jobs:
         run: sbt test
       - name: Check formatting and imports
         run: |
-          sbt "scalafixAll; scalafmtAll; scalafmtSbt"
-          git diff --exit-code || { echo "::error::Run 'sbt scalafixAll scalafmtAll scalafmtSbt' and commit the result"; exit 1; }
+          sbt format
+          git diff --exit-code || { echo "::error::Run 'sbt format' in backend/ and commit the result"; exit 1; }
 
   integration-tests:
     name: Integration tests
@@ -87,4 +87,4 @@ jobs:
           path: ~/.cache/sbt
           key: ${{ inputs.cache-key }}
       - name: Integration tests
-        run: sbt "admin-impl/ItTest/test; flag-impl/ItTest/test"
+        run: sbt integration-tests/test

@@ -35,12 +35,10 @@ Run the checks for the parts you changed. CI runs the same ones, and for the ser
 **Backend**, in `backend/`. The first command formats the code and sorts the imports, so commit what it changes. The integration tests need the database from `local_dev/`.
 
 ```bash
-sbt "scalafixAll; scalafmtAll; scalafmtSbt"
+sbt format
 sbt test
-sbt "admin-impl/ItTest/test; flag-impl/ItTest/test"
+sbt integration-tests/test
 ```
-
-Don't use `sbt ItTest/test`. It runs both modules at the same time against one database, and they can fail with a deadlock.
 
 **Dashboard**, in `frontend/`. The API types aren't in Git, so generate them before you run lint:
 
