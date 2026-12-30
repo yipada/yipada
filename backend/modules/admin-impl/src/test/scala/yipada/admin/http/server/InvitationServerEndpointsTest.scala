@@ -16,7 +16,7 @@ import sttp.monad.MonadError
 import sttp.tapir.server.stub.TapirStubInterpreter
 import yipada.admin.DbSupport
 import yipada.admin.auth.*
-import yipada.admin.db.{GroupRepo, InvitationRepo, OrgMemberRepo, OrganizationRepo, UserRepo}
+import yipada.admin.db.{GroupPermissionRepo, GroupRepo, InvitationRepo, OrgMemberRepo, OrganizationRepo, UserRepo}
 import yipada.admin.email.{EmailConfirmationData, EmailError, EmailService, InvitationEmailData, PasswordResetEmailData}
 import yipada.admin.http.endpoints.*
 import yipada.admin.http.endpoints.BaseEndpoints.ErrorResponse
@@ -117,6 +117,7 @@ class InvitationServerEndpointsTest
       passwordAuth: PasswordAuth[IO] = mockPasswordAuth,
       emailService: EmailService[IO] = mockEmailService,
       permissions: PermissionChecks[IO] = allowAllPermissions,
+      groupPermissionRepo: GroupPermissionRepo[ConnectionIO] = new StubGroupPermissionRepo(),
       permissionService: PermissionService[IO] = noopPermissionService,
       security: String => IO[Either[ErrorResponse, AuthenticatedUser]] = authenticatedAs(testUser),
   ): InvitationServerEndpoints[IO] =
@@ -125,6 +126,7 @@ class InvitationServerEndpointsTest
       orgRepo,
       userRepo,
       groupRepo,
+      groupPermissionRepo,
       orgMemberRepo,
       passwordAuth,
       emailService,
@@ -401,6 +403,42 @@ class InvitationServerEndpointsTest
       }
   }
 
+  // The invitation is for a group with full access, the caller can only manage members
+  private val adminInvitationRepo = {
+    val scope = PermissionScope.Organization(testOrgId)
+    new StubGroupPermissionRepo(
+      Map(groupId(1) -> Action.all.toList.map(_ -> scope), groupId(2) -> List(Action.Org.MemberManage -> scope)),
+      callerGroups = List(groupId(2)),
+    )
+  }
+
+  it should "not let a member manager invite someone to a group with more access than they have" in {
+    // No create expectation - no invitation should be made
+    val invitationRepo = mock[InvitationRepo[ConnectionIO]]
+    val groupRepo      = mock[GroupRepo[ConnectionIO]]
+    (groupRepo.getById).expects(testOrgId, groupId(1)).returning(connPure(Some(testGroup))).once()
+
+    realPermissionChecks(adminInvitationRepo, testTransact).flatMap { checks =>
+      val endpoints = createEndpoints(
+        invitationRepo,
+        groupRepo = groupRepo,
+        permissions = checks,
+        groupPermissionRepo = adminInvitationRepo,
+      )
+      authedJsonRequest
+        .post(uri"http://test/api/v1/orgs/1/invitations")
+        .body("""{"email":"invitee@example.com","groupIds":[1]}""")
+        .send(
+          TapirStubInterpreter(SttpBackendStub(implicitly[MonadError[IO]]))
+            .whenServerEndpointRunLogic(endpoints.createInvitation)
+            .backend()
+        )
+    }.asserting { response =>
+      response.code.code shouldBe 400
+      response.body should include("You can only grant permissions that you have yourself")
+    }
+  }
+
   // ==================== listInvitations tests ====================
 
   "listInvitations" should "return invitations for org" in {
@@ -448,6 +486,32 @@ class InvitationServerEndpointsTest
     authenticatedRequest.get(uri"http://test/api/v1/orgs/1/invitations").send(backend).asserting { response =>
       decode[List[InvitationListResponse]](response.body).map(_.map(_.inviteUrl)) shouldBe
         Right(List(Some(s"/invite/$testToken"), None, None))
+    }
+  }
+
+  it should "hide the link from a member manager when the invitation gives more access than they have" in {
+    val invitationRepo = mock[InvitationRepo[ConnectionIO]]
+    val groupRepo      = mock[GroupRepo[ConnectionIO]]
+    (invitationRepo.listByOrg).expects(testOrgId).returning(connPure(List(testInvitation)))
+    (groupRepo.getById).expects(*, *).returning(connPure(Some(testGroup))).anyNumberOfTimes()
+
+    realPermissionChecks(adminInvitationRepo, testTransact).flatMap { checks =>
+      val endpoints = createEndpoints(
+        invitationRepo,
+        groupRepo = groupRepo,
+        permissions = checks,
+        groupPermissionRepo = adminInvitationRepo,
+      )
+      authenticatedRequest
+        .get(uri"http://test/api/v1/orgs/1/invitations")
+        .send(
+          TapirStubInterpreter(SttpBackendStub(implicitly[MonadError[IO]]))
+            .whenServerEndpointRunLogic(endpoints.listInvitations)
+            .backend()
+        )
+    }.asserting { response =>
+      decode[List[InvitationListResponse]](response.body).map(_.map(i => (i.email, i.inviteUrl))) shouldBe
+        Right(List((inviteeEmail.value, None)))
     }
   }
 

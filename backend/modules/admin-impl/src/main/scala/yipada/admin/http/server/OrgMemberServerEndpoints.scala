@@ -6,7 +6,7 @@ import cats.~>
 import org.typelevel.doobie.ConnectionIO
 import sttp.tapir.server.ServerEndpoint
 import yipada.admin.auth.{Action, AuthenticatedUser, PermissionService}
-import yipada.admin.db.{GroupRepo, OrgMemberRepo, OrganizationRepo}
+import yipada.admin.db.{GroupPermissionRepo, GroupRepo, OrgMemberRepo, OrganizationRepo}
 import yipada.admin.http.endpoints.BaseEndpoints.ErrorResponse
 import yipada.admin.http.endpoints.OrgMemberEndpoints
 import yipada.core.model.{GroupId, OrgId, UserId}
@@ -14,6 +14,7 @@ import yipada.core.model.{GroupId, OrgId, UserId}
 class OrgMemberServerEndpoints[F[_]: Async](
     orgRepo: OrganizationRepo[ConnectionIO],
     groupRepo: GroupRepo[ConnectionIO],
+    groupPermissionRepo: GroupPermissionRepo[ConnectionIO],
     orgMemberRepo: OrgMemberRepo[ConnectionIO],
     permissionChecks: PermissionChecks[F],
     permissionService: PermissionService[F],
@@ -104,9 +105,9 @@ class OrgMemberServerEndpoints[F[_]: Async](
                       transact(groupRepo.countOrgAdminGroupMembers(orgId)).flatMap { adminCount =>
                         if adminCount <= 1 then
                           Async[F].pure(Left(ErrorResponse("Cannot remove the last admin from Administrators group")))
-                        else performGroupUpdate(orgId, targetUserId, currentGroupIds, newGroupIds)
+                        else performGroupUpdate(user, orgId, targetUserId, currentGroupIds, newGroupIds)
                       }
-                    else performGroupUpdate(orgId, targetUserId, currentGroupIds, newGroupIds)
+                    else performGroupUpdate(user, orgId, targetUserId, currentGroupIds, newGroupIds)
                   }
               }
           }
@@ -114,6 +115,7 @@ class OrgMemberServerEndpoints[F[_]: Async](
       }
 
   private def performGroupUpdate(
+      user: AuthenticatedUser,
       orgId: OrgId,
       targetUserId: UserId,
       currentGroupIds: Set[GroupId],
@@ -121,13 +123,17 @@ class OrgMemberServerEndpoints[F[_]: Async](
   ): F[Either[ErrorResponse, Unit]] = {
     val toRemove = currentGroupIds -- newGroupIds
     val toAdd    = newGroupIds -- currentGroupIds
-    transact {
-      for {
-        _ <- toRemove.toList.traverse_(gId => groupRepo.removeMember(orgId, gId, targetUserId))
-        _ <- toAdd.toList.traverse_(gId => groupRepo.addMember(orgId, gId, targetUserId))
-      } yield ()
-    }.flatTap(_ => permissionService.invalidateUser(targetUserId))
-      .map(_ => Right(()))
+    transact(toAdd.toList.flatTraverse(groupPermissionRepo.listGroupActions(orgId, _))).flatMap { granted =>
+      permissionChecks.requireGrantable(user, granted) {
+        transact {
+          for {
+            _ <- toRemove.toList.traverse_(gId => groupRepo.removeMember(orgId, gId, targetUserId))
+            _ <- toAdd.toList.traverse_(gId => groupRepo.addMember(orgId, gId, targetUserId))
+          } yield ()
+        }.flatTap(_ => permissionService.invalidateUser(targetUserId))
+          .map(_ => Right(()))
+      }
+    }
   }
 
   val all: List[ServerEndpoint[Any, F]] = List(

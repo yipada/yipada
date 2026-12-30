@@ -1,17 +1,18 @@
 package yipada.admin.http.server
 
 import cats.effect.IO
+import cats.~>
 import org.scalatest.Assertions
 import org.typelevel.doobie.ConnectionIO
-import org.typelevel.doobie.free.connection.pure as connPure
+import org.typelevel.doobie.free.connection.{pure as connPure, raiseError as connRaiseError}
 import sttp.client3.*
 import sttp.monad.MonadError
 import sttp.tapir.integ.cats.effect.CatsMonadError
-import yipada.admin.auth.{Action, AuthenticatedUser}
-import yipada.admin.db.{EventOutboxRepo, OutboxEvent, OutboxEventWrite}
+import yipada.admin.auth.{Action, AuthenticatedUser, PermissionScope, PermissionService}
+import yipada.admin.db.*
 import yipada.admin.http.endpoints.BaseEndpoints.ErrorResponse
 import yipada.admin.model.AuthMethod
-import yipada.core.model.{EnvId, OrgId, ProjectId}
+import yipada.core.model.{EnvId, GroupId, OrgId, ProjectId, UserId}
 import yipada.test.TestSupport
 
 import scala.collection.mutable.ListBuffer
@@ -47,8 +48,49 @@ trait ServerEndpointTestSupport {
       connPure(())
   }
 
+  /** Read-only group permissions: what each group grants, and which groups the caller is in. */
+  class StubGroupPermissionRepo(
+      granted: Map[GroupId, List[(Action, PermissionScope)]] = Map.empty,
+      callerGroups: List[GroupId] = Nil,
+  ) extends GroupPermissionRepo[ConnectionIO] {
+    private def readOnly[A]: ConnectionIO[A] =
+      connRaiseError(new UnsupportedOperationException("Group permissions must not be changed"))
+
+    override def listGroupActions(orgId: OrgId, groupId: GroupId): ConnectionIO[List[(Action, PermissionScope)]] =
+      connPure(granted.getOrElse(groupId, Nil))
+    override def getUserActionsViaGroups(userId: UserId): ConnectionIO[List[(Action, PermissionScope)]] =
+      connPure(callerGroups.flatMap(granted.getOrElse(_, Nil)))
+
+    override def assignAction(o: OrgId, g: GroupId, a: Action, s: PermissionScope): ConnectionIO[Unit]       = readOnly
+    override def removeAction(o: OrgId, g: GroupId, a: Action, s: PermissionScope): ConnectionIO[Boolean]    = readOnly
+    override def assignActions(o: OrgId, g: GroupId, a: Set[Action], s: PermissionScope): ConnectionIO[Unit] = readOnly
+    override def removeAllActionsAtScope(o: OrgId, g: GroupId, s: PermissionScope): ConnectionIO[Int]        = readOnly
+    override def setActionsAtScope(o: OrgId, g: GroupId, a: Set[Action], s: PermissionScope): ConnectionIO[Unit] =
+      readOnly
+    override def clearAllPermissions(o: OrgId, g: GroupId): ConnectionIO[Int] = readOnly
+  }
+
+  /** The real permission checks, for a caller who is an organization member with the permissions of their groups. */
+  def realPermissionChecks(
+      groupPermissionRepo: GroupPermissionRepo[ConnectionIO],
+      transact: ConnectionIO ~> IO,
+  ): IO[PermissionChecks[IO]] = {
+    val orgMemberRepo = new OrgMemberRepo[ConnectionIO] {
+      override def addMember(orgId: OrgId, userId: UserId): ConnectionIO[Unit]       = connPure(())
+      override def removeMember(orgId: OrgId, userId: UserId): ConnectionIO[Boolean] = connPure(true)
+      override def isMember(orgId: OrgId, userId: UserId): ConnectionIO[Boolean]     = connPure(true)
+      override def listByUserId(userId: UserId): ConnectionIO[List[OrgId]]           = connPure(Nil)
+      override def countMembers(orgId: OrgId): ConnectionIO[Int]                     = connPure(1)
+    }
+    PermissionService[IO](groupPermissionRepo, orgMemberRepo, transact)
+      .map(new PermissionChecks[IO](_, ScopeVerifier.allowAll[IO]))
+  }
+
   /** Permission checks that allow all operations (bypasses scope verification). */
   def allowAllPermissions: PermissionChecks[IO] = new PermissionChecks[IO](null, ScopeVerifier.allowAll[IO]) {
+    override def holdsAll(user: AuthenticatedUser, permissions: List[(Action, PermissionScope)]): IO[Boolean] =
+      IO.pure(true)
+
     override def requireOrgPermission[A](user: AuthenticatedUser, orgId: OrgId)(action: Action.Org)(
         onAllowed: => IO[Either[ErrorResponse, A]]
     ): IO[Either[ErrorResponse, A]] = onAllowed
@@ -71,6 +113,9 @@ trait ServerEndpointTestSupport {
 
   /** Permission checks that deny all operations with Forbidden. */
   def denyAllPermissions: PermissionChecks[IO] = new PermissionChecks[IO](null, ScopeVerifier.allowAll[IO]) {
+    override def holdsAll(user: AuthenticatedUser, permissions: List[(Action, PermissionScope)]): IO[Boolean] =
+      IO.pure(false)
+
     override def requireOrgPermission[A](user: AuthenticatedUser, orgId: OrgId)(action: Action.Org)(
         onAllowed: => IO[Either[ErrorResponse, A]]
     ): IO[Either[ErrorResponse, A]] = IO.pure(Left(ErrorResponse("Forbidden")))
@@ -130,6 +175,13 @@ class MockPermissionChecks private (
 
   /** All recorded permission checks. */
   def checks: List[PermissionCheck] = _checks.toList
+
+  override def holdsAll(user: AuthenticatedUser, permissions: List[(Action, PermissionScope)]): IO[Boolean] =
+    IO.pure(permissions.map(_._1).forall {
+      case a: Action.Org     => allowedOrgActions.contains(a)
+      case a: Action.Project => allowedProjectActions.contains(a)
+      case a: Action.Env     => allowedEnvActions.contains(a)
+    })
 
   override def requireOrgPermission[A](user: AuthenticatedUser, orgId: OrgId)(action: Action.Org)(
       onAllowed: => IO[Either[ErrorResponse, A]]

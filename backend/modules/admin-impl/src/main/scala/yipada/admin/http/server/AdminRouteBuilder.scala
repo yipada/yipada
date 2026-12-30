@@ -164,6 +164,7 @@ object AdminRouteBuilder {
     val orgMemberEndpoints = new OrgMemberServerEndpoints[IO](
       organizationRepo,
       groupRepo,
+      groupPermissionRepo,
       orgMemberRepo,
       permissionChecks,
       permissionService,
@@ -176,6 +177,7 @@ object AdminRouteBuilder {
       organizationRepo,
       userRepo,
       groupRepo,
+      groupPermissionRepo,
       orgMemberRepo,
       passwordAuth,
       emailService,

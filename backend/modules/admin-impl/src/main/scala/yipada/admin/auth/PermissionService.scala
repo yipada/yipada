@@ -66,7 +66,7 @@ object PermissionService {
 
         override def hasPermission(userId: UserId, action: Action, scope: PermissionScope): F[Boolean] =
           getPermissions(userId).map { perms =>
-            perms.exists(p => p.action == action && scopeMatches(p.scope, scope))
+            perms.exists(p => p.action == action && p.scope.covers(scope))
           }
 
         override def hasOrgAccess(userId: UserId, orgId: OrgId): F[Boolean] =
@@ -103,32 +103,6 @@ object PermissionService {
                 case _ => None // Illegal combination (e.g., Org action at Project scope)
               }.toSet
             }
-          }
-
-        /**
-         * Check if granted scope covers the required scope.
-         * Org-level permission covers all projects and environments within.
-         * Project-level permission covers all environments within.
-         */
-        private def scopeMatches(granted: PermissionScope, required: PermissionScope): Boolean =
-          (granted, required) match {
-            // Exact match
-            case (PermissionScope.Organization(gOrg), PermissionScope.Organization(rOrg)) =>
-              gOrg == rOrg
-            case (PermissionScope.Project(gOrg, gProj), PermissionScope.Project(rOrg, rProj)) =>
-              gOrg == rOrg && gProj == rProj
-            case (PermissionScope.Environment(gOrg, gProj, gEnv), PermissionScope.Environment(rOrg, rProj, rEnv)) =>
-              gOrg == rOrg && gProj == rProj && gEnv == rEnv
-            // Org covers projects and environments
-            case (PermissionScope.Organization(gOrg), PermissionScope.Project(rOrg, _)) =>
-              gOrg == rOrg
-            case (PermissionScope.Organization(gOrg), PermissionScope.Environment(rOrg, _, _)) =>
-              gOrg == rOrg
-            // Project covers environments
-            case (PermissionScope.Project(gOrg, gProj), PermissionScope.Environment(rOrg, rProj, _)) =>
-              gOrg == rOrg && gProj == rProj
-            // No other matches
-            case _ => false
           }
       }
     }

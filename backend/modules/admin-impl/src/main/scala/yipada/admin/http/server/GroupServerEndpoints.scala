@@ -178,9 +178,13 @@ class GroupServerEndpoints[F[_]: Async](
               transact(orgMemberRepo.isMember(orgId, request.userId)).flatMap {
                 case false => Async[F].pure(Left(ErrorResponse("User is not a member of this organization")))
                 case true  =>
-                  transact(groupRepo.addMember(orgId, groupId, request.userId))
-                    .flatTap(_ => permissionService.invalidateUser(request.userId))
-                    .map(_ => Right(()))
+                  transact(groupPermissionRepo.listGroupActions(orgId, groupId)).flatMap { granted =>
+                    permissionChecks.requireGrantable(user, granted) {
+                      transact(groupRepo.addMember(orgId, groupId, request.userId))
+                        .flatTap(_ => permissionService.invalidateUser(request.userId))
+                        .map(_ => Right(()))
+                    }
+                  }
               }
           }
         }
@@ -197,10 +201,14 @@ class GroupServerEndpoints[F[_]: Async](
             transact(groupRepo.getById(orgId, groupId)).flatMap {
               case None    => Async[F].pure(Left(ErrorResponse("Group not found")))
               case Some(_) =>
-                transact(groupRepo.addMembers(orgId, groupId, request.userIds)).flatMap { count =>
-                  request.userIds
-                    .traverse_(uid => permissionService.invalidateUser(uid))
-                    .map(_ => Right(AddGroupMembersResponse(count)))
+                transact(groupPermissionRepo.listGroupActions(orgId, groupId)).flatMap { granted =>
+                  permissionChecks.requireGrantable(user, granted) {
+                    transact(groupRepo.addMembers(orgId, groupId, request.userIds)).flatMap { count =>
+                      request.userIds
+                        .traverse_(uid => permissionService.invalidateUser(uid))
+                        .map(_ => Right(AddGroupMembersResponse(count)))
+                    }
+                  }
                 }
             }
         }
@@ -308,15 +316,13 @@ class GroupServerEndpoints[F[_]: Async](
               validationResult.flatMap {
                 case Some(err) => Async[F].pure(Left(ErrorResponse(err)))
                 case None      =>
-                  // Parse action strings and group by scope
-                  val actionsByScope = request.permissions.flatMap { entry =>
+                  val requested = request.permissions.flatMap { entry =>
                     for {
                       action <- Action.fromDbKey(entry.action)
                       scope  <- idsToScope(orgId, entry.projectId, entry.environmentId)
-                    } yield (scope, action)
+                    } yield (action, scope)
                   }
-                    .groupBy(_._1)
-                    .map { case (scope, entries) => (scope, entries.map(_._2).toSet) }
+                  val actionsByScope = requested.groupMap(_._2)(_._1).view.mapValues(_.toSet).toMap
 
                   // Clear existing permissions and set new ones
                   val clearExisting = groupPermissionRepo.clearAllPermissions(orgId, groupId)
@@ -324,12 +330,20 @@ class GroupServerEndpoints[F[_]: Async](
                     groupPermissionRepo.setActionsAtScope(orgId, groupId, actions, scope)
                   }
 
-                  transact(clearExisting >> setNew).flatMap { _ =>
-                    // Invalidate all group members
-                    transact(groupRepo.listMembers(orgId, groupId)).flatMap { members =>
-                      members
-                        .traverse_(m => permissionService.invalidateUser(m.userId))
-                        .map(_ => Right(()))
+                  transact(groupPermissionRepo.listGroupActions(orgId, groupId)).flatMap { existing =>
+                    // The request replaces everything, so only what the group doesn't already have is a new grant
+                    val added = requested.filterNot { case (action, scope) =>
+                      existing.exists { case (a, s) => a == action && s.covers(scope) }
+                    }
+                    permissionChecks.requireGrantable(user, added) {
+                      transact(clearExisting >> setNew).flatMap { _ =>
+                        // Invalidate all group members
+                        transact(groupRepo.listMembers(orgId, groupId)).flatMap { members =>
+                          members
+                            .traverse_(m => permissionService.invalidateUser(m.userId))
+                            .map(_ => Right(()))
+                        }
+                      }
                     }
                   }
               }

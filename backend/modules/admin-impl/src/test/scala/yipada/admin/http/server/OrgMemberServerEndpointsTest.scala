@@ -14,7 +14,7 @@ import sttp.monad.MonadError
 import sttp.tapir.server.stub.TapirStubInterpreter
 import yipada.admin.DbSupport
 import yipada.admin.auth.{Action, AuthenticatedUser, PermissionScope, PermissionService, ResolvedPermission}
-import yipada.admin.db.{GroupRepo, OrgMemberRepo, OrganizationRepo}
+import yipada.admin.db.{GroupPermissionRepo, GroupRepo, OrgMemberRepo, OrganizationRepo}
 import yipada.admin.http.endpoints.BaseEndpoints.ErrorResponse
 import yipada.admin.http.endpoints.OrgMemberEndpoints
 import yipada.admin.model.{AuthMethod, Group, GroupData, GroupSummary, OrgMemberInfo}
@@ -70,10 +70,20 @@ class OrgMemberServerEndpointsTest
       groupRepo: GroupRepo[ConnectionIO],
       orgMemberRepo: OrgMemberRepo[ConnectionIO] = noopOrgMemberRepo,
       permissions: PermissionChecks[IO] = allowAllPermissions,
+      groupPermissionRepo: GroupPermissionRepo[ConnectionIO] = new StubGroupPermissionRepo(),
       permissionService: PermissionService[IO] = noopPermissionService,
       security: String => IO[Either[ErrorResponse, AuthenticatedUser]] = authenticatedAs(testUser),
   ): OrgMemberServerEndpoints[IO] =
-    OrgMemberServerEndpoints(orgRepo, groupRepo, orgMemberRepo, permissions, permissionService, security, testTransact)
+    OrgMemberServerEndpoints(
+      orgRepo,
+      groupRepo,
+      groupPermissionRepo,
+      orgMemberRepo,
+      permissions,
+      permissionService,
+      security,
+      testTransact,
+    )
 
   // ==================== listMembers tests ====================
 
@@ -343,6 +353,39 @@ class OrgMemberServerEndpointsTest
         response.code.code shouldBe 400
         response.body should include("last admin")
       }
+  }
+
+  it should "not let a member manager put themselves in Administrators" in {
+    // No addMember or removeMember expectations - the groups should stay as they are
+    val groupRepo = mock[GroupRepo[ConnectionIO]]
+    (groupRepo.getById).expects(testOrgId, adminGroupId).returning(connPure(Some(adminGroup))).once()
+    (groupRepo.listUserGroups).expects(testOrgId, testUser.id).returning(connPure(List(devGroup))).once()
+
+    val scope          = PermissionScope.Organization(testOrgId)
+    val permissionRepo = new StubGroupPermissionRepo(
+      Map(adminGroupId -> Action.all.toList.map(_ -> scope), devGroupId -> List(Action.Org.MemberManage -> scope)),
+      callerGroups = List(devGroupId),
+    )
+
+    realPermissionChecks(permissionRepo, testTransact).flatMap { checks =>
+      val endpoints = createEndpoints(
+        mock[OrganizationRepo[ConnectionIO]],
+        groupRepo,
+        permissions = checks,
+        groupPermissionRepo = permissionRepo,
+      )
+      authedJsonRequest
+        .put(uri"http://test/api/v1/orgs/1/members/1/groups")
+        .body("""{"groupIds":[1]}""")
+        .send(
+          TapirStubInterpreter(SttpBackendStub(implicitly[MonadError[IO]]))
+            .whenServerEndpointRunLogic(endpoints.updateMemberGroups)
+            .backend()
+        )
+    }.asserting { response =>
+      response.code.code shouldBe 400
+      response.body should include("You can only grant permissions that you have yourself")
+    }
   }
 
   it should "reject when groupIds contain groups from another org" in {

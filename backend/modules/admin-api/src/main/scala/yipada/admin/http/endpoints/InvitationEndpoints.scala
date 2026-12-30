@@ -58,7 +58,7 @@ case class InvitationListResponse(
     createdAt: Instant,
     expiresAt: Instant,
     accepted: Boolean,
-    inviteUrl: Option[String], // Only for invitations that can still be accepted
+    inviteUrl: Option[String], // Only if it can still be accepted and the caller has the access it gives
 )
 
 object InvitationListResponse {
