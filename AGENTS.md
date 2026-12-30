@@ -59,7 +59,7 @@ backend/modules/admin-api/  # Admin API traits
 backend/modules/admin-impl/ # Admin API implementation (auth, routes, repositories, migrations)
 backend/modules/flag-api/   # Flag Evaluation API traits
 backend/modules/flag-impl/  # Flag Evaluation API implementation (evaluation, caching)
-backend/modules/integration-tests/  # Tests that need PostgreSQL
+backend/modules/integration-tests/  # Integration tests (needs PostgreSQL)
 backend/apps/admin-server/  # Admin API server (port 8080)
 backend/apps/api-server/    # Standalone flag server (port 8081)
 frontend/                   # React/Vite dashboard

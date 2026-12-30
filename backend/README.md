@@ -68,7 +68,7 @@ backend/
 │   ├── admin-impl/     # Admin API implementation (auth, routes, repositories, migrations)
 │   ├── flag-api/       # Flag API endpoint definitions
 │   ├── flag-impl/      # Flag API implementation (evaluation, caching, LISTEN/NOTIFY)
-│   └── integration-tests/  # Tests that need PostgreSQL
+│   └── integration-tests/  # Integration tests (needs PostgreSQL)
 └── apps/
     ├── admin-server/   # Admin API server (port 8080)
     └── api-server/     # Standalone Flag API server (port 8081)

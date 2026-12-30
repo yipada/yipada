@@ -128,7 +128,7 @@ val `flag-impl` = project
   )
   .dependsOn(core, `flag-api`)
 
-// Tests that need PostgreSQL. No other project aggregates this one, so `sbt test` works without a database.
+// Integration tests. Needs PostgreSQL, so no other project aggregates this one and `sbt test` works without a database.
 val `integration-tests` = project
   .in(file("modules/integration-tests"))
   .settings(commonSettings)
