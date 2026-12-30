@@ -1,8 +1,8 @@
 package yipada.admin.db.psql
 
-import yipada.core.model.{MatchCondition, MatchType, SegmentData, SegmentRule}
 import org.scalatest.flatspec.AsyncFlatSpec
 import org.typelevel.doobie.implicits.*
+import yipada.core.model.{MatchCondition, MatchType, SegmentData, SegmentRule}
 
 //noinspection TypeAnnotation
 class SegmentRepoPsqlTest extends RepoTest {
@@ -17,10 +17,10 @@ class SegmentRepoPsqlTest extends RepoTest {
       SegmentRule(
         Seq(
           MatchCondition("beta", "true", MatchType.Equals),
-          MatchCondition("tier", "premium", MatchType.Equals)
+          MatchCondition("tier", "premium", MatchType.Equals),
         )
       )
-    )
+    ),
   )
 
   val segment2 = SegmentData(
@@ -28,7 +28,7 @@ class SegmentRepoPsqlTest extends RepoTest {
     description = None,
     rules = Seq(
       SegmentRule(Seq(MatchCondition("email", "@company.com", MatchType.EndsWith)))
-    )
+    ),
   )
 
   case class SetupResult(orgId: Int, projectId: Int)
@@ -87,7 +87,7 @@ class SegmentRepoPsqlTest extends RepoTest {
     val updated = segment1.copy(
       name = "Updated Beta Users",
       description = Some("Updated description"),
-      rules = Seq(SegmentRule(Seq(MatchCondition("newkey", "newvalue", MatchType.Contains))))
+      rules = Seq(SegmentRule(Seq(MatchCondition("newkey", "newvalue", MatchType.Contains)))),
     )
 
     val test = for {
@@ -110,10 +110,10 @@ class SegmentRepoPsqlTest extends RepoTest {
     val changed = segment1.copy(name = "Changed", rules = Seq.empty)
 
     val test = for {
-      org    <- orgRepo.insert(org1).orError
-      proj   <- projRepo.insert(org, project1).orRepoError
+      org          <- orgRepo.insert(org1).orError
+      proj         <- projRepo.insert(org, project1).orRepoError
       siblingProj  <- projRepo.insert(org, project2).orRepoError
-      otherOrg  <- orgRepo.insert(org2).orError
+      otherOrg     <- orgRepo.insert(org2).orError
       otherOrgProj <- projRepo.insert(otherOrg, project1).orRepoError
       id           <- repo.insert(org, proj, segment1).orError
       inOtherOrg   <- repo.update(otherOrg, otherOrgProj, id, changed)
@@ -219,16 +219,16 @@ class SegmentRepoPsqlTest extends RepoTest {
         SegmentRule(
           Seq(
             MatchCondition("country", "SE", MatchType.Equals),
-            MatchCondition("email", "@example.com", MatchType.EndsWith)
+            MatchCondition("email", "@example.com", MatchType.EndsWith),
           )
         ),
         SegmentRule(
           Seq(
             MatchCondition("tier", "enterprise", MatchType.EqualsIgnoreCase),
-            MatchCondition("version", "2\\..*", MatchType.MatchesRegex)
+            MatchCondition("version", "2\\..*", MatchType.MatchesRegex),
           )
-        )
-      )
+        ),
+      ),
     )
 
     val test = for {
@@ -245,7 +245,7 @@ class SegmentRepoPsqlTest extends RepoTest {
         MatchType.Equals,
         MatchType.EndsWith,
         MatchType.EqualsIgnoreCase,
-        MatchType.MatchesRegex
+        MatchType.MatchesRegex,
       )
     }
   }

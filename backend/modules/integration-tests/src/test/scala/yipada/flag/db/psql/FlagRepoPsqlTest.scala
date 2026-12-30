@@ -7,7 +7,7 @@ import yipada.admin.db.psql.{
   FlagRulesRepoPsql,
   OrganizationRepoPsql,
   ProjectRepoPsql,
-  SegmentRepoPsql
+  SegmentRepoPsql,
 }
 import yipada.admin.model.{EnvironmentData, FlagKeyStyle, OrganizationData, ProjectData}
 import yipada.core.Crypto
@@ -22,7 +22,7 @@ import yipada.core.model.{
   RuleCondition,
   SegmentId,
   Variant,
-  Variants
+  Variants,
 }
 import yipada.flag.db.psql.FlagRepoPsql
 import yipada.flag.model.*
@@ -61,7 +61,7 @@ class FlagRepoPsqlTest extends RepoTest {
       flagId12: Int,
       flagId21: Int,
       segmentId1: SegmentId,
-      segmentId2: SegmentId
+      segmentId2: SegmentId,
   )
 
   def setup =
@@ -98,7 +98,7 @@ class FlagRepoPsqlTest extends RepoTest {
       flagId12.value,
       flagId21.value,
       segmentId1,
-      segmentId2
+      segmentId2,
     )
 
   def toReadModel(f: FeatureFlagData, r: FlagRules): Flag =
@@ -109,7 +109,7 @@ class FlagRepoPsqlTest extends RepoTest {
       rules = r.matchRules.map(_.toReadModel),
       variants =
         r.variants.map(v => Variants(v.variants.map(vv => Variant(vv.name, vv.value, vv.percentage)), v.attribute)),
-      enabled = r.enabled
+      enabled = r.enabled,
     )
 
   it should "listAll with flags, rules, and segments" in {
@@ -165,9 +165,9 @@ class FlagRepoPsqlTest extends RepoTest {
           apiKeys = Seq(Crypto.sha256(apiKey2.token)),
           flags = Seq(
             toReadModel(flag1, flagRules3),
-            toReadModel(flag2, flagRules1)
+            toReadModel(flag2, flagRules1),
           ),
-          segments = proj1Envs.head.segments // Same segments as env11
+          segments = proj1Envs.head.segments, // Same segments as env11
         )
       )
 
@@ -180,7 +180,7 @@ class FlagRepoPsqlTest extends RepoTest {
           name = env1.name,
           apiKeys = Seq(Crypto.sha256(apiKey3.token)),
           flags = Seq(toReadModel(flag1, flagRules3)),
-          segments = Seq.empty
+          segments = Seq.empty,
         )
       )
     }

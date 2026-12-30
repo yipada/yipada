@@ -1,9 +1,9 @@
 package yipada.admin.db.psql
 
-import yipada.admin.model.{GroupData, OrganizationData}
-import yipada.core.model.Email
 import org.scalatest.flatspec.AsyncFlatSpec
 import org.typelevel.doobie.implicits.*
+import yipada.admin.model.{GroupData, OrganizationData}
+import yipada.core.model.Email
 
 //noinspection TypeAnnotation
 class OrganizationRepoPsqlTest extends RepoTest {

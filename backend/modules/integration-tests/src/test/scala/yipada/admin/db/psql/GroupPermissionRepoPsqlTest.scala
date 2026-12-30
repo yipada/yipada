@@ -1,10 +1,10 @@
 package yipada.admin.db.psql
 
 import cats.syntax.option.*
+import org.typelevel.doobie.implicits.*
 import yipada.admin.auth.{Action, PermissionScope}
 import yipada.admin.model.GroupData
 import yipada.core.model.Email
-import org.typelevel.doobie.implicits.*
 
 class GroupPermissionRepoPsqlTest extends RepoTest {
 
@@ -13,7 +13,7 @@ class GroupPermissionRepoPsqlTest extends RepoTest {
   val envRepo        = EnvironmentRepoPsql()
   val userRepo       = UserRepoPsql()
   val groupRepo      = GroupRepoPsql()
-  val orgMemberRepo = OrgMemberRepoPsql()
+  val orgMemberRepo  = OrgMemberRepoPsql()
   val permissionRepo = GroupPermissionRepoPsql()
 
   val group1 = GroupData("Developers", "Development team".some)

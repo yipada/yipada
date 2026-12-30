@@ -1,9 +1,9 @@
 package yipada.admin.db.psql
 
-import yipada.admin.model.{AuthMethod, UserDetails}
-import yipada.core.model.Email
 import org.scalatest.flatspec.AsyncFlatSpec
 import org.typelevel.doobie.implicits.*
+import yipada.admin.model.{AuthMethod, UserDetails}
+import yipada.core.model.Email
 
 //noinspection TypeAnnotation
 class UserRepoPsqlTest extends RepoTest {
@@ -40,7 +40,7 @@ class UserRepoPsqlTest extends RepoTest {
       UserDetails(
         email = Email.fromStringUnsafe("email2@example.com"),
         firstName = "firstName2",
-        lastName = "lastName2"
+        lastName = "lastName2",
       )
 
     val test = for {

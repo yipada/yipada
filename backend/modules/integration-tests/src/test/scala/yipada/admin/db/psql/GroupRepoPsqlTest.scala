@@ -1,15 +1,15 @@
 package yipada.admin.db.psql
 
 import cats.syntax.option.*
+import org.typelevel.doobie.implicits.*
 import yipada.admin.model.GroupData
 import yipada.core.model.Email
-import org.typelevel.doobie.implicits.*
 
 class GroupRepoPsqlTest extends RepoTest {
 
-  val orgRepo   = OrganizationRepoPsql()
-  val userRepo  = UserRepoPsql()
-  val groupRepo = GroupRepoPsql()
+  val orgRepo       = OrganizationRepoPsql()
+  val userRepo      = UserRepoPsql()
+  val groupRepo     = GroupRepoPsql()
   val orgMemberRepo = OrgMemberRepoPsql()
 
   val group1 = GroupData("Developers", "Development team".some)
@@ -242,7 +242,8 @@ class GroupRepoPsqlTest extends RepoTest {
       oId      <- orgRepo.insert(org1).orError
       outsider <- userRepo.createPasswordUser(Email.fromStringUnsafe("out@example.com"), "hash", "Out", "User").orError
       gId      <- groupRepo.insert(oId, GroupData("Administrators", None)).orError
-      _ <- sql"INSERT INTO group_members (group_id, user_id, created_at) VALUES (${gId.value: Int}, ${outsider.value: Int}, now())".update.run
+      _        <-
+        sql"INSERT INTO group_members (group_id, user_id, created_at) VALUES (${gId.value: Int}, ${outsider.value: Int}, now())".update.run
       members   <- groupRepo.listMembers(oId, gId)
       paginated <- groupRepo.listMembersPaginated(oId, gId, None, 50, 0)
       admins    <- groupRepo.countOrgAdminGroupMembers(oId)

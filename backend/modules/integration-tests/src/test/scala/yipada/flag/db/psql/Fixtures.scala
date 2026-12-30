@@ -32,18 +32,18 @@ trait Fixtures {
     matchRules = Seq(
       MatchRule(
         RuleCondition.MatchConditions(NonEmptyList.one(MatchCondition("country", "Sweden", MatchType.Equals))),
-        "Is Swede"
+        "Is Swede",
       ),
       MatchRule(
         RuleCondition.MatchConditions(NonEmptyList.one(MatchCondition("language", "Swedish", MatchType.MatchesRegex))),
-        "Speaks Swedish"
+        "Speaks Swedish",
       ),
       MatchRule(
         RuleCondition.MatchConditions(NonEmptyList.one(MatchCondition("member", "club", MatchType.Contains))),
-        "Is club member"
-      )
+        "Is club member",
+      ),
     ),
-    variants = None
+    variants = None,
   )
 
   val flagRules2 = FlagRules(
@@ -52,20 +52,20 @@ trait Fixtures {
     matchRules = Seq(
       MatchRule(
         RuleCondition.MatchConditions(NonEmptyList.one(MatchCondition("country-2", "Sweden 2", MatchType.Equals))),
-        "Is Swede 2"
+        "Is Swede 2",
       ),
       MatchRule(
         RuleCondition.MatchConditions(
           NonEmptyList.one(MatchCondition("language-2", "Swedish 2", MatchType.MatchesRegex))
         ),
-        "Speaks Swedish 2"
+        "Speaks Swedish 2",
       ),
       MatchRule(
         RuleCondition.MatchConditions(NonEmptyList.one(MatchCondition("member-2", "club 2", MatchType.Contains))),
-        "Is club 2 member"
-      )
+        "Is club 2 member",
+      ),
     ),
-    variants = None
+    variants = None,
   )
 
   val flagRules3 = FlagRules(
@@ -74,20 +74,20 @@ trait Fixtures {
     matchRules = Seq(
       MatchRule(
         RuleCondition.MatchConditions(NonEmptyList.one(MatchCondition("country-3", "Sweden 3", MatchType.Equals))),
-        "Is Swede 3"
+        "Is Swede 3",
       ),
       MatchRule(
         RuleCondition.MatchConditions(
           NonEmptyList.one(MatchCondition("language-3", "Swedish 3", MatchType.MatchesRegex))
         ),
-        "Speaks Swedish 3"
+        "Speaks Swedish 3",
       ),
       MatchRule(
         RuleCondition.MatchConditions(NonEmptyList.one(MatchCondition("member-3", "club 3", MatchType.Contains))),
-        "Is club 3 member"
-      )
+        "Is club 3 member",
+      ),
     ),
-    variants = None
+    variants = None,
   )
 
   // Segment fixtures
@@ -96,7 +96,7 @@ trait Fixtures {
     description = Some("Users in beta program"),
     rules = Seq(
       CoreSegmentRule(conditions = Seq(MatchCondition("beta", "true", MatchType.Equals)))
-    )
+    ),
   )
 
   val segment2 = SegmentData(
@@ -106,15 +106,15 @@ trait Fixtures {
       CoreSegmentRule(conditions =
         Seq(
           MatchCondition("tier", "premium", MatchType.Equals),
-          MatchCondition("country", "Sweden", MatchType.Equals)
+          MatchCondition("country", "Sweden", MatchType.Equals),
         )
       ),
       CoreSegmentRule(conditions =
         Seq(
           MatchCondition("tier", "enterprise", MatchType.Equals)
         )
-      )
-    )
+      ),
+    ),
   )
 
   def flagRulesWithSegment(segmentId: SegmentId) = FlagRules(
@@ -123,6 +123,6 @@ trait Fixtures {
     matchRules = Seq(
       MatchRule(RuleCondition.MatchSegment(segmentId), "segment-match-value")
     ),
-    variants = None
+    variants = None,
   )
 }

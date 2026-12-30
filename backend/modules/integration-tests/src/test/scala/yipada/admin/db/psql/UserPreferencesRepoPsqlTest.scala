@@ -1,8 +1,8 @@
 package yipada.admin.db.psql
 
+import org.typelevel.doobie.implicits.*
 import yipada.admin.model.Theme
 import yipada.core.model.Email
-import org.typelevel.doobie.implicits.*
 
 class UserPreferencesRepoPsqlTest extends RepoTest {
 

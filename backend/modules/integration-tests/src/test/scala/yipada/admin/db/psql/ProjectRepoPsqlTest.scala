@@ -1,8 +1,8 @@
 package yipada.admin.db.psql
 
-import yipada.admin.model.{Project, ProjectData}
 import org.scalatest.flatspec.AsyncFlatSpec
 import org.typelevel.doobie.implicits.*
+import yipada.admin.model.{Project, ProjectData}
 
 //noinspection TypeAnnotation
 class ProjectRepoPsqlTest extends RepoTest {

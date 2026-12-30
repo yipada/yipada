@@ -1,9 +1,9 @@
 package yipada.admin.db.psql
 
-import yipada.admin.model.Invitation
-import yipada.core.model.Email
 import org.scalatest.flatspec.AsyncFlatSpec
 import org.typelevel.doobie.implicits.*
+import yipada.admin.model.Invitation
+import yipada.core.model.Email
 
 import java.time.Instant
 import java.time.temporal.ChronoUnit

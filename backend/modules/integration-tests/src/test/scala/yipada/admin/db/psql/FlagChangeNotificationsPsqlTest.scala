@@ -2,13 +2,13 @@ package yipada.admin.db.psql
 
 import cats.effect.IO
 import cats.syntax.all.*
-import yipada.core.model.Email
 import io.circe.Json
 import io.circe.parser.parse
 import org.typelevel.doobie.*
 import org.typelevel.doobie.implicits.*
 import org.typelevel.doobie.postgres.PHC
 import org.typelevel.doobie.util.transactor.Transactor
+import yipada.core.model.Email
 
 import scala.concurrent.duration.*
 
@@ -113,7 +113,7 @@ class FlagChangeNotificationsPsqlTest extends RepoTest {
           projectId(ids.projectId),
           envId(ids.envId),
           featureFlagId(ids.flagId),
-          flagRules1
+          flagRules1,
         )
         .transact(transactor)
       payloads <- captureFrom(

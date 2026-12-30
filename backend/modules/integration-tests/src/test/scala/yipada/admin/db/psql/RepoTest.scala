@@ -1,10 +1,10 @@
 package yipada.admin.db.psql
 
 import cats.effect.testing.scalatest.AsyncIOSpec
-import yipada.test.DbTestSuite
 import org.scalatest.flatspec.AsyncFlatSpec
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.{EitherValues, OptionValues}
+import yipada.test.DbTestSuite
 
 trait RepoTest
     extends AsyncFlatSpec

@@ -1,7 +1,7 @@
 package yipada.admin.db.psql
 
-import yipada.core.model.Email
 import org.typelevel.doobie.implicits.*
+import yipada.core.model.Email
 
 import java.time.Instant
 import java.time.temporal.ChronoUnit

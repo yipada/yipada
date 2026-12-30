@@ -2,18 +2,12 @@ package yipada.admin.db.psql
 
 import cats.effect.Clock
 import cats.syntax.all.*
-import yipada.admin.db.psql.DoobieOps.given
-import yipada.admin.db.{
-  DestinationType,
-  EventDeliveryStatus,
-  EventDeliveryWrite,
-  EventOutboxStatus,
-  OutboxEventWrite
-}
-import yipada.admin.events.EventTypes
 import org.typelevel.doobie.ConnectionIO
 import org.typelevel.doobie.free.connection.raiseError
 import org.typelevel.doobie.implicits.*
+import yipada.admin.db.psql.DoobieOps.given
+import yipada.admin.db.{DestinationType, EventDeliveryStatus, EventDeliveryWrite, EventOutboxStatus, OutboxEventWrite}
+import yipada.admin.events.EventTypes
 
 import java.util.UUID
 
@@ -33,7 +27,7 @@ class EventDeliveryPipelineRepoPsqlTest extends RepoTest {
 
   private def insertEnvironment(
       orgId: yipada.core.model.OrgId,
-      projectId: yipada.core.model.ProjectId
+      projectId: yipada.core.model.ProjectId,
   ): ConnectionIO[yipada.core.model.EnvId] =
     envRepo.insert(orgId, projectId, env1).flatMap {
       case Right(id) => id.pure[ConnectionIO]
@@ -61,7 +55,7 @@ class EventDeliveryPipelineRepoPsqlTest extends RepoTest {
           resourceId = Some(123),
           traceId = None,
           payloadJson = """{"hello":"world"}""",
-          payloadSchemaVersion = 1
+          payloadSchemaVersion = 1,
         )
       )
       claimed <- outboxRepo.claimPendingFanout(10)
@@ -100,7 +94,7 @@ class EventDeliveryPipelineRepoPsqlTest extends RepoTest {
           resourceId = Some(321),
           traceId = None,
           payloadJson = """{"hello":"stale"}""",
-          payloadSchemaVersion = 1
+          payloadSchemaVersion = 1,
         )
       )
       _ <- sql"""
@@ -152,7 +146,7 @@ class EventDeliveryPipelineRepoPsqlTest extends RepoTest {
           resourceId = Some(456),
           traceId = None,
           payloadJson = """{"name":"updated"}""",
-          payloadSchemaVersion = 1
+          payloadSchemaVersion = 1,
         )
       )
       encConfig = testEncryptionService.encrypt("""{"url":"https://example.test/webhook"}""")
@@ -195,7 +189,7 @@ class EventDeliveryPipelineRepoPsqlTest extends RepoTest {
             deliveryId = UUID.randomUUID().toString,
             eventOutboxId = outboxId,
             eventId = eventId,
-            destinationId = destinationId
+            destinationId = destinationId,
           )
         )
       )
@@ -239,7 +233,7 @@ class EventDeliveryPipelineRepoPsqlTest extends RepoTest {
           resourceId = Some(777),
           traceId = None,
           payloadJson = """{"name":"stale-lease"}""",
-          payloadSchemaVersion = 1
+          payloadSchemaVersion = 1,
         )
       )
       encConfig2 = testEncryptionService.encrypt("""{"url":"https://example.test/reclaim"}""")
@@ -277,7 +271,7 @@ class EventDeliveryPipelineRepoPsqlTest extends RepoTest {
             deliveryId = UUID.randomUUID().toString,
             eventOutboxId = outboxId,
             eventId = eventId,
-            destinationId = destinationId
+            destinationId = destinationId,
           )
         )
       )
@@ -369,7 +363,7 @@ class EventDeliveryPipelineRepoPsqlTest extends RepoTest {
     } yield (
       projectEventDestinations.map(_.name).toSet,
       envAEventDestinations.map(_.name).toSet,
-      envBEventDestinations.map(_.name).toSet
+      envBEventDestinations.map(_.name).toSet,
     )
 
     test.transact(transactor).asserting { case (projectNames, envANames, envBNames) =>

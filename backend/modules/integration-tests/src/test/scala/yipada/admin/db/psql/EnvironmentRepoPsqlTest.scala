@@ -1,8 +1,8 @@
 package yipada.admin.db.psql
 
-import yipada.admin.model.{Environment, EnvironmentData}
 import org.scalatest.flatspec.AsyncFlatSpec
 import org.typelevel.doobie.implicits.*
+import yipada.admin.model.{Environment, EnvironmentData}
 
 //noinspection TypeAnnotation
 class EnvironmentRepoPsqlTest extends RepoTest {
@@ -57,7 +57,7 @@ class EnvironmentRepoPsqlTest extends RepoTest {
       // Results ordered by sort_order
       e1 shouldBe List(
         Environment(id1, env1.copy(sortOrder = 0)),
-        Environment(id2, env2.copy(sortOrder = 1))
+        Environment(id2, env2.copy(sortOrder = 1)),
       )
       e2 shouldBe empty
     }

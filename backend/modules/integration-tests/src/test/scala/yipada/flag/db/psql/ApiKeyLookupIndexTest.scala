@@ -1,9 +1,9 @@
 package yipada.flag.db.psql
 
 import cats.syntax.all.*
+import org.typelevel.doobie.implicits.*
 import yipada.admin.db.psql.{ApiKeyRepoPsql, EnvironmentRepoPsql, OrganizationRepoPsql, ProjectRepoPsql}
 import yipada.core.Crypto
-import org.typelevel.doobie.implicits.*
 
 class ApiKeyLookupIndexTest extends RepoTest {
 

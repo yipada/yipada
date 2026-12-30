@@ -1,8 +1,8 @@
 package yipada.admin.db.psql
 
-import yipada.core.model.{Email, FeatureFlag, FeatureFlagData}
 import org.scalatest.flatspec.AsyncFlatSpec
 import org.typelevel.doobie.implicits.*
+import yipada.core.model.{Email, FeatureFlag, FeatureFlagData}
 
 //noinspection TypeAnnotation
 class FeatureFlagRepoPsqlTest extends RepoTest {
@@ -143,7 +143,7 @@ class FeatureFlagRepoPsqlTest extends RepoTest {
         projectId(ids.projectId),
         Some(flag2.key.toString),
         50,
-        0
+        0,
       )
       noMatch <- repo.listByProjectIdPaginated(orgId(ids.orgId), projectId(ids.projectId), Some("nonexistent"), 50, 0)
     } yield (searched._1, searched._2, noMatch._1, noMatch._2)

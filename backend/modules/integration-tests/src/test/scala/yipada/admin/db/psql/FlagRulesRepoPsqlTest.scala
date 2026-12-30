@@ -1,8 +1,8 @@
 package yipada.admin.db.psql
 
-import yipada.core.model.{FlagEnabledStatus, MatchRule, RuleCondition, SegmentData, SegmentId}
 import org.scalatest.flatspec.AsyncFlatSpec
 import org.typelevel.doobie.implicits.*
+import yipada.core.model.{FlagEnabledStatus, MatchRule, RuleCondition, SegmentData, SegmentId}
 
 //noinspection TypeAnnotation
 class FlagRulesRepoPsqlTest extends RepoTest {
@@ -27,13 +27,15 @@ class FlagRulesRepoPsqlTest extends RepoTest {
   it should "insert flag rules" in {
     val test = for {
       ids <- setupProject
-      id  <- repo.upsert(
-        orgId(ids.orgId),
-        projectId(ids.projectId),
-        envId(ids.envId),
-        featureFlagId(ids.flagId),
-        flagRules1
-      ).orError
+      id  <- repo
+        .upsert(
+          orgId(ids.orgId),
+          projectId(ids.projectId),
+          envId(ids.envId),
+          featureFlagId(ids.flagId),
+          flagRules1,
+        )
+        .orError
     } yield id
 
     test.transact(transactor).asserting { result =>
@@ -44,20 +46,24 @@ class FlagRulesRepoPsqlTest extends RepoTest {
   it should "update flag rules" in {
     val test = for {
       ids <- setupProject
-      _   <- repo.upsert(
-        orgId(ids.orgId),
-        projectId(ids.projectId),
-        envId(ids.envId),
-        featureFlagId(ids.flagId),
-        flagRules1
-      ).orError
-      _ <- repo.upsert(
-        orgId(ids.orgId),
-        projectId(ids.projectId),
-        envId(ids.envId),
-        featureFlagId(ids.flagId),
-        flagRules2
-      ).orError
+      _   <- repo
+        .upsert(
+          orgId(ids.orgId),
+          projectId(ids.projectId),
+          envId(ids.envId),
+          featureFlagId(ids.flagId),
+          flagRules1,
+        )
+        .orError
+      _ <- repo
+        .upsert(
+          orgId(ids.orgId),
+          projectId(ids.projectId),
+          envId(ids.envId),
+          featureFlagId(ids.flagId),
+          flagRules2,
+        )
+        .orError
       res <- repo.getById(orgId(ids.orgId), projectId(ids.projectId), envId(ids.envId), featureFlagId(ids.flagId))
     } yield res
 
@@ -81,20 +87,24 @@ class FlagRulesRepoPsqlTest extends RepoTest {
     val test = for {
       ids    <- setupProject
       envId2 <- envRepo.insert(orgId(ids.orgId), projectId(ids.projectId), env2).orRepoError
-      _      <- repo.upsert(
-        orgId(ids.orgId),
-        projectId(ids.projectId),
-        envId(ids.envId),
-        featureFlagId(ids.flagId),
-        flagRules1.copy(enabled = true)
-      ).orError
-      _ <- repo.upsert(
-        orgId(ids.orgId),
-        projectId(ids.projectId),
-        envId2,
-        featureFlagId(ids.flagId),
-        flagRules3.copy(enabled = false)
-      ).orError
+      _      <- repo
+        .upsert(
+          orgId(ids.orgId),
+          projectId(ids.projectId),
+          envId(ids.envId),
+          featureFlagId(ids.flagId),
+          flagRules1.copy(enabled = true),
+        )
+        .orError
+      _ <- repo
+        .upsert(
+          orgId(ids.orgId),
+          projectId(ids.projectId),
+          envId2,
+          featureFlagId(ids.flagId),
+          flagRules3.copy(enabled = false),
+        )
+        .orError
       status <- repo.getEnabledStatusByProject(orgId(ids.orgId), projectId(ids.projectId))
     } yield (ids, envId2, status)
 
@@ -122,7 +132,7 @@ class FlagRulesRepoPsqlTest extends RepoTest {
       ids   <- setupProject
       segId <- segmentRepo.insert(orgId(ids.orgId), projectId(ids.projectId), SegmentData("own", None, Nil)).orError
       rules = rulesWithSegment(segId)
-      _     <- repo
+      _ <- repo
         .upsert(orgId(ids.orgId), projectId(ids.projectId), envId(ids.envId), featureFlagId(ids.flagId), rules)
         .orError
       saved <- repo.getById(orgId(ids.orgId), projectId(ids.projectId), envId(ids.envId), featureFlagId(ids.flagId))
@@ -133,10 +143,10 @@ class FlagRulesRepoPsqlTest extends RepoTest {
 
   it should "reject a segment from another project and keep the current rules" in {
     val test = for {
-      ids    <- setupProject
-      other  <- projectRepo.insert(orgId(ids.orgId), project2).orRepoError
-      segId  <- segmentRepo.insert(orgId(ids.orgId), other, SegmentData("other", None, Nil)).orError
-      _      <- repo
+      ids   <- setupProject
+      other <- projectRepo.insert(orgId(ids.orgId), project2).orRepoError
+      segId <- segmentRepo.insert(orgId(ids.orgId), other, SegmentData("other", None, Nil)).orError
+      _     <- repo
         .upsert(orgId(ids.orgId), projectId(ids.projectId), envId(ids.envId), featureFlagId(ids.flagId), flagRules1)
         .orError
       result <- repo.upsert(

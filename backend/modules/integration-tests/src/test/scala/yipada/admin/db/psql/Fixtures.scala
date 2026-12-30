@@ -35,18 +35,18 @@ trait Fixtures extends TestSupport {
     matchRules = Seq(
       MatchRule(
         RuleCondition.MatchConditions(NonEmptyList.one(MatchCondition("country", "Sweden", MatchType.Equals))),
-        "Is Swede"
+        "Is Swede",
       ),
       MatchRule(
         RuleCondition.MatchConditions(NonEmptyList.one(MatchCondition("language", "Swedish", MatchType.MatchesRegex))),
-        "Speaks Swedish"
+        "Speaks Swedish",
       ),
       MatchRule(
         RuleCondition.MatchConditions(NonEmptyList.one(MatchCondition("member", "club", MatchType.Contains))),
-        "Is club member"
-      )
+        "Is club member",
+      ),
     ),
-    variants = None
+    variants = None,
   )
 
   val flagRules2 = FlagRules(
@@ -55,27 +55,27 @@ trait Fixtures extends TestSupport {
     matchRules = Seq(
       MatchRule(
         RuleCondition.MatchConditions(NonEmptyList.one(MatchCondition("country-2", "Sweden 2", MatchType.Equals))),
-        "Is Swede 2"
+        "Is Swede 2",
       ),
       MatchRule(
         RuleCondition.MatchConditions(
           NonEmptyList.one(MatchCondition("language-2", "Swedish 2", MatchType.MatchesRegex))
         ),
-        "Speaks Swedish 2"
+        "Speaks Swedish 2",
       ),
       MatchRule(
         RuleCondition.MatchConditions(NonEmptyList.one(MatchCondition("member-2", "club 2", MatchType.Contains))),
-        "Is club 2 member"
-      )
+        "Is club 2 member",
+      ),
     ),
-    variants = None
+    variants = None,
   )
 
   val flagRules3 = FlagRules(
     enabled = false,
     defaultValue = "false",
     matchRules = Seq.empty,
-    variants = None
+    variants = None,
   )
 
   val externalId = "test-external-id-12345"
@@ -83,6 +83,6 @@ trait Fixtures extends TestSupport {
     externalId = Some(externalId),
     authMethod = AuthMethod.Oidc,
     details =
-      UserDetails(email = Email.fromStringUnsafe("user@example.com"), firstName = "firstName", lastName = "lastName")
+      UserDetails(email = Email.fromStringUnsafe("user@example.com"), firstName = "firstName", lastName = "lastName"),
   )
 }

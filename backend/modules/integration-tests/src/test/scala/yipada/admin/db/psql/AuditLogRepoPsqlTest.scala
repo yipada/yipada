@@ -1,8 +1,8 @@
 package yipada.admin.db.psql
 
-import yipada.admin.model.{AuditAction, EntityType}
 import org.scalatest.flatspec.AsyncFlatSpec
 import org.typelevel.doobie.implicits.*
+import yipada.admin.model.{AuditAction, EntityType}
 
 //noinspection TypeAnnotation
 class AuditLogRepoPsqlTest extends RepoTest {
@@ -24,7 +24,7 @@ class AuditLogRepoPsqlTest extends RepoTest {
         entityType = EntityType.Project,
         entityId = projId.value,
         beforeValue = None,
-        afterValue = Some("""{"key":"key","name":"name"}""")
+        afterValue = Some("""{"key":"key","name":"name"}"""),
       )
     } yield id
 
@@ -46,7 +46,7 @@ class AuditLogRepoPsqlTest extends RepoTest {
         entityType = EntityType.Project,
         entityId = projId.value,
         beforeValue = None,
-        afterValue = Some("""{"key":"key"}""")
+        afterValue = Some("""{"key":"key"}"""),
       )
       _ <- repo.insert(
         organizationId = Some(oId),
@@ -56,7 +56,7 @@ class AuditLogRepoPsqlTest extends RepoTest {
         entityType = EntityType.Project,
         entityId = projId.value,
         beforeValue = Some("""{"key":"key"}"""),
-        afterValue = Some("""{"key":"key","name":"updated"}""")
+        afterValue = Some("""{"key":"key","name":"updated"}"""),
       )
       entries <- repo.listByProject(oId, projId, limit = 10, offset = 0)
     } yield entries
@@ -80,7 +80,7 @@ class AuditLogRepoPsqlTest extends RepoTest {
         EntityType.Project,
         projId.value,
         None,
-        None
+        None,
       )
       _ <- repo.insert(
         Some(oId),
@@ -90,7 +90,7 @@ class AuditLogRepoPsqlTest extends RepoTest {
         EntityType.Project,
         projId.value,
         None,
-        None
+        None,
       )
       _ <- repo.insert(
         Some(oId),
@@ -100,7 +100,7 @@ class AuditLogRepoPsqlTest extends RepoTest {
         EntityType.Project,
         projId.value,
         None,
-        None
+        None,
       )
       page1 <- repo.listByProject(oId, projId, limit = 2, offset = 0)
       page2 <- repo.listByProject(oId, projId, limit = 2, offset = 2)
@@ -126,7 +126,7 @@ class AuditLogRepoPsqlTest extends RepoTest {
         EntityType.Project,
         projId1.value,
         None,
-        None
+        None,
       )
       _ <- repo.insert(
         Some(oId),
@@ -136,7 +136,7 @@ class AuditLogRepoPsqlTest extends RepoTest {
         EntityType.Project,
         projId1.value,
         None,
-        None
+        None,
       )
       _ <- repo.insert(
         Some(oId),
@@ -146,7 +146,7 @@ class AuditLogRepoPsqlTest extends RepoTest {
         EntityType.Project,
         projId2.value,
         None,
-        None
+        None,
       )
       entries <- repo.listByEntity(EntityType.Project, projId1.value, limit = 10)
     } yield (projId1, entries)
@@ -170,7 +170,7 @@ class AuditLogRepoPsqlTest extends RepoTest {
         entityType = EntityType.FlagRules,
         entityId = 1,
         beforeValue = Some("""{"defaultValue":"false"}"""),
-        afterValue = Some("""{"defaultValue":"true"}""")
+        afterValue = Some("""{"defaultValue":"true"}"""),
       )
       entries <- repo.listByEntity(EntityType.FlagRules, 1, limit = 10)
     } yield entries
@@ -197,7 +197,7 @@ class AuditLogRepoPsqlTest extends RepoTest {
         entityType = EntityType.Organization,
         entityId = oId.value,
         beforeValue = None,
-        afterValue = Some("""{"key":"org-1","name":"Organization 1"}""")
+        afterValue = Some("""{"key":"org-1","name":"Organization 1"}"""),
       )
       entries <- repo.listByEntity(EntityType.Organization, oId.value, limit = 10)
     } yield (oId, entries)
