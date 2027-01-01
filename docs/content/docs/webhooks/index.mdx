@@ -113,12 +113,52 @@ Any custom headers configured on the webhook are also included.
   "eventVersion": 1,
   "payloadSchemaVersion": 1,
   "payload": {
-    "org": { "id": 1, "name": "Acme" },
-    "project": { "id": 10, "name": "Core App" },
-    "environment": { "id": 100, "name": "Production" },
     "flag": { "id": 55, "key": "dark-mode", "name": "Dark Mode" },
-    "before": { "enabled": false },
-    "after": { "enabled": true }
+    "before": {
+      "enabled": true,
+      "defaultValue": "false",
+      "matchRules": [
+        {
+          "condition": {
+            "MatchConditions": {
+              "conditions": [
+                { "key": "plan", "value": "pro", "matchType": "Equals" }
+              ]
+            }
+          },
+          "flagValue": "true"
+        }
+      ],
+      "variants": null
+    },
+    "after": {
+      "enabled": true,
+      "defaultValue": "false",
+      "matchRules": [
+        {
+          "condition": {
+            "MatchConditions": {
+              "conditions": [
+                { "key": "plan", "value": "pro", "matchType": "Equals" }
+              ]
+            }
+          },
+          "flagValue": "true"
+        },
+        {
+          "condition": { "MatchSegment": { "segmentId": 12 } },
+          "flagValue": "true"
+        }
+      ],
+      "variants": null
+    },
+    "segments": { "12": "Beta testers" },
+    "scope": {
+      "actor": { "id": 7, "email": "alice@acme.com", "name": "Alice Smith" },
+      "org": { "id": 1, "name": "Acme" },
+      "project": { "id": 10, "name": "Core App" },
+      "environment": { "id": 100, "name": "Production" }
+    }
   }
 }
 ```
@@ -130,7 +170,18 @@ Any custom headers configured on the webhook are also included.
 | `occurredAt` | When the event happened (ISO 8601) |
 | `eventVersion` | Event schema version |
 | `payloadSchemaVersion` | Payload schema version |
-| `payload` | Event-specific data |
+| `payload` | Event-specific data, including `scope` |
+| `payload.flag` | The flag the event is about (`id`, `key`, and nullable `name`) |
+| `payload.before` | The flag's rules before the change, as a complete `FlagRules` object (`enabled`, `defaultValue`, `matchRules`, `variants`). `null` when the rules were newly created (`flag.rules.created`) |
+| `payload.after` | The flag's rules after the change, in the same `FlagRules` shape as `before` (the full new state, not a diff) |
+| `payload.segments` | The project's segments as a map of segment ID (as a string) to segment name, e.g. `{ "12": "Beta testers" }`. Use it to resolve `segmentId` values in `MatchSegment` conditions |
+| `payload.scope` | Context shared by all events (`actor`, `org`, `project`, and optionally `environment`) |
+| `payload.scope.actor` | The user who made the change (`id`, `email`, and trimmed full `name`) |
+| `payload.scope.org` | Organization where the event occurred (`id` and nullable `name`) |
+| `payload.scope.project` | Project where the event occurred (`id` and nullable `name`) |
+| `payload.scope.environment` | Environment where the event occurred (`id` and nullable `name`); only present for events that belong to an environment |
+
+In a `FlagRules` object, each `matchRules` entry pairs a `condition` with the `flagValue` returned when it matches. A condition is either `MatchConditions` (one or more `key` / `value` / `matchType` checks) or `MatchSegment` (`segmentId`, looked up in `payload.segments`). `variants` is `null` unless a percentage rollout is configured, in which case it is `{ "variants": [{ "name": "treatment", "value": "true", "percentage": 50 }], "attribute": "userId" }`.
 
 ## Environment Filter
 
