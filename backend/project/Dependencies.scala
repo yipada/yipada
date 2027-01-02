@@ -6,7 +6,7 @@ object Dependencies {
     val catsEffectScalaTest     = "1.8.0"
     val circe                   = "0.14.17"
     val ciris                   = "3.15.2"
-    val doobie                  = "1.0.0-RC14"
+    val doobie                  = "1.0.0"
     val flyway                  = "13.15.0"
     val fs2                     = "3.6.1"
     val fs2DataCsv              = "1.4.1"
