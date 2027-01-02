@@ -2,7 +2,7 @@ import sbt.*
 
 object Dependencies {
   object Versions {
-    val catsEffect              = "3.7.1"
+    val catsEffect              = "3.7.2"
     val catsEffectScalaTest     = "1.8.0"
     val circe                   = "0.14.17"
     val ciris                   = "3.15.2"
